@@ -36,7 +36,16 @@ export function isBlocking(kind: FlagKind): boolean {
   return BLOCKING_FLAG_KINDS.includes(kind);
 }
 
-export type DraftField = "title" | "severityReason" | "description" | "impact" | "remediation" | "affected" | "cwe";
+export type DraftField =
+  | "title"
+  | "severityReason"
+  | "description"
+  | "impact"
+  | "remediation"
+  | "affected"
+  | "cwe"
+  /** A retest note's sentences. */
+  | "note";
 
 export interface Flag {
   field: DraftField;
@@ -149,6 +158,38 @@ function affectedIsFound(item: string, check: Checker): boolean {
   return facts.length > 0 && facts.every((fact) => check.inAnyEvidence(fact) || check.inTargets(fact));
 }
 
+/** CVE ids in `text`: the ones the evidence or the audit backs, and flags
+    for the rest. */
+function cveReview(text: string, field: DraftField, index: number | undefined, check: Checker) {
+  const known: string[] = [];
+  const flags: Flag[] = [];
+  const ids = new Set([...text.matchAll(CVE_ID)].map((match) => match[0].toUpperCase()));
+  for (const id of ids) {
+    if (check.cveIsKnown(id)) known.push(id);
+    else flags.push({ field, index, kind: "unknown_cve", detail: id });
+  }
+  return { known, flags };
+}
+
+/** Cited sentences outside a finding draft (a retest note), by the same
+    rules as a draft's description: each cites, and each hard fact or CVE id
+    is in what it cites. */
+export function reviewCited(
+  sentences: readonly Cited[],
+  field: DraftField,
+  pack: EvidencePack,
+  context: ReviewContext,
+): { flags: Flag[]; blocking: number } {
+  const check = checker(pack, context);
+  const all = sentences.flatMap((sentence, index) => [
+    ...citedSentenceFlags(sentence, field, index, check),
+    ...cveReview(sentence.text, field, index, check).flags,
+  ]);
+  const checkedKeys = context.checked ?? new Set<string>();
+  const flags = all.filter((flag) => !checkedKeys.has(flagKey(flag)));
+  return { flags, blocking: flags.filter((flag) => isBlocking(flag.kind)).length };
+}
+
 export function reviewDraft(draft: ModelDraft, pack: EvidencePack, context: ReviewContext): Reviewed {
   const check = checker(pack, context);
   const flags: Flag[] = [];
@@ -156,14 +197,11 @@ export function reviewDraft(draft: ModelDraft, pack: EvidencePack, context: Revi
   const cves: string[] = [];
 
   const reviewCves = (text: string, field: DraftField, index?: number) => {
-    const ids = new Set([...text.matchAll(CVE_ID)].map((match) => match[0].toUpperCase()));
-    for (const id of ids) {
-      if (check.cveIsKnown(id)) {
-        if (!cves.includes(id)) cves.push(id);
-      } else {
-        flags.push({ field, index, kind: "unknown_cve", detail: id });
-        rejected.push({ kind: "cve", value: id, field, index });
-      }
+    const review = cveReview(text, field, index, check);
+    for (const id of review.known) if (!cves.includes(id)) cves.push(id);
+    for (const flag of review.flags) {
+      flags.push(flag);
+      rejected.push({ kind: "cve", value: flag.detail ?? "", field, index });
     }
   };
 
