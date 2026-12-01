@@ -828,7 +828,7 @@ async fn tool_form_run(
     tauri::async_runtime::spawn_blocking(move || {
         let event_app = app.clone();
         let events: EventSink = Arc::new(move |event: ToolRunEvent| {
-            let _ = event_app.emit("contextos://tool-run", event);
+            let _ = event_app.emit("qutra://tool-run", event);
         });
         tool_forms::command_run(
             &external_tools::States {
@@ -866,7 +866,7 @@ async fn external_tool_run(
     tauri::async_runtime::spawn_blocking(move || {
         let event_app = app.clone();
         let forward: EventSink = Arc::new(move |event: ToolRunEvent| {
-            let _ = event_app.emit("contextos://tool-run", event);
+            let _ = event_app.emit("qutra://tool-run", event);
         });
         external_tools::command_run(
             external_tools::TOOLS,
@@ -1238,7 +1238,7 @@ fn start_tool_run(
     consent.require()?;
     let event_app = app.clone();
     let events = Arc::new(move |event: ToolRunEvent| {
-        let _ = event_app.emit("contextos://tool-run", event);
+        let _ = event_app.emit("qutra://tool-run", event);
     });
     // Asked again under the supervisor's lock, so a revoke that lands while
     // this start is under way cannot leave its run going.

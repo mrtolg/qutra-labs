@@ -2,8 +2,8 @@
  * Packaged native smoke: register a fixture exe, run it via the supervisor,
  * verify a real PID + succeeded state, then relaunch and confirm persistence.
  *
- *   CONTEXTOS_EXE=...\contextos.exe `
- *   CONTEXTOS_FIXTURE_EXE=...\fixture.exe `
+ *   QUTRA_EXE=...\Qutra Labs.exe `
+ *   QUTRA_FIXTURE_EXE=...\fixture.exe `
  *   node scripts/packaged-native-smoke.mjs
  */
 import { chromium } from "@playwright/test";
@@ -12,15 +12,15 @@ import { mkdir, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 
-const executable = process.env.CONTEXTOS_EXE;
-const fixture = process.env.CONTEXTOS_FIXTURE_EXE;
-if (!executable) throw new Error("CONTEXTOS_EXE is required");
-if (!fixture) throw new Error("CONTEXTOS_FIXTURE_EXE is required");
+const executable = process.env.QUTRA_EXE;
+const fixture = process.env.QUTRA_FIXTURE_EXE;
+if (!executable) throw new Error("QUTRA_EXE is required");
+if (!fixture) throw new Error("QUTRA_FIXTURE_EXE is required");
 
 const port = 9338;
 const smokeRoot = path.join(
   os.tmpdir(),
-  `contextos-packaged-native-${process.pid}-${Date.now()}`,
+  `qutra-packaged-native-${process.pid}-${Date.now()}`,
 );
 const appdata = path.join(smokeRoot, "appdata");
 await mkdir(smokeRoot, { recursive: true });
@@ -227,7 +227,7 @@ try {
   const resolved = path.resolve(smokeRoot);
   if (
     resolved.startsWith(`${tempRoot}${path.sep}`) &&
-    path.basename(resolved).startsWith("contextos-packaged-native-")
+    path.basename(resolved).startsWith("qutra-packaged-native-")
   ) {
     await rm(resolved, { recursive: true, force: true }).catch(() => {});
   }

@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { gzipSync } from "node:zlib";
 
-const budgetBytes = Number(process.env.CONTEXTOS_MAIN_GZIP_BUDGET ?? 200 * 1024);
+const budgetBytes = Number(process.env.QUTRA_MAIN_GZIP_BUDGET ?? 200 * 1024);
 const distRoot = path.resolve("dist");
 const html = await readFile(path.join(distRoot, "index.html"), "utf8");
 const entryMatch = html.match(

@@ -1,5 +1,5 @@
 [package]
-name = "contextos"
+name = "qutra-labs"
 version = "0.1.0"
 description = "Qutra Labs — local-first desktop operations workbench"
 authors = ["Mert Olgun"]
@@ -7,7 +7,7 @@ edition = "2021"
 license = "MIT"
 
 [lib]
-name = "contextos_lib"
+name = "qutra_labs_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
