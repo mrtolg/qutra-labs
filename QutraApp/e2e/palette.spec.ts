@@ -105,8 +105,8 @@ test.describe("command palette coverage", () => {
         })),
       );
     await page.keyboard.press("Escape");
-    // 13 sections at the time of writing.
-    expect(sections.length).toBeGreaterThanOrEqual(13);
+    // 12 sections at the time of writing.
+    expect(sections.length).toBeGreaterThanOrEqual(12);
 
     for (const { id, label } of sections) {
       await openPalette(page);

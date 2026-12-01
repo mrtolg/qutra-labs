@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
-import { loadDemo, primePreferences, waitForAppReady } from "./helpers";
+import { primePreferences, waitForAppReady } from "./helpers";
+import { seedLivedIn } from "./seedLivedIn";
 
 const HUD = { theme: "system", packId: "hud", themeMode: "dark", material: "none" };
 
@@ -33,16 +34,21 @@ test("Home starts a new investigation by kind", async ({ page }) => {
 });
 
 test("Home shows one row per investigation and no project to resume", async ({ page }) => {
-  await primePreferences(page, HUD);
+  await seedLivedIn(page);
   await page.setViewportSize({ width: 1440, height: 900 });
-  await loadDemo(page);
+  await page.goto("/#/overview");
+  await waitForAppReady(page);
 
   const main = page.locator("main");
-  await expect(main.getByRole("region", { name: "Resume where you left off" })).toHaveCount(0);
+  await expect(main.locator(".home-wrap")).toBeVisible();
   await expect(main.locator('a[href*="/workspaces"]')).toHaveCount(0);
+  await expect(main.locator("#home-resume")).toHaveCount(0);
 
-  const rows = main.getByRole("region", { name: "Needs attention" }).getByRole("listitem");
-  const titles = await rows.locator(".home-attn__where").allInnerTexts();
+  const titles = await main.locator(".home-attn__where").allInnerTexts();
+  expect(titles.length).toBeGreaterThan(0);
   expect(new Set(titles).size).toBe(titles.length);
-  await expect(main.getByLabel("At a glance")).not.toContainText(/(^|\D)0\d(\D|$)/);
+
+  const counts = await main.locator(".home-brief__stats dd").allInnerTexts();
+  expect(counts.length).toBeGreaterThan(0);
+  for (const count of counts) expect(count).toMatch(/^(0|[1-9]\d*)$/);
 });
