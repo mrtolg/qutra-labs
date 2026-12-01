@@ -72,7 +72,6 @@ describe("locale key parity", () => {
    language shares). */
 const SAME_ON_PURPOSE = new Set([
   "app.name",
-  "theme.contextos",
   "tools.enableTitle",
   "tools.item.juiceshop.name",
   "work.pid",

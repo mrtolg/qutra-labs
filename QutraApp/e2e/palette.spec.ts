@@ -33,8 +33,8 @@ test.describe("command palette", () => {
     await loadDemo(page);
 
     await openPalette(page);
-    await page.getByRole("combobox").fill("contextos repo");
-    await expect(page.getByRole("option", { name: /contextos repo/ })).toHaveCount(0);
+    await page.getByRole("combobox").fill("qutra-labs repo");
+    await expect(page.getByRole("option", { name: /qutra-labs repo/ })).toHaveCount(0);
     await page.getByRole("combobox").fill("projects");
     await expect(page.getByRole("option", { name: /^Projects/ })).toHaveCount(0);
   });

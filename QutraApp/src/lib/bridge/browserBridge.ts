@@ -181,7 +181,7 @@ export class BrowserBridge implements DesktopBridge {
       {
         name: "Visual Studio Code",
         executable: "C:\\Users\\dev\\AppData\\Local\\Programs\\Microsoft VS Code\\Code.exe",
-        windowTitle: "contextos — Visual Studio Code",
+        windowTitle: "qutra-labs — Visual Studio Code",
         bounds: { monitor: 0, x: 0, y: 0, w: 1280, h: 1040 },
         elevated: false,
         singleInstance: false,
@@ -189,7 +189,7 @@ export class BrowserBridge implements DesktopBridge {
       {
         name: "Windows Terminal",
         executable: "wt.exe",
-        windowTitle: "PowerShell — contextos",
+        windowTitle: "PowerShell — qutra-labs",
         bounds: { monitor: 1, x: 1920, y: 60, w: 960, h: 640 },
         elevated: false,
         singleInstance: true,

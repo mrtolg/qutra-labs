@@ -65,6 +65,8 @@ describe("matching a registered program to its form", () => {
   it("knows the test fixture by its file or its name", () => {
     expect(isFixture(at("C:\\ctxb\\fixtures\\contextos-fixture.exe"))).toBe(true);
     expect(isFixture({ canonicalPath: "C:\\x\\a.exe", displayName: "ContextOS Fixture" })).toBe(true);
+    expect(isFixture(at("C:\\ctxb\\fixtures\\qutra_fixture.exe"))).toBe(true);
+    expect(isFixture({ canonicalPath: "C:\\x\\a.exe", displayName: "Qutra Fixture" })).toBe(true);
     expect(isFixture(at("C:\\Tools\\nmap.exe"))).toBe(false);
   });
 });

@@ -138,7 +138,7 @@ export function normalizeWorkbenchRoute(route: string): string | null {
 export function workbenchItemKey(route: string): string | null {
   const normalized = normalizeWorkbenchRoute(route);
   if (!normalized || isHomeRoute(normalized)) return null;
-  const url = new URL(normalized, "https://contextos.local");
+  const url = new URL(normalized, "https://qutra.local");
   const segments = url.pathname.split("/").filter(Boolean);
   if (segments[0] === "workspaces" && segments[1]) {
     return `/workspaces/${encodeURIComponent(segments[1])}`;

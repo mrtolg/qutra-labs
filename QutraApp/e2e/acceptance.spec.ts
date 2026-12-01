@@ -98,7 +98,7 @@ function seedTools(page: Page) {
     inst("tool-nmap", "Nmap", "nmap.exe", { version: "7.99", category: "network", riskTier: "medium" }),
     inst("tool-tshark", "TShark", "tshark.exe", { version: "4.6.1" }),
     inst("tool-yara", "YARA", "yara64.exe", { version: "4.5.5" }),
-    inst("tool-fixture", "ContextOS Fixture", "contextos-fixture.exe", { enabled: false, signatureState: "unsigned" }),
+    inst("tool-fixture", "Qutra Fixture", "qutra-fixture.exe", { enabled: false, signatureState: "unsigned" }),
   ];
   return page.addInitScript(
     ({ installations }) => {
@@ -187,7 +187,7 @@ for (const [width, height] of [
     await shot("07-09-registered");
     for (const [tool, name] of [
       ["Nmap", "09-registered-nmap"],
-      ["ContextOS Fixture", "12-fixture"],
+      ["Qutra Fixture", "12-fixture"],
     ] as const) {
       const row = page.locator(".lab-tool-row", { hasText: tool }).first();
       if (await row.count()) {

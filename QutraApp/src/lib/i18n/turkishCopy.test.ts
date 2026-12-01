@@ -25,7 +25,6 @@ const ENGLISH_WORDS =
 // with no Turkish form (termbase DO_NOT_TRANSLATE, product and tool names).
 const SAME_AS_ENGLISH_ALLOWED = new Set<string>([
   "app.name", // Qutra Labs
-  "theme.contextos", // Qutra Labs
   "tools.enableTitle", // Private Lab stays English
   "tools.item.juiceshop.name", // OWASP Juice Shop, a product name
   "settings.cloud.anthropicName", // Claude (Anthropic), a product and company name

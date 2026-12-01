@@ -25,11 +25,10 @@ import {
   NEW_EXCLUSION_KINDS,
   type NewExclusionKind,
 } from "./exclusionRules";
+import { DB_PATH } from "./storagePaths";
 import "./settingsSections.css";
 
-/** Where Rust keeps the database (`sqlite:contextos.db` in the app's data
-    folder) and the investigation folders: data, so never translated. */
-const DB_PATH = "%APPDATA%\\app.contextos.desktop\\contextos.db";
+/** The investigation folders: data, so never translated. */
 const FOLDERS_PATH = "Documents\\Qutra Labs";
 
 const EXAMPLES: readonly { kind: NewExclusionKind; value: string }[] = [

@@ -297,7 +297,7 @@
     },
     {
       "id": "fixture",
-      "executables": ["contextos-fixture.exe", "contextos_fixture.exe"],
+      "executables": ["qutra-fixture.exe", "qutra_fixture.exe", "contextos-fixture.exe", "contextos_fixture.exe"],
       "fixture": true,
       "timeoutSec": 30,
       "fields": [{ "id": "message", "type": "text", "required": true, "default": "Qutra Labs", "maxLen": 200 }],

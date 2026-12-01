@@ -3,7 +3,7 @@ import { Check, Download, RotateCcw, Upload } from "lucide-react";
 import { z } from "zod";
 import { useT } from "@/lib/i18n";
 import { getDb, usePreferences } from "@/lib/db/database";
-import { PACKS, resolveMode, themeAttrForPack, type PackId } from "@/lib/appearance";
+import { PICKER_PACKS, resolveMode, themeAttrForPack, type PackId } from "@/lib/appearance";
 import {
   DEFAULT_APPEARANCE,
   draftFromPrefs,
@@ -19,6 +19,7 @@ import "./appearance.css";
 
 /** An appearance file. Older files may carry a window `material`; it is read and ignored. */
 const AppearanceConfigSchema = z.object({
+  // Marker and pack value are kept: saved appearance files carry them.
   app: z.literal("contextos-appearance"),
   schemaVersion: z.number().int().default(2),
   packId: z.enum(["hud", "contextos", "catppuccin", "highContrast"]),
@@ -67,8 +68,8 @@ export function ThemeStudio() {
     const step = ({ ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 } as Record<string, number>)[e.key];
     if (!step) return;
     e.preventDefault();
-    const at = PACKS.findIndex((p) => p.id === shown.packId);
-    const next = PACKS[(at + step + PACKS.length) % PACKS.length];
+    const at = PICKER_PACKS.findIndex((p) => p.id === shown.packId);
+    const next = PICKER_PACKS[(at + step + PICKER_PACKS.length) % PICKER_PACKS.length];
     update({ packId: next.id });
     e.currentTarget.parentElement
       ?.querySelector<HTMLElement>(`[data-pack-id="${next.id}"]`)
@@ -104,7 +105,7 @@ export function ThemeStudio() {
   return (
     <div className="appearance">
       <div role="radiogroup" aria-label={t("appearance.pack")} className="appearance-packs">
-        {PACKS.map((meta) => (
+        {PICKER_PACKS.map((meta) => (
           <PackCard
             key={meta.id}
             packId={meta.id}

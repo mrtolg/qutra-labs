@@ -139,7 +139,7 @@ export default function WorkspacesPage() {
         });
         const a = document.createElement("a");
         a.href = URL.createObjectURL(blob);
-        a.download = `contextos-workspace-${w.name.replace(/\W+/g, "-").toLowerCase()}.json`;
+        a.download = `qutra-workspace-${w.name.replace(/\W+/g, "-").toLowerCase()}.json`;
         a.click();
         URL.revokeObjectURL(a.href);
       },

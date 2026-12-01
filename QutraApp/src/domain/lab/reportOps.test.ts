@@ -319,7 +319,7 @@ describe("createReportRecord", () => {
 describe("reportDownloadName", () => {
   it("slugifies the engagement title", () => {
     expect(reportDownloadName("My Lab!", T)).toMatch(
-      /^contextos-report-my-lab-\d{4}-\d{2}-\d{2}\.md$/,
+      /^qutra-report-my-lab-\d{4}-\d{2}-\d{2}\.md$/,
     );
   });
 });

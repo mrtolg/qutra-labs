@@ -130,7 +130,7 @@ try {
     installation = existing.find(
       (item) =>
         item.canonicalPath === fixture ||
-        item.canonicalPath.replaceAll("/", "\\").endsWith("contextos-fixture.exe"),
+        /(qutra|contextos)-fixture\.exe$/.test(item.canonicalPath.replaceAll("/", "\\")),
     );
     if (!installation) throw error;
   }

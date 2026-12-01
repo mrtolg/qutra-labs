@@ -32,7 +32,7 @@ test("appearance: no window effects, Apply stays in reach and the theme stays ap
 
   const settings = await openSettings(page, "appearance");
   await expect(settings.getByText(/Mica|Acrylic|Liquid Glass/)).toHaveCount(0);
-  await expect(settings.getByRole("radio")).toHaveCount(4);
+  await expect(settings.getByRole("radio")).toHaveCount(3);
   await page.screenshot({ path: shotPath("settings-appearance-1280.png") });
 
   await settings.getByRole("radio", { name: "Catppuccin" }).click();
@@ -59,8 +59,8 @@ test("appearance: an unapplied preview is dropped when Settings closes", async (
   await page.goto("/#/overview");
   await waitForAppReady(page);
   const settings = await openSettings(page, "appearance");
-  await settings.getByRole("radio", { name: "Qutra Labs" }).click();
-  await expect(page.locator("html")).toHaveAttribute("data-pack", "contextos");
+  await settings.getByRole("radio", { name: "Catppuccin" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-pack", "catppuccin");
   await closeSettings(page);
   await expect(page.locator("html")).toHaveAttribute("data-pack", "hud");
 });

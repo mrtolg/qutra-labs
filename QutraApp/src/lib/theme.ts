@@ -22,8 +22,8 @@ export interface ThemeMeta {
 export const THEMES: ThemeMeta[] = [
   {
     id: "contextos",
-    nameKey: "theme.contextos",
-    descKey: "theme.contextos.desc",
+    nameKey: "theme.classic",
+    descKey: "theme.classic.desc",
     accentCustomizable: true,
     preferredMode: "dark",
   },

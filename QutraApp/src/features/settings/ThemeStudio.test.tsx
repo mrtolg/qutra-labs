@@ -62,7 +62,7 @@ describe("Theme Studio preview", () => {
   it("keeps the legacy light mode on a dark OS", () => {
     osPrefersDark(true);
     mount({ theme: "light", themeMode: "system", packId: "hud" });
-    tryPack(/Qutra Labs/);
+    tryPack(/Catppuccin/);
     expect(root.dataset.mode).toBe("light");
   });
 
@@ -76,7 +76,7 @@ describe("Theme Studio preview", () => {
   it("offers no window effects", () => {
     osPrefersDark(true);
     mount({ packId: "hud", material: "mica" });
-    expect(screen.getAllByRole("radio")).toHaveLength(4);
+    expect(screen.getAllByRole("radio")).toHaveLength(3);
     expect(screen.queryByText(/Mica|Acrylic|Liquid Glass/)).toBeNull();
     expect(root.dataset.nativeBackdrop).toBeUndefined();
   });
@@ -85,7 +85,14 @@ describe("Theme Studio preview", () => {
     osPrefersDark(true);
     mount({ packId: "hud" });
     fireEvent.keyDown(screen.getByRole("radio", { name: /HUD/ }), { key: "ArrowRight" });
-    expect(screen.getByRole("radio", { name: /Qutra Labs/ })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("radio", { name: /Catppuccin/ })).toHaveAttribute("aria-checked", "true");
+    expect(root.dataset.pack).toBe("catppuccin");
+  });
+
+  it("hides the classic pack from the picker but still draws a stored one", () => {
+    osPrefersDark(true);
+    mount({ packId: "contextos" });
+    expect(screen.queryByRole("radio", { name: /Classic/ })).toBeNull();
     expect(root.dataset.pack).toBe("contextos");
   });
 });
