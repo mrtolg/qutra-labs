@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { render, screen, waitFor, within, cleanup } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { Database, setDbForTesting } from "@/lib/db/database";
@@ -197,6 +197,9 @@ function seedRuntime() {
 }
 
 afterEach(() => {
+  // Unmount first: resetting the shared stores under a mounted tree would
+  // update it outside act().
+  cleanup();
   setDbForTesting(null);
   resetBridgeForTesting();
   useLabRuntime.setState({

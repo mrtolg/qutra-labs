@@ -76,6 +76,7 @@ function rust(
     if (command === "investigation_files_pick") return picked;
     // A selected file's card shows its suggested analysis.
     if (command === "analysis_analyzers" || command === "analysis_list") return [];
+    if (command === "external_tools_list" || command === "external_tool_runs") return [];
     throw new Error(`unexpected ${command}`);
   });
 }
@@ -247,6 +248,7 @@ describe("targets and files", () => {
           finish = resolve;
         });
       if (command === "analysis_analyzers" || command === "analysis_list") return [];
+      if (command === "external_tools_list" || command === "external_tool_runs") return [];
       throw new Error(`unexpected ${command}`);
     });
     const view = renderTargets();
