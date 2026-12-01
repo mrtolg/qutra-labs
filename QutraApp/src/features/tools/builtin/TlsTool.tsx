@@ -3,7 +3,9 @@ import { CheckCircle2, ShieldAlert, ShieldCheck } from "lucide-react";
 import { useT } from "./i18n";
 import { Field } from "@/components/ui/Field";
 import { builtinTools, type CertInfo, type TlsReport } from "@/lib/builtinTools";
+import type { EvidenceCheck } from "@/domain/findings";
 import {
+  checkOf,
   Destination,
   DesktopOnly,
   ErrorNote,
@@ -169,6 +171,8 @@ export function TlsTool() {
   const gate = useScopeGate();
   const [target, setTarget] = useState("");
   const request = useRequest<TlsReport>("tls");
+  /** What the last run sent, kept with its result when it is saved. */
+  const [sent, setSent] = useState<EvidenceCheck | null>(null);
   const [blocked, setBlocked] = useState<string | null>(null);
   const available = builtinTools.available();
 
@@ -180,6 +184,7 @@ export function TlsTool() {
       return;
     }
     setBlocked(null);
+    setSent(checkOf("tls", verdict.attestation));
     void request.run((id) => builtinTools.tls(id, target.trim(), verdict.attestation));
   };
 
@@ -223,6 +228,7 @@ export function TlsTool() {
           <TlsResult report={state.result} />
           <ResultActions
             tool="tls"
+            check={sent ?? undefined}
             target={`${state.result.host}:${state.result.port}`}
             text={tlsText(t, state.result)}
             data={state.result}

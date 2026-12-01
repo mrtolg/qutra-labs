@@ -3,7 +3,9 @@ import { useT } from "./i18n";
 import type { BuiltinKey } from "./i18n";
 import { Field } from "@/components/ui/Field";
 import { builtinTools, type CheckLevel, type HttpReport } from "@/lib/builtinTools";
+import type { EvidenceCheck } from "@/domain/findings";
 import {
+  checkOf,
   Destination,
   DesktopOnly,
   ErrorNote,
@@ -148,6 +150,8 @@ export function HttpTool() {
   const gate = useScopeGate();
   const [target, setTarget] = useState("");
   const request = useRequest<HttpReport>("http");
+  /** What the last run sent, kept with its result when it is saved. */
+  const [sent, setSent] = useState<EvidenceCheck | null>(null);
   const [blocked, setBlocked] = useState<string | null>(null);
   const available = builtinTools.available();
 
@@ -159,6 +163,7 @@ export function HttpTool() {
       return;
     }
     setBlocked(null);
+    setSent(checkOf("http", verdict.attestation));
     void request.run((id) => builtinTools.http(id, target.trim(), verdict.attestation));
   };
 
@@ -202,6 +207,7 @@ export function HttpTool() {
           <HttpResult report={state.result} />
           <ResultActions
             tool="http"
+            check={sent ?? undefined}
             target={state.result.finalUrl}
             text={httpText(t, state.result)}
             data={state.result}

@@ -177,6 +177,8 @@ describe("TLS inspector", () => {
     const [evidence] = getDb().collection("evidence").getAll();
     expect(evidence).toMatchObject({ engagementId: id, source: "builtin:tls", kind: "text", title: "TLS · app.example.com:443" });
     expect(evidence.content).toContain("TLS · app.example.com:443");
+    // What was sent, as typed, and under which scope revision: a retest sends it again.
+    expect(evidence.check).toEqual({ tool: "tls", target: "app.example.com", scopeRevision: scope.revision });
   });
 
   it("saves the result as evidence once, then opens a finding draft from it", async () => {
@@ -190,7 +192,7 @@ describe("TLS inspector", () => {
     fireEvent.click(screen.getByRole("button", { name: tr("drafting.action") }));
     await waitFor(() => expect(useDraftLaunch.getState().request).not.toBeNull());
     const [evidence] = getDb().collection("evidence").getAll();
-    expect(evidence).toMatchObject({ engagementId: id, source: "builtin:tls" });
+    expect(evidence).toMatchObject({ engagementId: id, source: "builtin:tls", check: { tool: "tls", target: "127.0.0.1" } });
     expect(useDraftLaunch.getState().request).toEqual({ engagementId: id, evidenceIds: [evidence.id] });
 
     // A second draft reuses the saved evidence.
