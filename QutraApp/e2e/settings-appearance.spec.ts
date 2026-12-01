@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { closeSettings, openSettings, primePreferences, waitForAppReady } from "./helpers";
+import { closeSettings, openSettings, primePreferences, waitForAppReady, shotPath } from "./helpers";
 
 /* No window effects, an Apply that is always
    in reach and really applies, and shortcuts that can be changed. */
@@ -33,7 +33,7 @@ test("appearance: no window effects, Apply stays in reach and the theme stays ap
   const settings = await openSettings(page, "appearance");
   await expect(settings.getByText(/Mica|Acrylic|Liquid Glass/)).toHaveCount(0);
   await expect(settings.getByRole("radio")).toHaveCount(4);
-  await page.screenshot({ path: "e2e/screenshots/settings-appearance-1280.png" });
+  await page.screenshot({ path: shotPath("settings-appearance-1280.png") });
 
   await settings.getByRole("radio", { name: "Catppuccin" }).click();
   await expect(html).toHaveAttribute("data-pack", "catppuccin");
@@ -41,7 +41,7 @@ test("appearance: no window effects, Apply stays in reach and the theme stays ap
   await settings.locator(".settings-pane").evaluate((el) => el.scrollTo(0, el.scrollHeight));
   const apply = settings.getByRole("button", { name: "Apply" });
   await expect(apply).toBeInViewport();
-  await page.screenshot({ path: "e2e/screenshots/settings-appearance-preview-1280.png" });
+  await page.screenshot({ path: shotPath("settings-appearance-preview-1280.png") });
 
   await apply.click();
   await expect(apply).toHaveCount(0);
@@ -51,7 +51,7 @@ test("appearance: no window effects, Apply stays in reach and the theme stays ap
   await page.reload();
   await waitForAppReady(page);
   await expect(html).toHaveAttribute("data-pack", "catppuccin");
-  await page.screenshot({ path: "e2e/screenshots/settings-appearance-applied-1280.png" });
+  await page.screenshot({ path: shotPath("settings-appearance-applied-1280.png") });
 });
 
 test("appearance: an unapplied preview is dropped when Settings closes", async ({ page }) => {
@@ -75,14 +75,14 @@ test("shortcuts: grouped, rebindable, and a conflict asks first", async ({ page 
   for (const group of ["Navigation", "Qutra", "Investigations", "Terminal", "General"]) {
     await expect(settings.getByRole("group", { name: new RegExp(`^${group}`) })).toBeVisible();
   }
-  await page.screenshot({ path: "e2e/screenshots/settings-shortcuts-1280.png" });
+  await page.screenshot({ path: shotPath("settings-shortcuts-1280.png") });
 
   // Taking Ctrl+K from the palette asks first.
   await settings.getByRole("button", { name: /^Open Home: Alt\+Home/ }).click();
   await page.keyboard.press("Control+k");
   const conflict = settings.getByRole("alert");
   await expect(conflict).toContainText("Ctrl+K is used by “Command palette”");
-  await page.screenshot({ path: "e2e/screenshots/settings-shortcuts-conflict-1280.png" });
+  await page.screenshot({ path: shotPath("settings-shortcuts-conflict-1280.png") });
   await conflict.getByRole("button", { name: "Cancel" }).click();
 
   // Give the palette a new combination; the app answers to it at once.
@@ -110,5 +110,5 @@ test("shortcuts: the Turkish list", async ({ page }) => {
   await settings.getByRole("button", { name: /^Ayarlar: Ctrl\+,/ }).click();
   await page.keyboard.press("Alt+F4");
   await expect(settings.getByRole("alert")).toContainText("Alt+F4 atanamaz");
-  await page.screenshot({ path: "e2e/screenshots/settings-shortcuts-tr-1280.png" });
+  await page.screenshot({ path: shotPath("settings-shortcuts-tr-1280.png") });
 });

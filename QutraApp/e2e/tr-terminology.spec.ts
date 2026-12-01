@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { primePreferences } from "./helpers";
+import { primePreferences, shotPath } from "./helpers";
 
 test("Turkish catalog names the areas, their sections and every destination", async ({
   page,
@@ -43,6 +43,6 @@ test("Turkish catalog names the areas, their sections and every destination", as
   expect(await page.locator("body").innerText()).not.toMatch(
     /Parçacık Kasası|İçgörüler|Pano Geçmişi/,
   );
-  await page.screenshot({ path: "e2e/screenshots/tr-core-navigation.png" });
+  await page.screenshot({ path: shotPath("tr-core-navigation.png") });
   expect(errors, errors.join("\n")).toEqual([]);
 });

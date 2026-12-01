@@ -48,7 +48,7 @@ assets/brand/_ico-frames/
 # Downloaded theme references (see docs/THEME_REFS.md)
 vendor/theme-refs/
 
-# Test output (screenshots under e2e/screenshots are intentional README assets — kept)
+# Test output (specs write their screenshots to test-results/shots)
 coverage
 playwright-report
 test-results

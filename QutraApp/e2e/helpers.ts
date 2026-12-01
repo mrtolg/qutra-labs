@@ -92,3 +92,8 @@ export async function newEngagement(
   await dialog.getByRole("button", { name: labels.create }).click();
   await expect(dialog).toBeHidden();
 }
+
+/** Where a spec writes the pictures it takes: under test-results, which git ignores. */
+export function shotPath(name: string): string {
+  return `test-results/shots/${name}`;
+}

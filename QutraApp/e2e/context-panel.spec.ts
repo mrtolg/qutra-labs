@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { primePreferences, waitForAppReady } from "./helpers";
+import { primePreferences, waitForAppReady, shotPath } from "./helpers";
 
 /* Lab's views are a segmented control inside the
    surface, and one context panel replaces the Inspector and the bottom panel.
@@ -135,7 +135,7 @@ test("an investigation's sections are under the top bar", async ({ page }) => {
   await expect(
     page.getByRole("heading", { level: 1, name: "Home Lab — Internal Range" }),
   ).toBeVisible();
-  await page.screenshot({ path: "e2e/screenshots/s8-lab-1440.png" });
+  await page.screenshot({ path: shotPath("s8-lab-1440.png") });
 
   await views.getByRole("button", { name: "Evidence" }).click();
   await expect(page).toHaveURL(/view=evidence/);
@@ -151,7 +151,7 @@ test("an out-of-scope target shows the blocked bar with the way out", async ({ p
 
   const alert = page.getByRole("alert");
   await expect(alert).toContainText("Runs are blocked.");
-  await page.screenshot({ path: "e2e/screenshots/s8-lab-empty-1440.png" });
+  await page.screenshot({ path: shotPath("s8-lab-empty-1440.png") });
   await alert.getByRole("button", { name: "Open scope" }).click();
   await expect(page).toHaveURL(/view=scope/);
 });
@@ -179,11 +179,11 @@ test("Ctrl+B opens the panel beside the surface on a wide window", async ({ page
 
   await panel(page).getByRole("tab", { name: "Runs output" }).click();
   await expect(panel(page).getByText("No run selected")).toBeVisible();
-  await page.screenshot({ path: "e2e/screenshots/s8-context-panel-1440.png" });
+  await page.screenshot({ path: shotPath("s8-context-panel-1440.png") });
 
   await panel(page).getByRole("tab", { name: "Repo" }).click();
   await expect(panel(page).getByText("Lab: views as a segmented control")).toBeVisible();
-  await page.screenshot({ path: "e2e/screenshots/s8-context-panel-repo-1440.png" });
+  await page.screenshot({ path: shotPath("s8-context-panel-repo-1440.png") });
 
   await page.keyboard.press("Escape");
   await expect(panel(page)).toHaveCount(0);
@@ -205,7 +205,7 @@ test("at 1100 px the panel overlays the surface and a click outside closes it", 
   await expect(panel(page).getByRole("combobox", { name: "Active project" })).toHaveValue("ws1");
   // The surface keeps its width under the overlay.
   expect((await page.locator("main#main").boundingBox())!.width).toBe(before!.width);
-  await page.screenshot({ path: "e2e/screenshots/s8-context-panel-narrow-1100.png" });
+  await page.screenshot({ path: shotPath("s8-context-panel-narrow-1100.png") });
 
   await page.mouse.click(100, 450);
   await expect(panel(page)).toHaveCount(0);

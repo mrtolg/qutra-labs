@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { primePreferences, waitForAppReady } from "./helpers";
+import { primePreferences, waitForAppReady, shotPath } from "./helpers";
 
 /* The tool launcher (Araç kutusu). The browser build can run no program, so
    every row must still offer a way forward (its download page) and its
@@ -23,7 +23,7 @@ test.describe("tool launcher", () => {
     }
     const zap = page.getByRole("listitem", { name: "OWASP ZAP" });
     await expect(zap.getByText("Passive by default; local/authorized apps only.")).toBeVisible();
-    await page.screenshot({ path: "e2e/screenshots/en-tool-launcher.png" });
+    await page.screenshot({ path: shotPath("en-tool-launcher.png") });
   });
 
   test("a category chip and the filter narrow the grid", async ({ page }) => {

@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { NEW_ENGAGEMENT, newEngagement, primePreferences } from "./helpers";
+import { NEW_ENGAGEMENT, newEngagement, primePreferences, shotPath } from "./helpers";
 
 /**
  * Security Laboratory (workbench IA): authorization scope enforcement is
@@ -60,7 +60,7 @@ test.describe("security laboratory", () => {
     // The scope strip over every section reflects a validated scope.
     await expect(page.locator(".lab-scope-badge")).toContainText("Scope validated");
 
-    await page.screenshot({ path: "e2e/screenshots/en-lab-scope.png" });
+    await page.screenshot({ path: shotPath("en-lab-scope.png") });
     expect(consoleErrors, consoleErrors.join("\n")).toEqual([]);
   });
 
@@ -98,7 +98,7 @@ test.describe("security laboratory", () => {
     await expect(list.getByText("High", { exact: true })).toBeVisible();
     await expect(page.getByTestId("lab-import-msg")).toContainText("1 new");
 
-    await page.screenshot({ path: "e2e/screenshots/en-lab-findings.png" });
+    await page.screenshot({ path: shotPath("en-lab-findings.png") });
   });
 
   test("tool library is honest in browser mode", async ({ page }) => {
@@ -128,7 +128,7 @@ test.describe("security laboratory", () => {
     await expect(unavailable).toContainText("src-tauri/fixtures/contextos_fixture.rs");
     await expect(unavailable).not.toContainText("Qutra");
 
-    await page.screenshot({ path: "e2e/screenshots/en-lab-native-boundary.png" });
+    await page.screenshot({ path: shotPath("en-lab-native-boundary.png") });
 
     await unavailable.getByRole("link", { name: "Open offline Tools" }).click();
     await expect(page).toHaveURL(/#\/tools$/);
@@ -183,7 +183,7 @@ test.describe("security laboratory", () => {
     await expect(page.getByTestId("native-tools-consent-required")).toBeVisible();
     await expect(page.getByRole("button", { name: "Add tool" })).toHaveCount(0);
 
-    await page.screenshot({ path: "e2e/screenshots/en-lab-consent-gate.png" });
+    await page.screenshot({ path: shotPath("en-lab-consent-gate.png") });
   });
 
   test("Enable in the browser does not fake a native Private Lab grant", async ({
@@ -232,7 +232,7 @@ test.describe("security laboratory", () => {
       page.getByText(/No executable example is provided/),
     ).toBeVisible();
     await page.screenshot({
-      path: "e2e/screenshots/en-private-lab-tool-guide.png",
+      path: shotPath("en-private-lab-tool-guide.png"),
     });
 
     await page.getByRole("button", { name: "Playbooks", exact: true }).click();
@@ -276,7 +276,7 @@ test.describe("security laboratory", () => {
     );
     expect(overflow).toBeLessThanOrEqual(1);
     await page.screenshot({
-      path: "e2e/screenshots/tr-private-lab-narrow.png",
+      path: shotPath("tr-private-lab-narrow.png"),
     });
   });
 
@@ -288,6 +288,6 @@ test.describe("security laboratory", () => {
     const addInput = page.getByLabel("Hedef ekle", { exact: true });
     await addInput.fill("8.8.8.8");
     await expect(page.getByTestId("lab-live-decision")).toContainText("Engellendi · yetki beyanı yok");
-    await page.screenshot({ path: "e2e/screenshots/tr-lab-scope.png" });
+    await page.screenshot({ path: shotPath("tr-lab-scope.png") });
   });
 });

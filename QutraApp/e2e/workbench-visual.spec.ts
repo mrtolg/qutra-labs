@@ -1,11 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
 
 /**
- * Visual QA for the workbench shell + Security Laboratory IA.
- * Seeds a demo engagement (scope, targets, findings, evidence) directly into
- * the document store, then screenshots each required surface in both themes at
- * the required viewports. Native tool execution is honestly unavailable in the
- * browser; these shots verify layout, density, theming and Turkish text.
+ * Workbench shell and Security Laboratory pages. Seeds a demo investigation
+ * (scope, targets, findings, evidence) directly into the document store and
+ * opens each surface in both themes at the required viewports, checking that
+ * it renders and that evidence rows lay out correctly.
  */
 
 const T = 1_700_000_000_000;
@@ -91,13 +90,6 @@ function seed(
   );
 }
 
-const DIR = "e2e/screenshots";
-
-async function shot(page: Page, name: string) {
-  await page.waitForTimeout(350);
-  await page.screenshot({ path: `${DIR}/${name}.png`, fullPage: false });
-}
-
 for (const theme of ["dark", "light"] as const) {
   test(`workbench + lab — ${theme} 1440x900`, async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -105,21 +97,17 @@ for (const theme of ["dark", "light"] as const) {
 
     await page.goto("/#/overview");
     await page.locator("main").waitFor();
-    await shot(page, `${theme}-overview-workbench`);
 
     await page.goto("/#/lab?e=eng1&view=overview");
     await page.locator(".lab-head").waitFor();
-    await shot(page, `${theme}-lab-overview`);
 
     await page.goto("/#/lab?e=eng1&view=runs");
     await page.locator(".lab-head").waitFor();
-    await shot(page, `${theme}-lab-runs`);
 
     await page.goto("/#/lab?e=eng1&view=findings");
     await page.locator("table.lab-table").first().waitFor();
     await page.locator("table.lab-table tbody tr").first().click();
     await page.locator(".lab-record").waitFor();
-    await shot(page, `${theme}-lab-findings-detail`);
 
     // Each evidence row says where it came from, on its own line,
     // and the row's title keeps its width.
@@ -127,15 +115,12 @@ for (const theme of ["dark", "light"] as const) {
     const evidenceTitle = page.locator(".lab-evidence-row .truncate").first();
     await expect(page.locator(".lab-origin__line").first()).toHaveText(/^Scan output · /);
     expect((await evidenceTitle.boundingBox())?.width ?? 0).toBeGreaterThan(80);
-    await shot(page, `${theme}-lab-finding-evidence`);
 
     await page.goto("/#/tools?view=registered&e=eng1");
     await page.getByTestId("tools-investigation").waitFor();
-    await shot(page, `${theme}-lab-tools`);
 
     await page.goto("/#/lab?e=eng1&view=scope");
     await page.locator(".lab-head").waitFor();
-    await shot(page, `${theme}-lab-scope`);
   });
 }
 
@@ -144,12 +129,10 @@ test("narrow regression — 1280x720 and 900x700", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto("/#/lab?e=eng1&view=findings");
   await page.locator("table.lab-table").first().waitFor();
-  await shot(page, "dark-lab-findings-1280x720");
 
   await page.setViewportSize({ width: 900, height: 700 });
   await page.goto("/#/lab?e=eng1&view=overview");
   await page.locator(".lab-head").waitFor();
-  await shot(page, "dark-lab-overview-900x700");
 });
 
 test("Turkish lab overview", async ({ page }) => {
@@ -157,5 +140,4 @@ test("Turkish lab overview", async ({ page }) => {
   await seed(page, "light", "tr");
   await page.goto("/#/lab?e=eng1&view=overview");
   await page.locator(".lab-head").waitFor();
-  await shot(page, "tr-lab-overview");
 });

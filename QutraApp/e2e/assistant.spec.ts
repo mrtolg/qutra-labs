@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { primePreferences, waitForAppReady } from "./helpers";
+import { primePreferences, waitForAppReady, shotPath } from "./helpers";
 
 /* The Assistant surface: the conversation
    is the page. A header names it, one centred column holds the turns with
@@ -84,7 +84,7 @@ test("the Assistant is one conversation: header, centred transcript, composer", 
   await expect(
     sections.getByRole("button", { name: "Map what's exposed on the lab host", exact: true }),
   ).toHaveAttribute("aria-current", "page");
-  await page.screenshot({ path: "e2e/screenshots/assistant-conversation.png" });
+  await page.screenshot({ path: shotPath("assistant-conversation.png") });
 
   // A new conversation offers things to ask instead of a greeting, and
   // choosing one fills the composer without sending it.
@@ -93,5 +93,5 @@ test("the Assistant is one conversation: header, centred transcript, composer", 
   await expect(prompt).toBeVisible();
   await prompt.click();
   await expect(chat.getByLabel("Message to Qutra")).toHaveValue("How do I read a Gitleaks report?");
-  await page.screenshot({ path: "e2e/screenshots/assistant-new-conversation.png" });
+  await page.screenshot({ path: shotPath("assistant-new-conversation.png") });
 });

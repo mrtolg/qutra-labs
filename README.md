@@ -1,15 +1,19 @@
 # Qutra Labs
 
+[![CI](https://github.com/mrtolg/qutra-labs/actions/workflows/ci.yml/badge.svg)](https://github.com/mrtolg/qutra-labs/actions/workflows/ci.yml)
+
 A local-first Windows desktop app for authorised security reviews. It keeps one
 investigation in one place: the scope you are allowed to test, the targets, the
 tool runs, the evidence, the findings and the report.
 
 Built with Tauri 2, a Rust backend and a React 19 / TypeScript interface.
-Status: in development (0.1.0).
+Version 0.1.0, in development.
 
 [![Qutra Labs in 24 seconds: out-of-scope targets are blocked, findings need evidence, the assistant asks before it acts](media/qutra-labs-launch.gif)](media/qutra-labs-launch.mp4)
 
-![Investigation overview: scope, next steps and findings by severity](QutraApp/e2e/screenshots/dark-lab-overview.png)
+![Investigation overview: scope, next steps and findings by severity](docs/screenshots/investigation-overview.png)
+
+![A target outside the allowed scope: runs are blocked until the scope is corrected](docs/screenshots/scope-blocked.png)
 
 ## What it does
 
@@ -37,7 +41,7 @@ Status: in development (0.1.0).
 
 | | |
 |---|---|
-| Tests | Over 2,400 automated tests: Vitest unit tests, Playwright end-to-end tests and `cargo test` |
+| Tests | Over 2,600 automated tests: 1,811 Vitest unit tests, 160 Playwright end-to-end tests and 731 Rust tests |
 | CI | Typecheck, lint, unit and end-to-end tests, build, then `cargo fmt`, `clippy -D warnings` and `cargo test` on Windows ([workflow](.github/workflows/ci.yml)) |
 | Design record | 17 architecture decision records in [QutraApp/docs/decisions](QutraApp/docs/decisions) |
 | Persistence | SQLite with versioned migrations |
@@ -71,6 +75,12 @@ cargo test --manifest-path src-tauri/Cargo.toml
 ```
 
 More detail is in the [application README](QutraApp/README.md).
+
+## Status
+
+The project was developed privately from July 2026 and published as a snapshot in
+October 2026, so the history here starts with that snapshot. There are no binary
+releases yet.
 
 ## Use
 
