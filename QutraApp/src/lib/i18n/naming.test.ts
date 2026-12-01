@@ -30,7 +30,7 @@ const itCatalog = { ...itBase, ...deferredIt };
 
      "Qutra Labs"  — the product name the user sees. Titlebar, window title,
                      installer, `app.name` in every locale.
-     "contextos"   — the internal identifier. npm package, Tauri bundle id,
+     "contextos"   — the internal identifier. Tauri bundle id,
                      `contextos.db`, the `contextos.v1.*` storage keys.
 
    A blanket find/replace in either direction is the specific failure this
@@ -65,9 +65,9 @@ describe("product name is Qutra Labs", () => {
   });
 });
 
-describe("internal identifiers stay contextos", () => {
-  it("keeps the package, bundle id and database name", () => {
-    expect(JSON.parse(read("package.json")).name).toBe("contextos");
+describe("stored-data identifiers stay contextos", () => {
+  it("names the package for the product and keeps the bundle id and database name", () => {
+    expect(JSON.parse(read("package.json")).name).toBe("qutra-labs");
 
     const conf = JSON.parse(read("src-tauri/tauri.conf.json"));
     // Renaming this moves the Tauri app-data directory, which would orphan the
