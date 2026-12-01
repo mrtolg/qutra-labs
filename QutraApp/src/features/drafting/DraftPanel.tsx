@@ -7,7 +7,7 @@ import { LOCALE_NAMES } from "@/lib/i18n";
 import { createId } from "@/lib/id";
 import { now } from "@/lib/time";
 import { useUi } from "@/state/ui";
-import { useJarvisUi } from "@/features/jarvis/jarvisUi";
+import { useAssistantUi } from "@/features/assistant/assistantUi";
 import {
   draftToFinding,
   reviewDraft,
@@ -254,7 +254,7 @@ export function DraftPanel({ request, onClose }: { request: DraftRequest; onClos
           onOpenSetup={() => {
             close();
             navigate("/jarvis");
-            useJarvisUi.getState().openSettings("model");
+            useAssistantUi.getState().openSettings("model");
           }}
         />
       ) : result && editing && reviewed ? (
