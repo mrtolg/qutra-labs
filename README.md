@@ -1,5 +1,7 @@
 # Qutra Labs
 
+[![CI](https://github.com/mrtolg/qutra-labs/actions/workflows/ci.yml/badge.svg)](https://github.com/mrtolg/qutra-labs/actions/workflows/ci.yml)
+
 A local-first Windows desktop app for authorised security reviews. It keeps one
 investigation in one place: the scope you are allowed to test, the targets, the
 tool runs, the evidence, the findings and the report.
@@ -9,7 +11,7 @@ Status: in development (0.1.0).
 
 [![Qutra Labs in 24 seconds: out-of-scope targets are blocked, findings need evidence, the assistant asks before it acts](media/qutra-labs-launch.gif)](media/qutra-labs-launch.mp4)
 
-![Investigation overview: scope, next steps and findings by severity](QutraApp/e2e/screenshots/dark-lab-overview.png)
+![Investigation overview: scope, next steps and findings by severity](docs/screenshots/investigation-overview.png)
 
 ## What it does
 
