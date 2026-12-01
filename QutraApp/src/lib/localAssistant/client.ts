@@ -281,6 +281,12 @@ export class LocalAssistantClient {
           the addresses in the question) and gives the model what it found
           as untrusted text for this turn; the model gets no network. */
       webAccess?: boolean;
+      /** A JSON Schema the answer must match. The broker then offers no
+          tools and skips the internet step, whatever the fields above say. */
+      responseSchema?: object;
+      /** Read only with `responseSchema`; the broker clamps both. */
+      maxTokens?: number;
+      temperature?: number;
     },
     messages: AssistantMessage[],
     options: {
@@ -431,6 +437,13 @@ export class LocalAssistantClient {
             autoApproveReads: config.autoApproveReads ?? false,
             agentToolsEnabled: config.agentToolsEnabled ?? false,
             ...(config.webAccess ? { webAccess: true } : {}),
+            ...(config.responseSchema
+              ? {
+                  responseSchema: config.responseSchema,
+                  ...(config.maxTokens !== undefined ? { maxTokens: config.maxTokens } : {}),
+                  ...(config.temperature !== undefined ? { temperature: config.temperature } : {}),
+                }
+              : {}),
             // Role and content only: a stored answer also records where it
             // was sent, which is for the user, never for the model.
             messages: messages.map(({ role, content }) => ({ role, content })),

@@ -885,4 +885,8 @@ export const deferredTr: Record<DeferredKey, string> = {
   "companion.g.settings.3": "Ayarlar'ı Kapat düğmesiyle ya da Esc tuşuyla kapatın.",
   "companion.g.generic.1": "Ana Sayfa, İncelemeler, Araçlar, Qutra ve Terminal arasında geçiş için üstteki çubuğu kullanın.",
   "companion.g.generic.2": "Uygulamada her şeyi bulmak için Ara'ya basın.",
+  "drafting.action": "Qutra ile bulgu taslağı yaz",
+  "drafting.selectAll": "Bütün kanıtları seç",
+  "drafting.selectOne": "{title} kaydını seç",
+  "drafting.provenance": "Taslağı yerel bir model ({model}) yazdı, siz incelediniz",
 };

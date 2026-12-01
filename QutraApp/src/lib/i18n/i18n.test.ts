@@ -12,6 +12,7 @@ import { LOCALE_NAMES, SUPPORTED_LOCALES, resolveLocale } from "./locales";
 // The built-in tools' words load with their lazy panels (their own catalog
 // test holds them to the same rules).
 import { builtinEn } from "@/features/tools/builtin/i18n/en";
+import { draftingEn } from "@/features/drafting/i18n/en";
 // The words only lazy pages read load after the first paint (./deferred).
 import { deferredEn } from "./deferred/en";
 import { deferredTr } from "./deferred/tr";
@@ -208,7 +209,7 @@ describe("source-to-catalog gate", () => {
     for (const file of files) {
       const source = fs.readFileSync(file, "utf8");
       for (const match of source.matchAll(callPattern)) {
-        if (!(match[1] in en) && !(match[1] in builtinEn) && !(match[1] in deferredEn)) {
+        if (!(match[1] in en) && !(match[1] in builtinEn) && !(match[1] in draftingEn) && !(match[1] in deferredEn)) {
           missing.add(`${match[1]} (${path.relative(sourceRoot, file)})`);
         }
       }

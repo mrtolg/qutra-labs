@@ -36,6 +36,19 @@ export const FindingHistorySchema = z.object({
   note: z.string().default(""),
 });
 
+/** Where a finding's text came from, when it was not typed or imported. */
+export const FindingProvenanceSchema = z.object({
+  kind: z.literal("model_draft"),
+  /** The local model that wrote the draft. */
+  model: z.string(),
+  draftedAt: ts,
+  /** Flags the tester marked "checked by me" before saving. */
+  flagsResolved: z.number().int().nonnegative(),
+  /** Whether the tester changed the drafted text. */
+  edited: z.boolean(),
+});
+export type FindingProvenance = z.infer<typeof FindingProvenanceSchema>;
+
 export const FindingSchema = z.object({
   id: z.string(),
   engagementId: z.string().optional(),
@@ -74,11 +87,12 @@ export const FindingSchema = z.object({
   importBatchId: z.string().optional(),
   parserVersion: z.string().default(""),
   history: z.array(FindingHistorySchema).default([]),
+  provenance: FindingProvenanceSchema.optional(),
   demo: z.boolean().default(false),
   createdAt: ts,
   updatedAt: ts,
 });
-export type Finding = z.infer<typeof FindingSchema>;
+export type Finding =z.infer<typeof FindingSchema>;
 
 export const EvidenceSchema = z.object({
   id: z.string(),

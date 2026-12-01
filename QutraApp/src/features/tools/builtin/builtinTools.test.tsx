@@ -8,6 +8,7 @@ import { ensureBuiltinLocale, translateBuiltin, type AnyKey } from "./i18n";
 import { createEngagement } from "@/services/appService";
 import type { HttpReport, OsvReport, PickedManifests, TlsReport } from "@/lib/builtinTools";
 import BuiltinToolPanel from "./index";
+import { useDraftLaunch } from "@/features/drafting/launch";
 import { matches } from "./ConnectionsTool";
 
 /* The built-in tool panels against canned answers (the dev-only fixture
@@ -176,6 +177,28 @@ describe("TLS inspector", () => {
     const [evidence] = getDb().collection("evidence").getAll();
     expect(evidence).toMatchObject({ engagementId: id, source: "builtin:tls", kind: "text", title: "TLS · app.example.com:443" });
     expect(evidence.content).toContain("TLS · app.example.com:443");
+  });
+
+  it("saves the result as evidence once, then opens a finding draft from it", async () => {
+    fixtures({ builtin_tls: TLS });
+    const id = createEngagement("Müşteri testi");
+    mount("tls");
+    fireEvent.change(screen.getByLabelText(tr("builtin.tls.target")), { target: { value: "127.0.0.1" } });
+    fireEvent.click(screen.getByRole("button", { name: tr("builtin.tls.run") }));
+    await screen.findByText(tr("builtin.tls.trust.unknown_issuer"));
+
+    fireEvent.click(screen.getByRole("button", { name: tr("drafting.action") }));
+    await waitFor(() => expect(useDraftLaunch.getState().request).not.toBeNull());
+    const [evidence] = getDb().collection("evidence").getAll();
+    expect(evidence).toMatchObject({ engagementId: id, source: "builtin:tls" });
+    expect(useDraftLaunch.getState().request).toEqual({ engagementId: id, evidenceIds: [evidence.id] });
+
+    // A second draft reuses the saved evidence.
+    useDraftLaunch.getState().closeDraft();
+    fireEvent.click(screen.getByRole("button", { name: tr("drafting.action") }));
+    await waitFor(() => expect(useDraftLaunch.getState().request?.evidenceIds).toEqual([evidence.id]));
+    expect(getDb().collection("evidence").getAll()).toHaveLength(1);
+    useDraftLaunch.getState().closeDraft();
   });
 
   it("words a failure and lets the user stop a run", async () => {

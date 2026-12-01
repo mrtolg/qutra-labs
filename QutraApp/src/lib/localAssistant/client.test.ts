@@ -581,3 +581,28 @@ describe("the internet rides the start payload and its pages come back", () => {
     expect(pages).toEqual([[{ url: "https://a.example/", title: "A" }]]);
   });
 });
+
+describe("a JSON answer rides the start payload", () => {
+  async function startPayload(config: Parameters<LocalAssistantClient["streamChat"]>[0]) {
+    const { client, invoke, emit } = harness(accepts);
+    const run = client.streamChat(config, [{ role: "user", content: "hi" }]);
+    await vi.waitFor(() => expect(invoke).toHaveBeenCalled());
+    emit({ requestId: lastRequestId(invoke), kind: "done" });
+    await run;
+    const args = invoke.mock.calls.find(([c]) => c === "assistant_start")?.[1] as {
+      request: Record<string, unknown>;
+    };
+    return args.request;
+  }
+
+  it("sends the schema with its sampling only when one is given", async () => {
+    const schema = { type: "object" };
+    const constrained = await startPayload({ ...ENABLED, responseSchema: schema, maxTokens: 2048, temperature: 0.1 });
+    expect(constrained).toMatchObject({ responseSchema: schema, maxTokens: 2048, temperature: 0.1 });
+
+    const chat = await startPayload({ ...ENABLED, maxTokens: 2048, temperature: 0.1 });
+    expect(chat).not.toHaveProperty("responseSchema");
+    expect(chat).not.toHaveProperty("maxTokens");
+    expect(chat).not.toHaveProperty("temperature");
+  });
+});

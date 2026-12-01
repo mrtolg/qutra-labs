@@ -114,17 +114,77 @@ fn wire_message(message: &ChatMessage) -> Value {
     }
 }
 
+/// Largest JSON Schema a turn may constrain its answer with, serialized. The
+/// engine compiles it into a grammar for every token, so it stays small.
+pub const MAX_RESPONSE_SCHEMA_BYTES: usize = 16 * 1024;
+const MIN_CONSTRAINED_TOKENS: u32 = 64;
+const MAX_CONSTRAINED_TOKENS: u32 = 4096;
+const DEFAULT_CONSTRAINED_TEMPERATURE: f64 = 0.2;
+
+/// A turn whose answer must be JSON matching `schema`. Such a turn is a
+/// one-shot completion: it never carries tools and never reads the web.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ConstrainedOutput {
+    schema: Value,
+    max_tokens: Option<u32>,
+    temperature: f64,
+}
+
+impl ConstrainedOutput {
+    /// Check the schema and clamp the sampling knobs to the ranges a
+    /// one-shot answer needs.
+    pub fn new(
+        schema: Value,
+        max_tokens: Option<u32>,
+        temperature: Option<f64>,
+    ) -> Result<Self, AssistantError> {
+        if !schema.is_object() {
+            return Err(AssistantError::ResponseSchemaInvalid);
+        }
+        if schema.to_string().len() > MAX_RESPONSE_SCHEMA_BYTES {
+            return Err(AssistantError::ResponseSchemaTooLarge);
+        }
+        Ok(Self {
+            schema,
+            max_tokens: max_tokens.map(|n| n.clamp(MIN_CONSTRAINED_TOKENS, MAX_CONSTRAINED_TOKENS)),
+            temperature: temperature
+                .unwrap_or(DEFAULT_CONSTRAINED_TEMPERATURE)
+                .clamp(0.0, 1.0),
+        })
+    }
+}
+
 /// The body of one streamed step. Thinking stays off, as it was with the
-/// previous engine (`think: false`).
-pub fn chat_request(model: &str, messages: &[ChatMessage], tools: Option<Value>) -> Value {
+/// previous engine (`think: false`). A constrained step drops `tools` even
+/// when given some: the schema is the whole answer.
+pub fn chat_request(
+    model: &str,
+    messages: &[ChatMessage],
+    tools: Option<Value>,
+    constrained: Option<&ConstrainedOutput>,
+) -> Value {
     let mut body = json!({
         "model": model,
         "messages": messages.iter().map(wire_message).collect::<Vec<_>>(),
         "stream": true,
         "chat_template_kwargs": { "enable_thinking": false },
     });
-    if let Some(tools) = tools {
-        body["tools"] = tools;
+    match constrained {
+        Some(output) => {
+            body["response_format"] = json!({
+                "type": "json_schema",
+                "json_schema": { "name": "draft", "schema": output.schema, "strict": true },
+            });
+            body["temperature"] = json!(output.temperature);
+            if let Some(max_tokens) = output.max_tokens {
+                body["max_tokens"] = json!(max_tokens);
+            }
+        }
+        None => {
+            if let Some(tools) = tools {
+                body["tools"] = tools;
+            }
+        }
     }
     body
 }
@@ -367,12 +427,72 @@ mod tests {
     #[test]
     fn a_step_streams_and_carries_the_tool_schema_only_when_given() {
         let tools = json!([{ "type": "function", "function": { "name": "read_context" } }]);
-        let body = chat_request("gemma4:26b", &[], Some(tools));
+        let body = chat_request("gemma4:26b", &[], Some(tools), None);
         assert_eq!(body["stream"], true);
         assert_eq!(body["chat_template_kwargs"]["enable_thinking"], false);
         assert!(body.to_string().contains("read_context"));
-        let body = chat_request("gemma4:26b", &[], None);
+        let body = chat_request("gemma4:26b", &[], None, None);
         assert!(body.get("tools").is_none(), "absent, not null");
+        assert!(body.get("response_format").is_none());
+        assert!(body.get("temperature").is_none());
+    }
+
+    fn draft_schema() -> Value {
+        json!({ "type": "object", "properties": { "title": { "type": "string" } } })
+    }
+
+    #[test]
+    fn a_constrained_step_carries_the_schema_and_never_the_tools() {
+        let tools = json!([{ "type": "function", "function": { "name": "terminal_run" } }]);
+        let output = ConstrainedOutput::new(draft_schema(), Some(1024), None).unwrap();
+        let body = chat_request("m", &[], Some(tools), Some(&output));
+
+        assert_eq!(body["response_format"]["type"], "json_schema");
+        assert_eq!(body["response_format"]["json_schema"]["name"], "draft");
+        assert_eq!(body["response_format"]["json_schema"]["strict"], true);
+        assert_eq!(
+            body["response_format"]["json_schema"]["schema"],
+            draft_schema()
+        );
+        assert_eq!(body["max_tokens"], 1024);
+        assert_eq!(body["temperature"], 0.2);
+        assert!(body.get("tools").is_none());
+        assert!(!body.to_string().contains("terminal_run"));
+    }
+
+    #[test]
+    fn constrained_sampling_is_clamped() {
+        let low = ConstrainedOutput::new(draft_schema(), Some(1), Some(-3.0)).unwrap();
+        let body = chat_request("m", &[], None, Some(&low));
+        assert_eq!(body["max_tokens"], 64);
+        assert_eq!(body["temperature"], 0.0);
+
+        let high = ConstrainedOutput::new(draft_schema(), Some(100_000), Some(7.5)).unwrap();
+        let body = chat_request("m", &[], None, Some(&high));
+        assert_eq!(body["max_tokens"], 4096);
+        assert_eq!(body["temperature"], 1.0);
+
+        let unset = ConstrainedOutput::new(draft_schema(), None, None).unwrap();
+        let body = chat_request("m", &[], None, Some(&unset));
+        assert!(body.get("max_tokens").is_none(), "the engine's own limit");
+    }
+
+    #[test]
+    fn a_schema_must_be_a_small_object() {
+        let padding = "x".repeat(MAX_RESPONSE_SCHEMA_BYTES);
+        let oversized = json!({ "type": "object", "description": padding });
+        assert_eq!(
+            ConstrainedOutput::new(oversized, None, None)
+                .unwrap_err()
+                .code(),
+            "response_schema_too_large"
+        );
+        assert_eq!(
+            ConstrainedOutput::new(json!("object"), None, None)
+                .unwrap_err()
+                .code(),
+            "response_schema_invalid"
+        );
     }
 
     #[test]
@@ -400,7 +520,7 @@ mod tests {
                 tool_call_id: Some("c1".into()),
             },
         ];
-        let body = chat_request("m", &messages, None);
+        let body = chat_request("m", &messages, None, None);
         let sent = &body["messages"];
         assert_eq!(sent[0]["tool_calls"][0]["id"], "c1");
         assert_eq!(sent[0]["tool_calls"][0]["type"], "function");

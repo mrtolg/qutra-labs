@@ -677,6 +677,7 @@ async fn run_turn(
     mut messages: Vec<engine_chat::ChatMessage>,
 ) -> Result<(), AssistantError> {
     let client = engine_chat::client()?;
+    let constrained = request.constrained_output()?;
     let lease = bind_engine(app, request).await?;
     let _ = engine_chat::url_on(&lease.origin, "/v1/chat/completions")?;
     // Say where the conversation is going before any of it is sent.
@@ -693,7 +694,7 @@ async fn run_turn(
 
     // The internet is read once, for the question asked now. It rides in this
     // turn's messages only; the page never stores it.
-    if request.web_access {
+    if request.wants_web() {
         add_web(app, request, &mut messages).await?;
     }
 
@@ -715,10 +716,11 @@ async fn run_turn(
         // one.
         let consent_granted = app.state::<PrivateToolsConsent>().is_granted();
         let tools_were_offered =
-            agent_tools_should_be_offered(request.agent_tools_enabled, consent_granted);
+            agent_tools_should_be_offered(request.may_offer_tools(), consent_granted);
         let tool_schema = tools_were_offered.then(tools::agent_tool_schema);
 
-        let body = engine_chat::chat_request(&lease.model, &messages, tool_schema);
+        let body =
+            engine_chat::chat_request(&lease.model, &messages, tool_schema, constrained.as_ref());
 
         let (assistant_text, step_outcome) = tokio::time::timeout(
             remaining_for_turn,

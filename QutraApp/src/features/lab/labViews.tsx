@@ -21,6 +21,7 @@ import {
   ChevronRight,
   FileText,
   Info,
+  PenLine,
   Plus,
 } from "lucide-react";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -65,6 +66,7 @@ import { startsWithFile } from "./fileKinds";
 import { openContextPanel } from "@/app/context/panelState";
 import { useInvestigationFiles } from "@/state/investigationFiles";
 import type { InvestigationFile } from "@/lib/investigationFiles";
+import { openDraft } from "@/features/drafting/launch";
 
 const SEVERITY_RANK: Record<Severity, number> = {
   critical: 4,
@@ -788,10 +790,16 @@ export function LabEvidence({ engagement }: LabViewProps) {
   const findings = useCollection("findings");
   const { item, open, close } = useLabItem();
   const [, setParams] = useSearchParams();
+  const [picked, setPicked] = useState<string[]>([]);
 
   const engEvidence = engagement
     ? evidence.filter((e) => e.engagementId === engagement.id)
     : [];
+  // Only what is still in this investigation, in the table's order.
+  const selected = engEvidence.filter((e) => picked.includes(e.id)).map((e) => e.id);
+  const allSelected = selected.length === engEvidence.length;
+  const toggle = (id: string, on: boolean) =>
+    setPicked((current) => (on ? [...current, id] : current.filter((x) => x !== id)));
 
   if (engEvidence.length === 0) {
     return (
@@ -829,11 +837,34 @@ export function LabEvidence({ engagement }: LabViewProps) {
       }
     >
     <div className="lab-view-stack">
-    <LabViewHeader icon={Paperclip} title={t("lab.view.evidence")} purpose={t("lab.purpose.evidence")} />
+    <LabViewHeader
+      icon={Paperclip}
+      title={t("lab.view.evidence")}
+      purpose={t("lab.purpose.evidence")}
+      action={
+        <button
+          type="button"
+          className="btn btn--secondary btn--sm"
+          disabled={!engagement || selected.length === 0}
+          onClick={() => engagement && openDraft({ engagementId: engagement.id, evidenceIds: selected })}
+        >
+          <PenLine size={14} aria-hidden /> {t("drafting.action")}
+          {selected.length > 0 && <span className="lab-count">{selected.length}</span>}
+        </button>
+      }
+    />
     <div className="lab-table-wrap">
       <table className="lab-table">
         <thead>
           <tr>
+            <th className="lab-table-pick">
+              <input
+                type="checkbox"
+                aria-label={t("drafting.selectAll")}
+                checked={allSelected}
+                onChange={(ev) => setPicked(ev.target.checked ? engEvidence.map((e) => e.id) : [])}
+              />
+            </th>
             <th>{t("lab.insp.kind")}</th>
             <th>{t("common.name")}</th>
             <th>{t("lab.insp.linkedFinding")}</th>
@@ -855,6 +886,16 @@ export function LabEvidence({ engagement }: LabViewProps) {
                   if (ev.key === "Enter") open(e.id);
                 }}
               >
+                {/* The checkbox picks the row for a draft; the row itself opens it. */}
+                <td className="lab-table-pick" onClick={(ev) => ev.stopPropagation()}>
+                  <input
+                    type="checkbox"
+                    aria-label={t("drafting.selectOne", { title: e.title })}
+                    checked={selected.includes(e.id)}
+                    onChange={(ev) => toggle(e.id, ev.target.checked)}
+                    onKeyDown={(ev) => ev.stopPropagation()}
+                  />
+                </td>
                 <td><Paperclip size={12} aria-hidden /> {e.kind}</td>
                 <td className="truncate">{e.title}</td>
                 <td className="truncate">{finding?.title ?? t("lab.evidence.unlinked")}</td>

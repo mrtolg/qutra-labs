@@ -2420,6 +2420,30 @@
   outline: 2px solid var(--focus-ring);
   outline-offset: -2px;
 }
+/* Under a drafted finding's title: who wrote it and who reviewed it. */
+.lab-provenance {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: -4px 0 0;
+  color: var(--muted);
+  font-size: var(--fs-12);
+  overflow-wrap: anywhere;
+}
+.lab-provenance svg {
+  flex: none;
+}
+
+/* A row's checkbox: picks it without opening it. */
+.lab-table thead th.lab-table-pick,
+.lab-table tbody td.lab-table-pick {
+  width: 32px;
+  padding-right: 0;
+  cursor: default;
+}
+.lab-table-pick input {
+  display: block;
+}
 .lab-table-actions {
   text-align: right;
   white-space: nowrap;
