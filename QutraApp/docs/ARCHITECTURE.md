@@ -35,8 +35,7 @@ clipboard, opener, terminal and secure-store calls, with a deterministic
 `BrowserBridge` that reports every native capability as simulated. The newer
 areas (analysis, external tools, investigation files, cloud AI, local engine,
 built-in tools) each have one module in `src/lib` that wraps `invoke` with typed
-requests and replies. Rust replies with stable error codes; the UI turns them
-into words in six locales.
+requests and replies; Rust answers with stable error codes.
 
 **Rust commands and core services** (`src-tauri/src`):
 
@@ -54,9 +53,9 @@ into words in six locales.
   page's scope decision (`ScopeAttestation`). Rust checks it again: it must
   allow this exact target (for a run, the target must appear in the argument
   list), name a scope (built-in tools accept a literal local host without one),
-  and be less than five minutes old. The allow and exclude lists themselves are evaluated in
-  `src/domain/lab/scope.ts`, so this check binds the decision to the run; it
-  does not re-derive it.
+  and be under five minutes old. The allow and exclude lists are evaluated in
+  `src/domain/lab/scope.ts`; Rust binds that decision to the run, it does not
+  re-derive it.
 - **net_guard** (`net_guard.rs`). Every request whose destination a user, a
   page or a remote answer chose (built-in network tools, web access for the
   assistant, tool logos) resolves the name once, drops non-public addresses,
