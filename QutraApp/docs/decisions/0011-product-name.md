@@ -1,52 +1,59 @@
-# ADR 0011 — Ürün adı "Qutra Labs", iç tanımlayıcı "contextos"
+# ADR 0011 — Product name "Qutra Labs", internal identifier "contextos"
 
 **Status:** accepted · 2026-07-29
 
-## Karar
+## Decision
 
-İki ad bilinçli olarak farklıdır ve öyle kalacaktır.
+The product was first called ContextOS. It is now Qutra Labs. The two names are
+kept apart on purpose.
 
-| | Değer | Nerede |
+| | Value | Where |
 |---|---|---|
-| **Ürün adı** | `Qutra Labs` | Titlebar, pencere başlığı, installer (`productName`), `index.html` `<title>`, 6 locale'de `app.name`, termbase `DO_NOT_TRANSLATE` |
-| **İç tanımlayıcı** | `contextos` | npm paket adı, Tauri `identifier` (`app.contextos.desktop`), `contextos.db`, `contextos.v1.*` depolama anahtarları, `contextos_fixture.rs`, repo adı |
+| **Product name** | `Qutra Labs` | Window title, installer (`productName`), `index.html` `<title>`, `app.name` in all six locales, the termbase's do-not-translate list |
+| **Internal identifier** | `contextos` | npm package name, Tauri `identifier` (`app.contextos.desktop`), `contextos.db`, the `contextos.v1.*` storage keys, the credential-store service name, import/export markers |
 
-Önceki denetim listesi "Marka Qutra→Qutra Labs" değişikliğini P1 olarak öneriyordu.
-**Bu öneri reddedildi.** Ürün adı Qutra Labs'tir; Qutra Labs iç isimdir.
+Renaming the internal identifier to match the product was considered and
+rejected.
 
-## Neden yeniden adlandırma yapılmadı
+## Why the identifier stays
 
-`productName` yalnız bir etiket değil: Tauri'nin `app_data_dir()` yolunu belirler.
-Değiştirmek mevcut kurulumlarda şunları yetim bırakırdı:
+The Tauri `identifier` decides the app data folder, and the same string is the
+Windows Credential Manager service name. Changing either on an installed copy
+would orphan:
 
-- `contextos.db` (tüm kullanıcı verisi),
-- native araç kaydı,
-- `private-tools-consent` işaretçisi (ADR 0007) — sessizce "onay verilmemiş"e düşerdi.
+- `contextos.db`, which holds all of the user's records;
+- the native tool registry, run ledger and investigation files;
+- the Private Lab consent marker (ADR 0007), which would silently read as "not
+  granted";
+- every saved API key and the GitHub token;
+- the WebView2 profile, and with it the first-paint theme in localStorage.
 
-Kullanıcıya bu, verinin kaybolması gibi görünürdü. Kozmetik bir tutarlılık için
-alınacak bir risk değil.
+To the user this would look like data loss. Cosmetic consistency is not worth
+that risk. A rename would need a migration that moves each of these, and that
+is a separate decision.
 
-## Asıl tehlike: iki yöne de find/replace
+## The real risk: find-and-replace in either direction
 
-Bu ayrım kırılgandır ve **bir kez zaten kırılmıştır**: bir marka find/replace
-Lab ipucundaki *literal dosya adını* da süpürüp altı locale'de
-`src-tauri/fixtures/Qutra Labs_fixture.rs` üretti — var olmayan bir yol.
-Anahtar parity testleri bunu göremedi, çünkü anahtar mevcuttu ve çevrilmişti.
+The split is fragile, and it has broken once: a brand find-and-replace also
+rewrote a literal file name in a Lab hint and produced a path that does not
+exist, in all six locales. The key-parity tests could not see it, because the
+key was present and translated.
 
-Bu yüzden karar testle kilitlendi (`src/lib/i18n/naming.test.ts`):
+So the decision is locked by tests (`src/lib/i18n/naming.test.ts`):
 
-- `app.name`, `productName`, pencere başlığı ve `<title>` **Qutra Labs** olmalı;
-- paket adı, bundle identifier, veritabanı adı ve depolama anahtarı öneki
-  **contextos** kalmalı;
-- hiçbir çeviri dizesi ürün adını bir **yol/dosya adı/tanımlayıcı** içine
-  gömmemeli (`Qutra Labs.db`, `Qutra Labs/logs`, `…_fixture.rs` gibi);
-- hiçbir kullanıcıya görünen dize iç adı marka gibi göstermemeli (`Qutra Labs`).
+- `app.name`, `productName`, the window title and `<title>` must be
+  **Qutra Labs**;
+- the package name, bundle identifier, database name and storage key prefix
+  must stay **contextos**;
+- no translated string may put the product name inside a path, file name or
+  identifier (`Qutra Labs.db`, `Qutra Labs/logs`);
+- no user-visible string may present the internal identifier as a brand.
 
-Ayrıca `i18n.test.ts` fixture ipucunun **diskte gerçekten var olan** bir dosyayı
-işaret ettiğini doğrular.
+`i18n.test.ts` also checks that the fixture hint points at a file that exists.
 
-## Sonuç
+## Consequences
 
-- Yeniden adlandırma yapılmadı; veri dizini korundu.
-- Repo/dokümanların `Qutra Labs` demesi bir tutarsızlık değil, kasıtlı iç isimdir.
-- Gelecekte biri "markayı düzeltmek" isterse, testler her iki yönde de durduracak.
+- No rename was made; the data folder and saved keys are preserved.
+- `contextos` in code, paths and package metadata is intentional, not a leftover.
+- Anyone who later "fixes the branding" is stopped by the tests in both
+  directions.
