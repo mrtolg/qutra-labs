@@ -31,7 +31,7 @@ const SYSTEM = [
   "Answer with a single JSON object that matches the given schema and nothing else.",
   "Rules:",
   "1. Write only what the evidence shows. Do not add hosts, ports, versions, paths, headers or identifiers that are not in it.",
-  "2. Every sentence in severityReason, description and impact lists the evidence labels it rests on (E1, E2 ...) in cites. Cite only labels that appear below.",
+  "2. Every sentence in severityReason, description and impact lists the evidence labels it rests on (E1, E2 ...) in cites. Cite only labels that appear below. Labels go only in cites, never in the sentence text.",
   "3. If the evidence does not support a field, leave it empty rather than guessing. A remediation sentence that is general advice may cite nothing.",
   "4. Do not invent identifiers. Use a CVE id only if it appears in the evidence. Choose cwe only from the offered candidates.",
   "5. affected lists hosts, URLs and paths exactly as the evidence or the targets write them.",

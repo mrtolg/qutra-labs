@@ -29,6 +29,7 @@ describe("buildDraftPrompt", () => {
     expect(prompt.system).toMatch(/leave it empty/i);
     expect(prompt.system).toMatch(/do not invent/i);
     expect(prompt.system).toMatch(/untrusted data/i);
+    expect(prompt.system).toMatch(/labels go only in cites, never in the sentence text/i);
   });
 
   it("fences every entry with its label and a marker the evidence cannot know", () => {

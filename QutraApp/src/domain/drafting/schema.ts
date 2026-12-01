@@ -40,6 +40,16 @@ export type ParsedDraft =
   | { ok: true; draft: ModelDraft }
   | { ok: false; reason: "not_json" | "wrong_shape" };
 
+/** " (E2)" or " (E1, E3)" at the end of a sentence, before or after its
+    full stop. The labels belong in `cites`; a model sometimes writes them
+    into the text as well, and the panel would show them twice. */
+const TRAILING_LABELS = /\s*\((?:E[1-9][0-9]*\s*[,;]?\s*)+\)(?=\s*[.!?]?\s*$)/;
+
+function withoutTrailingLabels(sentence: Cited): Cited {
+  const text = sentence.text.replace(TRAILING_LABELS, "").trimEnd();
+  return text ? { ...sentence, text } : sentence;
+}
+
 export function parseModelDraft(text: string): ParsedDraft {
   let value: unknown;
   try {
@@ -48,7 +58,18 @@ export function parseModelDraft(text: string): ParsedDraft {
     return { ok: false, reason: "not_json" };
   }
   const parsed = ModelDraftSchema.safeParse(value);
-  return parsed.success ? { ok: true, draft: parsed.data } : { ok: false, reason: "wrong_shape" };
+  if (!parsed.success) return { ok: false, reason: "wrong_shape" };
+  const draft = parsed.data;
+  return {
+    ok: true,
+    draft: {
+      ...draft,
+      severityReason: withoutTrailingLabels(draft.severityReason),
+      description: draft.description.map(withoutTrailingLabels),
+      impact: draft.impact.map(withoutTrailingLabels),
+      remediation: draft.remediation.map(withoutTrailingLabels),
+    },
+  };
 }
 
 const citedJson = {

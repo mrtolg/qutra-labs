@@ -44,6 +44,25 @@ describe("parseModelDraft", () => {
     expect(parseModelDraft(JSON.stringify(valid))).toEqual({ ok: true, draft: valid });
   });
 
+  it("drops a trailing label list the model also wrote into a sentence", () => {
+    const answer = {
+      ...valid,
+      severityReason: { text: "The banner shows Apache 2.4.49 (E1).", cites: ["E1"] },
+      description: [
+        { text: "Port 8080 serves Apache 2.4.49 (E1, E3)", cites: ["E1", "E3"] },
+        { text: "The traversal returned /etc/passwd. (E2)", cites: ["E2"] },
+        { text: "Version 2.4.49 (Unix) is in the banner.", cites: ["E1"] },
+      ],
+    };
+    const parsed = parseModelDraft(JSON.stringify(answer));
+    expect(parsed.ok && parsed.draft.severityReason.text).toBe("The banner shows Apache 2.4.49.");
+    expect(parsed.ok && parsed.draft.description.map((s) => s.text)).toEqual([
+      "Port 8080 serves Apache 2.4.49",
+      "The traversal returned /etc/passwd.",
+      "Version 2.4.49 (Unix) is in the banner.",
+    ]);
+  });
+
   it("says why an answer is not a draft", () => {
     expect(parseModelDraft("{\"title\": ")).toEqual({ ok: false, reason: "not_json" });
     expect(parseModelDraft("{\"title\": \"x\"}")).toEqual({ ok: false, reason: "wrong_shape" });
