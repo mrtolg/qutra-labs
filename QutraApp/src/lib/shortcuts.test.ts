@@ -50,7 +50,7 @@ describe("shortcut registry", () => {
     expect(map["terminal.newTab"]).toBe("Ctrl+Shift+T");
     expect(map["jarvis.new"]).toBe("Ctrl+Shift+O");
     expect(map["lab.new"]).toBe("Ctrl+Shift+N");
-    for (const id of ["tools.view.catalog", "lab.view.findings", "go.files", "reload", "shortcuts"]) {
+    for (const id of ["tools.view.catalog", "lab.view.findings", "reload", "shortcuts"]) {
       expect(id in map, id).toBe(true);
     }
   });

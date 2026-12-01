@@ -31,7 +31,6 @@ export function useShortcutBindings(): BindingMap {
   return useMemo(() => effectiveBindings(overrides), [overrides]);
 }
 
-const HOME_SECTIONS = ["/overview", "/workspaces", "/files", "/github"] as const;
 // The investigation's tabs; Scope opens from its strip, not from a tab.
 const LAB_TABS: readonly LabView[] = LAB_VIEW_DEFS.map((d) => d.view);
 
@@ -92,26 +91,11 @@ export function useShortcuts(): void {
         case "go.terminal":
           navigate("/terminal");
           return true;
-        case "go.workspaces":
-          navigate("/workspaces");
-          return true;
-        case "go.files":
-          navigate("/files");
-          return true;
-        case "go.github":
-          navigate("/github");
-          return true;
         case "section.next":
         case "section.prev": {
           const step = id === "section.next" ? 1 : -1;
           const cycle = <T,>(list: readonly T[], at: number) =>
             list[(Math.max(at, 0) + step + list.length) % list.length];
-          if (area === "home") {
-            const segment = `/${pathname.split("/")[1] ?? ""}`;
-            const at = HOME_SECTIONS.findIndex((s) => s === segment || (s === "/workspaces" && segment === "/sessions"));
-            navigate(cycle(HOME_SECTIONS, at));
-            return true;
-          }
           if (area === "lab" && engagement) {
             const view = cycle(LAB_TABS, LAB_TABS.indexOf(resolveLabView(params.get("view"))));
             navigate(`/lab?e=${encodeURIComponent(engagement)}&view=${view}`);
@@ -172,12 +156,6 @@ export function useShortcuts(): void {
           return true;
         case "contextPanel":
           toggleContextPanel();
-          return true;
-        case "session.new":
-          runCommand("new-session");
-          return true;
-        case "capture":
-          runCommand("capture");
           return true;
         case "reload":
           // A reload ends every open shell; say so instead of doing it.

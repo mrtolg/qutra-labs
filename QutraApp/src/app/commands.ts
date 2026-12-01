@@ -14,8 +14,6 @@ import type { MessageKey } from "@/lib/i18n/en";
 export type PaletteGroup = "goto" | "actions" | "lab" | "tools" | "settings";
 
 export type PaletteAction =
-  | "new-session"
-  | "capture"
   | "new-terminal"
   | "new-engagement"
   | "toggle-context-panel"
@@ -47,15 +45,10 @@ const GO_TO: readonly [string, MessageKey, string][] = [
   ["/terminal", "nav.terminal", "work terminal shell"],
   ["/jarvis", "nav.jarvis", "assistant chat ai"],
   ["/lab", "nav.securityLab", "investigations incelemeler lab laboratory"],
-  ["/workspaces", "nav.projects", "projects workspaces"],
-  ["/files", "nav.files", "files documents"],
   ["/tools", "nav.tools", "tools utilities"],
-  ["/github", "nav.git", "github git repositories"],
 ];
 
 const ACTIONS: readonly [PaletteAction, MessageKey, string][] = [
-  ["new-session", "today.newSession", "session start focus oturum odak"],
-  ["capture", "today.captureContext", "snapshot capture context"],
   ["new-terminal", "terminal.newTab", "terminal shell tab new"],
   ["new-engagement", "lab.newEngagement", "investigation inceleme engagement lab new"],
   ["toggle-context-panel", "palette.toggleContext", "context panel project files repo runs output bağlam"],

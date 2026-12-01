@@ -9,7 +9,6 @@ import {
   ChevronRight,
   CircleSlash,
   FileWarning,
-  Folder,
   List,
   Loader,
   MessageSquare,
@@ -37,6 +36,7 @@ import {
   type AttentionItem,
   type SeverityCounts,
 } from "@/features/lab/investigationFacts";
+import { groupAttention, type AttentionRow } from "./attentionRows";
 import { SeverityPips } from "@/features/lab/SeverityPips";
 import { KIND_ICON, kindIcon } from "@/features/lab/kindIcon";
 import { useRunCommand } from "@/app/useRunCommand";
@@ -79,9 +79,6 @@ function clock(ms: number): string {
   const pad = (n: number) => n.toString().padStart(2, "0");
   return `${pad(Math.floor(total / 3600))}:${pad(Math.floor((total % 3600) / 60))}:${pad(total % 60)}`;
 }
-
-/** Counters read as instruments (DESIGN.md): two digits at least. */
-const pad2 = (n: number) => n.toString().padStart(2, "0");
 
 /** Re-render once a second while something on screen is counting. */
 function useNow(ticking: boolean): number {
@@ -175,7 +172,7 @@ function Brief({
             {stats.map((s) => (
               <div key={s.label} className="home-stat" data-tone={s.tone}>
                 <dt>{s.label}</dt>
-                <dd>{pad2(s.value)}</dd>
+                <dd>{s.value}</dd>
               </div>
             ))}
           </dl>
@@ -253,13 +250,14 @@ const ATTENTION_ICON: Record<AttentionItem["kind"], LucideIcon> = {
   failedRun: FileWarning,
 };
 
-/** What needs the user now, most urgent first, each with the one action
-    that deals with it. */
-function AttentionPanel({ items }: { items: AttentionItem[] }) {
+/** What needs the user now, most urgent first: one row per investigation,
+    its name first and under it each thing waiting, with the action that
+    deals with it. */
+function AttentionPanel({ rows }: { rows: AttentionRow[] }) {
   const { t } = useT();
   const toolName = useToolName();
-  const shown = items.slice(0, ATTENTION_SHOWN);
-  const rest = items.length - shown.length;
+  const shown = rows.slice(0, ATTENTION_SHOWN);
+  const rest = rows.length - shown.length;
 
   const describe = (item: AttentionItem): { what: string; action: string; href: string } => {
     const at = (e: Engagement, view: string) =>
@@ -301,32 +299,39 @@ function AttentionPanel({ items }: { items: AttentionItem[] }) {
       icon={AlertTriangle}
       title={t("home.attn.title")}
       className="home-attn"
-      after={<span className="home-count home-panel__end">{pad2(items.length)}</span>}
+      after={<span className="home-count home-panel__end">{rows.length}</span>}
     >
       <ul className="home-attn__list">
-        {shown.map((item) => {
-          const { what, action, href } = describe(item);
-          const Icon = ATTENTION_ICON[item.kind];
-          const where = item.engagement;
+        {shown.map((row) => {
+          const where = row.engagement;
+          const Icon = ATTENTION_ICON[row.items[0]!.kind];
           const WhereIcon = where ? kindIcon(where) : Activity;
-          const key =
-            item.kind === "failedRun" ? `run-${item.run.id}` : `${item.kind}-${item.engagement.id}`;
           return (
-            <li key={key} className="home-attn__item" data-tone={item.tone}>
+            <li key={row.key} className="home-attn__item" data-tone={row.tone}>
               <Icon className="home-attn__ico" size={17} strokeWidth={1.8} aria-hidden />
               <div className="home-attn__text">
-                <p className="home-attn__what">{what}</p>
                 <p className="home-attn__where">
-                  <WhereIcon size={13} aria-hidden />
+                  <WhereIcon size={14} aria-hidden />
                   <span className="home-trunc" title={where?.title}>
                     {where ? where.title : t("home.attn.noInvestigation")}
                   </span>
                 </p>
+                {row.items.map((item) => {
+                  const { what, action, href } = describe(item);
+                  return (
+                    <div
+                      key={item.kind === "failedRun" ? `run-${item.run.id}` : item.kind}
+                      className="home-attn__issue"
+                    >
+                      <p className="home-attn__what">{what}</p>
+                      <Link className="btn btn--sm home-attn__go" to={href}>
+                        {action}
+                        <ArrowRight size={13} aria-hidden />
+                      </Link>
+                    </div>
+                  );
+                })}
               </div>
-              <Link className="btn btn--sm home-attn__go" to={href}>
-                {action}
-                <ArrowRight size={13} aria-hidden />
-              </Link>
             </li>
           );
         })}
@@ -473,37 +478,6 @@ function RunningPanel({ runs }: { runs: NativeToolRun[] }) {
   );
 }
 
-function ResumePanel({ workspaceId }: { workspaceId: string }) {
-  const { t, locale } = useT();
-  const workspaces = useCollection("workspaces");
-  const setActiveWorkspace = useUi((s) => s.setActiveWorkspace);
-  const ws = workspaces.find((w) => w.id === workspaceId)!;
-  return (
-    <Panel id="home-resume" icon={Folder} title={t("home.resume")}>
-      <div className="home-panel__b">
-        <Link
-          className="home-row home-row--link"
-          to={`/workspaces/${encodeURIComponent(ws.id)}`}
-          onClick={() => setActiveWorkspace(ws.id)}
-        >
-          <span className="home-ricon" aria-hidden>
-            <Folder size={15} strokeWidth={1.7} />
-          </span>
-          <span className="home-row__main">
-            <span className="home-row__title home-trunc" title={ws.name}>
-              {t("home.resumeProject", { name: ws.name })}
-            </span>
-            <span className="home-faint home-small">
-              {t("home.lastActive", { when: formatRelative(ws.lastActivityAt, locale) })}
-            </span>
-          </span>
-          <ChevronRight size={16} className="home-faint" aria-hidden />
-        </Link>
-      </div>
-    </Panel>
-  );
-}
-
 const OUTCOME: Partial<Record<NativeToolRun["state"], [string, LucideIcon]>> = {
   succeeded: ["home-chip--ok", Check],
   failed: ["home-chip--danger", X],
@@ -580,7 +554,6 @@ export default function OverviewPage() {
   const findings = useCollection("findings");
   const targets = useCollection("targets");
   const scopes = useCollection("authorizationScopes");
-  const workspaces = useCollection("workspaces");
   const nativeRuns = useLabRuntime((s) => s.runs);
   const outsideLive = useLabRuntime((s) => s.outsideLive);
   const runtimeAvailable = useLabRuntime((s) => s.available);
@@ -613,13 +586,6 @@ export default function OverviewPage() {
         .slice(0, RECENT_INVESTIGATIONS),
     [engagements],
   );
-  const lastProject = useMemo(
-    () =>
-      workspaces
-        .filter((w) => w.status !== "archived")
-        .sort((a, b) => b.lastActivityAt - a.lastActivityAt)[0],
-    [workspaces],
-  );
   const openFindings = useMemo(() => openFindingsByEngagement(findings), [findings]);
   const scopeStatus = useMemo(
     () => scopeStatusByEngagement(engagements, scopes, targets),
@@ -627,13 +593,13 @@ export default function OverviewPage() {
   );
   const attention = useMemo(
     () =>
-      attentionItems({
+      groupAttention(attentionItems({
         engagements: [...engagements].sort((a, b) => b.updatedAt - a.updatedAt),
         findings,
         scopeStatus,
         // A failed run counts only when runs are known.
         runs: runsKnown ? runs : [],
-      }),
+      })),
     [engagements, findings, scopeStatus, runs, runsKnown],
   );
 
@@ -699,7 +665,7 @@ export default function OverviewPage() {
   ) : null;
   const board = [
     runningSlot,
-    attention.length > 0 && <AttentionPanel key="attn" items={attention} />,
+    attention.length > 0 && <AttentionPanel key="attn" rows={attention} />,
     recentInvestigations.length > 0 && (
       <RecentInvestigationsPanel
         key="recent-inv"
@@ -728,7 +694,6 @@ export default function OverviewPage() {
         <div className={solo ? "home-board is-solo" : "home-board"}>
           <div className="home-rail">
             <NewInvestigationPanel solo={solo} />
-            {lastProject && <ResumePanel workspaceId={lastProject.id} />}
           </div>
           {!solo && <div className="home-main">{board}</div>}
         </div>

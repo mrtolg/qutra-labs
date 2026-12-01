@@ -4,7 +4,6 @@ import {
   Palette,
   Languages,
   Keyboard,
-  Activity,
   Lock,
   KeyRound,
   Bot,
@@ -24,7 +23,6 @@ import { GeneralSection } from "./GeneralSection";
 import { AppearanceSection } from "./AppearanceSection";
 import { LanguageRegionSection } from "./LanguageRegionSection";
 import { ShortcutsSection } from "./ShortcutsSection";
-import { CaptureSection } from "./CaptureSection";
 import { PrivacySection } from "./PrivacySection";
 import { PermissionsSection } from "./PermissionsSection";
 import { AiProvidersSection } from "./AiProvidersSection";
@@ -41,7 +39,6 @@ const SECTION_ICONS: Record<Section, LucideIcon> = {
   appearance: Palette,
   languageRegion: Languages,
   shortcuts: Keyboard,
-  capture: Activity,
   privacy: Lock,
   permissions: KeyRound,
   ai: Bot,
@@ -58,7 +55,6 @@ const SECTION_CONTENT: Record<Section, ComponentType> = {
   appearance: AppearanceSection,
   languageRegion: LanguageRegionSection,
   shortcuts: ShortcutsSection,
-  capture: CaptureSection,
   privacy: PrivacySection,
   permissions: PermissionsSection,
   ai: AiProvidersSection,
@@ -79,7 +75,7 @@ const NAV_GROUPS: {
   },
   {
     labelKey: "settings.group.privacy",
-    sections: ["capture", "privacy", "permissions", "ai"],
+    sections: ["privacy", "permissions", "ai"],
   },
   {
     labelKey: "settings.group.data",

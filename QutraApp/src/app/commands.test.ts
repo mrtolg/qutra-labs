@@ -11,9 +11,11 @@ import { PALETTE_GROUPS, PALETTE_TARGETS } from "./commands";
    here with its reason — never silently neither. */
 const NOT_IN_PALETTE: Record<string, string> = {
   "/onboarding": "first run only; RequireOnboarding sends the user there",
-  "/workspaces/:id": "each project is its own palette entry",
-  "/workspaces/:id/:tab": "project tabs, reached from the project page",
-  "/sessions/focus": "needs a running session; New session leads there",
+  "/workspaces": "retired: redirects to Home",
+  "/workspaces/*": "retired: redirects to Home",
+  "/sessions/focus": "retired: redirects to Home",
+  "/files": "retired: redirects to Home",
+  "/github": "retired: redirects to Home",
   "/*": "not-found fallback",
 };
 
