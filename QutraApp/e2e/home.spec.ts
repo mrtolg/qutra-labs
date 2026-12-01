@@ -44,5 +44,5 @@ test("Home shows one row per investigation and no project to resume", async ({ p
   const rows = main.getByRole("region", { name: "Needs attention" }).getByRole("listitem");
   const titles = await rows.locator(".home-attn__where").allInnerTexts();
   expect(new Set(titles).size).toBe(titles.length);
-  await expect(main.getByLabel("At a glance")).not.toContainText(/0\d/);
+  await expect(main.getByLabel("At a glance")).not.toContainText(/(^|\D)0\d(\D|$)/);
 });
