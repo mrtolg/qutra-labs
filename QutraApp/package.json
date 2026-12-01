@@ -2,7 +2,7 @@
   "name": "contextos",
   "private": true,
   "version": "0.1.0",
-  "description": "Qutra Labs - local-first desktop operations workbench.",
+  "description": "Qutra Labs: a local-first Windows desktop app for authorised security reviews.",
   "type": "module",
   "license": "MIT",
   "author": "Mert Olgun",

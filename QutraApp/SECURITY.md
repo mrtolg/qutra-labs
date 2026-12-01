@@ -2,12 +2,8 @@
 
 ## Supported Versions
 
-Qutra Labs is pre-1.0. Security fixes are applied to the latest released version
-(`0.1.x`).
-
-| Version | Supported |
-| ------- | --------- |
-| 0.1.x   | ✅        |
+Qutra Labs is pre-1.0 and has no published release yet. Security fixes go to
+the `main` branch.
 
 ## Reporting a Vulnerability
 
@@ -21,7 +17,7 @@ public disclosure.
   exploit details** asking a maintainer to arrange a private channel.
 
 Please do **not** open a public issue that includes exploit details, and do not
-disclose the issue publicly until a fix has been released.
+disclose the issue publicly until a fix is on `main`.
 
 _No email address is published for this project; use the GitHub Security
 Advisory workflow above._
@@ -35,22 +31,28 @@ Advisory workflow above._
 
 ### Response
 
-- We aim to acknowledge reports within a few days.
-- We will keep you informed of progress and coordinate a disclosure timeline.
-- With your consent, we will credit you in the release notes.
+- Reports are acknowledged within a few days.
+- You will be kept informed of progress, and the disclosure timeline is agreed
+  with you.
+- With your consent, you are credited in the changelog.
 
 ## Security Model
 
-Qutra Labs is local-first: no account, no telemetry, and no network requests
-unless you explicitly configure an AI provider. Key protections:
+Qutra Labs is local-first: no account and no telemetry. It makes network
+requests only when you use a feature that needs one: a cloud AI connection you
+set up, web access for the assistant, a built-in network tool, the GitHub
+integration, a registered tool's logo (fetched once per tool), or the one-time
+download of the local engine. Key protections:
 
-- Strict Content Security Policy and narrow Tauri capabilities (no blanket
-  filesystem or shell access).
-- All IPC payloads validated in Rust; commands use argument arrays, never shell
-  strings built from untrusted input.
-- Secrets (e.g. AI provider credentials) belong in the OS-backed secure store,
-  never in SQLite or frontend storage.
-- Conservative local secret detection for clipboard capture (documented as
-  imperfect); redaction for diagnostics export.
+- A strict Content Security Policy and a narrow Tauri capability set: the
+  interface has no filesystem, shell, SQL or network access of its own.
+- Every IPC payload is validated in Rust; processes start from argument
+  vectors, never shell strings.
+- Private Lab consent is held by the Rust core and can be granted only through
+  a native dialog. Tools run only from registered, re-hashed executables.
+- Secrets are kept in Windows Credential Manager, never in SQLite, frontend
+  storage, logs or exports, and the interface cannot read them back.
+- Secrets are masked before a cloud AI request is sent.
 
-See `docs/decisions/0003-security-boundaries.md` for details.
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and
+[ADR 0003](docs/decisions/0003-security-boundaries.md) for details.
