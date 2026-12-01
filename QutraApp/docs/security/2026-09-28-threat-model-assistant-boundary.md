@@ -245,7 +245,7 @@ The confirmed confidentiality and renderer-compromise requirements drive the hig
 | `src-tauri/src/lib.rs:399` | Renderer-callable grant setter and alternate execution routes | TM-001 |
 | `src/app/workbench/Workbench.tsx:48` | Async consent synchronization and swallowed native failures | TM-001, TM-005 |
 | `src/domain/assistantConsent.ts:57` | Keep import sanitization distinct from trusted grant authority | TM-001, TM-002 |
-| `src/features/jarvis/LocalAssistantChat.tsx:355` | Exact action display, approval outcome and lifecycle handling | TM-001, TM-007, TM-008 |
+| `src/features/assistant/LocalAssistantChat.tsx:355` | Exact action display, approval outcome and lifecycle handling | TM-001, TM-007, TM-008 |
 | `src/features/settings/LocalAssistantSettings.tsx:45` | Display actual Rust-selected endpoint/model | TM-004 |
 
 ## Notes on use

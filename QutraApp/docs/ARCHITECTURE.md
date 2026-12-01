@@ -125,7 +125,7 @@ renderer has that shell.
 | Path | Contents |
 |---|---|
 | `src/app` | Shell, top bar, router, command palette, shortcuts |
-| `src/features` | One folder per screen: `lab` (investigations), `tools`, `jarvis` (assistant), `terminal`, `settings`, … |
+| `src/features` | One folder per screen: `lab` (investigations), `tools`, `assistant`, `terminal`, `settings`, … |
 | `src/domain` | Pure logic and types: scope, findings, evidence, report, tool catalog |
 | `src/lib` | Bridge, document store (`db/`), i18n, typed Rust command wrappers |
 | `src-tauri/src` | Rust core; module names match the services above |

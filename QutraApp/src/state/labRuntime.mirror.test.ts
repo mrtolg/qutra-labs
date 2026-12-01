@@ -62,7 +62,7 @@ function run(changes: Partial<NativeToolRun> = {}): NativeToolRun {
     startedAt: 1_727_800_100_000,
     terminationReason: "",
     workingDir: "C:\\Program Files (x86)\\Nmap",
-    artifactDir: `C:\\Users\\samil\\AppData\\Roaming\\com.contextos.app\\runs\\${RUN_ID}`,
+    artifactDir: `C:\\Users\\samil\\AppData\\Roaming\\com.qutra.app\\runs\\${RUN_ID}`,
     stdoutTail: "Starting Nmap 7.95\r\n",
     stderrTail: "",
     bytesOut: 20,
@@ -76,7 +76,7 @@ function run(changes: Partial<NativeToolRun> = {}): NativeToolRun {
     artifacts: [
       {
         kind: "stdout",
-        path: `C:\\Users\\samil\\AppData\\Roaming\\com.contextos.app\\runs\\${RUN_ID}\\stdout.log`,
+        path: `C:\\Users\\samil\\AppData\\Roaming\\com.qutra.app\\runs\\${RUN_ID}\\stdout.log`,
         sizeBytes: 20,
         truncated: false,
       },
