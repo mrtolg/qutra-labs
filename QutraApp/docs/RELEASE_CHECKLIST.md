@@ -14,6 +14,7 @@ Follow these steps to cut a Qutra Labs release.
 
 - [ ] `npm ci`
 - [ ] `npm run typecheck`
+- [ ] `npm run lint`
 - [ ] `npm test`
 - [ ] `npm run build`
 - [ ] `npm run test:e2e`
@@ -22,8 +23,9 @@ Follow these steps to cut a Qutra Labs release.
 - [ ] `cargo test`
 - [ ] `npm run tauri build`
 
-> On a non-ASCII checkout path, build via an ASCII directory junction and the
-> `TAURI_CONFIG` icon override (see CONTRIBUTING.md and `scripts/msvc-env.ps1`).
+> The Windows resource compiler (`rc.exe`) fails on a checkout path with
+> non-ASCII characters or quotes; build from an ASCII path or a directory
+> junction. `scripts/msvc-env.ps1` loads the MSVC environment.
 
 ## 3. Installer verification
 
@@ -31,9 +33,10 @@ Follow these steps to cut a Qutra Labs release.
       renders with no dev server.
 - [ ] Complete onboarding, create/edit data, restart the app, confirm the data
       persisted (SQLite at `%APPDATA%\app.contextos.desktop\contextos.db`).
-- [ ] Exercise one real native capability (e.g. snapshot capture enumerates
-      real windows) and confirm unsupported capabilities are reported honestly.
-- [ ] Switch through all six languages and both themes.
+- [ ] Grant Private Lab through the native dialog, register a tool, run it
+      against an in-scope target and confirm the run, its logs and the
+      scope refusal for an out-of-scope target.
+- [ ] Switch through all six languages, light and dark mode and high contrast.
 - [ ] Inspect the icon in the window, taskbar, executable and installer.
 - [ ] Install with the NSIS installer, launch the installed app, verify
       uninstall behavior.

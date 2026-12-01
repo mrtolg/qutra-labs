@@ -1,40 +1,41 @@
-# Authoring appearance (pack × mode × material)
+# Authoring appearance (pack × mode)
 
-> **DECISION:** Prefer this document over legacy ThemeId authoring.
-> Runtime: `src/lib/appearance.ts`, `src/lib/windowEffects.ts`,
-> `src/styles/themes.css`, `src/styles/materials.css`, `public/theme-init.js`.
-> Contrast gate: WCAG AA **4.5:1** for normal text and primary labels
-> (`src/lib/theme.contrast.test.ts`).
+Runtime: `src/lib/appearance.ts`, `src/lib/theme.ts`, `src/styles/tokens.css`,
+`src/styles/themes.css`, `public/theme-init.js` (first paint, before React).
+Contrast gate: WCAG AA 4.5:1 for normal text and primary labels
+(`src/lib/theme.contrast.test.ts`).
 
 ## Axes
 
-1. **Pack** (`packId`) — semantic color: `contextos`, `catppuccin`, `highContrast`
-2. **Mode** (`themeMode`) — `light` | `dark` | `system` | `schedule`
-3. **Material** (`material`) — intent: `none` | `mica` | `acrylic` | `liquidGlass`
+1. **Pack** (`packId`): the colour set. `hud` (default), `contextos` (the
+   earlier Qutra Labs palette; the id is kept so stored preferences still
+   parse), `catppuccin`, `highContrast`.
+2. **Mode** (`themeMode`): `light`, `dark`, `system` or `schedule` (light and
+   dark at set times).
 
-Material intent is never overwritten when the OS rejects an effect. Failed or
-disallowed native materials resolve to solid; Acrylic is never a silent Mica
-fallback.
+The window is always flat and opaque. Earlier versions offered Mica, Acrylic and
+a "Liquid Glass" treatment; a stored `material` value is still read and ignored,
+and is never rewritten.
 
-Liquid Glass is chrome-only CSS (`data-chrome-treatment="refractive"`). It is
-not Apple’s native material.
+High contrast wins over the chosen pack, whether it comes from the preference or
+from Windows (`forced-colors: active`). The HUD pack has no light variant yet;
+in light mode it uses the base light tokens.
 
-## Import split
+## Import format
 
-- Appearance config: `app: "contextos-appearance"` (Theme Studio export)
-- Custom pack: `app: "contextos-theme-pack"` (validated; install may be deferred)
+Theme Studio exports and imports appearance as `app: "contextos-appearance"`
+(`src/features/settings/ThemeStudio.tsx`). The marker keeps its old name so
+files exported by earlier versions still import.
 
-Do not mix the two document types.
+## Adding a colour pack
 
-## Adding a color pack
+1. Add the id to `PackId` and `PACKS` in `appearance.ts`, to the `packId` enum
+   in `src/domain/types.ts` and to `migrateAppearanceIntent`.
+2. Add `theme.<id>` and `theme.<id>.desc` in all six locales.
+3. Add `[data-theme="<id>"][data-mode="light"]` and `[data-mode="dark"]` token
+   blocks to `themes.css`. Components use tokens only, never a hex value.
+4. Add the id to the contrast test's theme list.
+5. Record the upstream palette's licence and version before importing it.
 
-1. Add `packId` to `PreferencesSchema` and `PACKS` in `appearance.ts`.
-2. Add locale strings for `theme.<id>` / `.desc`.
-3. Add `[data-theme="<id>"][data-mode="light|dark"]` token blocks.
-4. Extend the contrast gate theme list.
-5. Pin/license/hash upstream palettes offline before importing new sources.
-
-## Evidence labels
-
-Use FACT-OS / FACT-CODE / DECISION / INFERENCE / EXPERIMENT from the
-independent verification doc when claiming OS behavior.
+Never remove an id from the `packId` enum: zod would then reject stored and
+imported preferences that use it.
