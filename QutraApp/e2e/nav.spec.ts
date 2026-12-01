@@ -20,13 +20,8 @@ test("choosing an area shows its sections under the top bar, and each one acts",
   await waitForAppReady(page);
 
   await expect(page.locator("nav.rail")).toHaveCount(0);
-  const home = page.getByRole("navigation", { name: "Home sections" });
-  await home.getByRole("button", { name: "Projects" }).click();
-  await expect(page).toHaveURL(/#\/workspaces$/);
-  await expect(home.getByRole("button", { name: "Projects" })).toHaveAttribute(
-    "aria-current",
-    "page",
-  );
+  // Home is one page: no row of sections sits under the top bar.
+  await expect(page.locator(".subnav")).toHaveCount(0);
   await expect(areas(page).getByRole("button", { name: "Home" })).toHaveAttribute(
     "aria-current",
     "page",
@@ -65,11 +60,11 @@ test("the sections row slides in, and simply appears under reduced motion", asyn
 /* Definition of usable, criterion 2: the top bar, its sections row
    and the surface. The context panel and the run panel are on demand, so a
    fresh window shows neither. */
-test("the window has the top bar, its sections and the surface in every area", async ({
+test("the window has the top bar, its sections (where an area has some) and the surface", async ({
   page,
 }) => {
   await primePreferences(page, HUD);
-  for (const route of ["/overview", "/terminal", "/tools", "/jarvis", "/lab", "/files"]) {
+  for (const route of ["/overview", "/terminal", "/tools", "/jarvis", "/lab"]) {
     await page.goto(`/#${route}`);
     await waitForAppReady(page);
     const regions = await page.evaluate(() => {
@@ -89,6 +84,9 @@ test("the window has the top bar, its sections and the surface in every area", a
               : el.className || el.tagName,
       );
     });
-    expect(regions, route).toEqual(["top bar", "sections", "surface"]);
+    // Home is one page, so it has no row of sections.
+    expect(regions, route).toEqual(
+      route === "/overview" ? ["top bar", "surface"] : ["top bar", "sections", "surface"],
+    );
   }
 });

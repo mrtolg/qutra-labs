@@ -3,18 +3,15 @@ import { loadDemo, openSettings, primePreferences } from "./helpers";
 
 const ROUTES = [
   ["overview", "/#/overview"],
-  ["projects", "/#/workspaces"],
-  ["files", "/#/files"],
   ["tools", "/#/tools"],
   ["security-lab", "/#/lab"],
   ["terminal", "/#/terminal"],
-  ["github", "/#/github"],
   ["jarvis", "/#/jarvis"],
 ] as const;
 
 test.describe("visual sweep", () => {
   for (const theme of ["light", "dark"] as const) {
-    test(`eight product routes and Settings render cleanly - ${theme}`, async ({ page }) => {
+    test(`five product routes and Settings render cleanly - ${theme}`, async ({ page }) => {
       const errors: string[] = [];
       page.on("console", (message) => {
         if (message.type() === "error") errors.push(message.text());
@@ -51,7 +48,7 @@ test.describe("visual sweep", () => {
     [1024, 768],
     [800, 900],
   ] as const) {
-    test(`overview and project remain usable at ${width}x${height}`, async ({
+    test(`overview and investigations remain usable at ${width}x${height}`, async ({
       page,
     }) => {
       await page.setViewportSize({ width, height });
@@ -62,10 +59,8 @@ test.describe("visual sweep", () => {
       await page.screenshot({
         path: `e2e/screenshots/narrow-${width}x${height}-overview.png`,
       });
-      await page.goto("/#/workspaces/ws_demo_desktop");
-      await expect(
-        page.getByRole("heading", { name: "Qutra Labs Desktop" }),
-      ).toBeVisible();
+      await page.goto("/#/lab?list=1");
+      await expect(page.locator("main")).toBeVisible();
       const overflow = await page.evaluate(
         () =>
           document.documentElement.scrollWidth >
@@ -73,7 +68,7 @@ test.describe("visual sweep", () => {
       );
       expect(overflow).toBe(false);
       await page.screenshot({
-        path: `e2e/screenshots/narrow-${width}x${height}-project.png`,
+        path: `e2e/screenshots/narrow-${width}x${height}-investigations.png`,
       });
     });
   }

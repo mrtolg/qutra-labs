@@ -3,14 +3,21 @@ import { loadDemo, openSettings, primePreferences } from "./helpers";
 
 const CORE_ROUTES = [
   ["/overview", "Home"],
-  ["/workspaces", "Projects"],
-  ["/files", "Files"],
   ["/tools", "Tools"],
   ["/lab", "Security Lab"],
   ["/terminal", "Terminal"],
-  ["/github", "GitHub"],
   // The assistant is Qutra; the route stays /jarvis.
   ["/jarvis", "Qutra"],
+] as const;
+
+// Pages that no longer have a screen; old links and saved tabs land on Home.
+const HOME_REDIRECTS = [
+  "/workspaces",
+  "/workspaces/ws-1",
+  "/workspaces/ws-1/tasks",
+  "/sessions/focus",
+  "/files",
+  "/github",
 ] as const;
 
 const RETIRED_ROUTES = [
@@ -40,11 +47,9 @@ test.describe("simplified product shell", () => {
   }) => {
     await page.goto("/#/overview");
     // The nine-item sidebar and the side rail are gone (one navigation bar).
-    // Home's sections sit under the top bar
-    // and every route below stays reachable.
+    // Home is one page and has no row of sections under the top bar.
     await expect(page.locator("nav.rail")).toHaveCount(0);
-    const home = page.getByRole("navigation", { name: "Home sections" });
-    await expect(home.getByRole("button")).toHaveCount(4);
+    await expect(page.getByRole("navigation", { name: "Home sections" })).toHaveCount(0);
     await expect(page.locator(".ctx-sidebar")).toHaveCount(0);
 
     for (const [route] of CORE_ROUTES) {
@@ -54,6 +59,14 @@ test.describe("simplified product shell", () => {
       await expect
         .poll(async () => (await main.innerText()).trim().length)
         .toBeGreaterThan(10);
+    }
+  });
+
+  test("pages that were hidden send old links and saved tabs to Home", async ({ page }) => {
+    for (const route of HOME_REDIRECTS) {
+      await page.goto(`/#${route}`);
+      await expect(page).toHaveURL(/#\/overview$/);
+      await expect(page.getByRole("heading", { name: "Nothing here" })).toHaveCount(0);
     }
   });
 
@@ -77,27 +90,6 @@ test.describe("simplified product shell", () => {
     await page.getByRole("button", { name: "Skip setup" }).click();
     await expect(page).toHaveURL(/#\/overview$/);
     await expect(page.locator("main")).toBeVisible();
-  });
-
-  test("demo workspace opens and can start a focus session", async ({ page }) => {
-    await loadDemo(page);
-    await page.goto("/#/workspaces");
-    await page.getByText("Qutra Labs Desktop", { exact: true }).first().click();
-    await expect(page.getByRole("heading", { name: "Qutra Labs Desktop" })).toBeVisible();
-    await page.getByRole("button", { name: "New session" }).click();
-    await expect(page.getByRole("dialog")).toBeVisible();
-  });
-
-  test("files page can add and remove a local path", async ({ page }) => {
-    await page.goto("/#/files");
-    await page.getByLabel("Path").fill("C:\\Dev\\contextos\\notes.txt");
-    await page.getByRole("button", { name: "Add", exact: true }).click();
-    await expect(page.getByText("notes.txt").first()).toBeVisible();
-    await expect(page.getByText("C:\\Dev\\contextos\\notes.txt").first()).toBeVisible();
-    await page
-      .getByRole("button", { name: "Delete: notes.txt" })
-      .click();
-    await expect(page.getByText("No files yet")).toBeVisible();
   });
 
   test("terminal explains itself when the native runtime is unavailable", async ({ page }) => {

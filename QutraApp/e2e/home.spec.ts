@@ -32,15 +32,17 @@ test("Home starts a new investigation by kind", async ({ page }) => {
   await expect(dialog.getByLabel("What are you investigating?")).toHaveValue("pcap");
 });
 
-test("Home offers the most recent project as a link to resume", async ({ page }) => {
+test("Home shows one row per investigation and no project to resume", async ({ page }) => {
   await primePreferences(page, HUD);
   await page.setViewportSize({ width: 1440, height: 900 });
   await loadDemo(page);
 
   const main = page.locator("main");
-  const resume = main.getByRole("region", { name: "Resume where you left off" });
-  const link = resume.getByRole("link", { name: /^Project · / });
-  await expect(link).toBeVisible();
-  await link.click();
-  await expect(page).toHaveURL(/#\/workspaces\/[^/]+$/);
+  await expect(main.getByRole("region", { name: "Resume where you left off" })).toHaveCount(0);
+  await expect(main.locator('a[href*="/workspaces"]')).toHaveCount(0);
+
+  const rows = main.getByRole("region", { name: "Needs attention" }).getByRole("listitem");
+  const titles = await rows.locator(".home-attn__where").allInnerTexts();
+  expect(new Set(titles).size).toBe(titles.length);
+  await expect(main.getByLabel("At a glance")).not.toContainText(/0\d/);
 });

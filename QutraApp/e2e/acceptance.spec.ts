@@ -362,9 +362,6 @@ function findDefects() {
 
 const ROUTES: [string, string][] = [
   ["home", "/#/overview"],
-  ["projects", "/#/workspaces"],
-  ["files", "/#/files"],
-  ["github", "/#/github"],
   ["investigations", "/#/lab?list=1"],
   ["inv-overview", "/#/lab?e=e-web&view=overview"],
   ["inv-targets", "/#/lab?e=e-web&view=targets"],
@@ -386,7 +383,6 @@ const SECTIONS = [
   "appearance",
   "languageRegion",
   "shortcuts",
-  "capture",
   "privacy",
   "permissions",
   "ai",

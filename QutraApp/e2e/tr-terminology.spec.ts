@@ -16,22 +16,16 @@ test("Turkish catalog names the areas, their sections and every destination", as
   for (const label of ["Ana Sayfa", "İncelemeler", "Araçlar", "Qutra", "Terminal"]) {
     await expect(surfaces.getByRole("button", { name: label, exact: true })).toBeVisible();
   }
-  const sections = page.getByRole("navigation", { name: "Ana Sayfa bölümleri" });
-  for (const label of ["Ana Sayfa", "Projeler", "Dosyalar", "GitHub"]) {
-    await expect(sections.getByRole("button", { name: label, exact: true })).toBeVisible();
-  }
+  await expect(page.getByRole("navigation", { name: "Ana Sayfa bölümleri" })).toHaveCount(0);
 
   // The nine destinations the sidebar used to list are all in the palette.
   await page.getByRole("button", { name: "Ara", exact: true }).click();
   const palette = page.getByRole("dialog");
   for (const label of [
     "Ana Sayfa",
-    "Projeler",
-    "Dosyalar",
     "Araçlar",
     "İncelemeler",
     "Terminal",
-    "GitHub",
     "Qutra",
     "Ayarlar",
   ]) {
