@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { AlertTriangle, Ban, Cpu, Square } from "lucide-react";
 import { Dialog } from "@/components/ui/Dialog";
@@ -97,11 +97,9 @@ export function DraftPanel({ request, onClose }: { request: DraftRequest; onClos
     );
   };
 
-  // Draft as soon as the panel opens.
-  const started = useRef(false);
+  // Draft as soon as the panel opens. No once-only guard: under StrictMode
+  // the run's own cleanup cancels the first start, and this starts again.
   useEffect(() => {
-    if (started.current) return;
-    started.current = true;
     draftFrom(request.evidenceIds, false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

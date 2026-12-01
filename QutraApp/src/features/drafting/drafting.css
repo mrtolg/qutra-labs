@@ -24,6 +24,12 @@ dialog.dialog.draft-dialog[open] {
   align-items: center;
 }
 
+.draft-dialog ol,
+.draft-dialog ul {
+  margin: 0;
+  padding: 0;
+}
+
 /* ---- Model line ---- */
 .draft-meta {
   display: flex;
@@ -362,6 +368,7 @@ button.draft-chip:focus-visible {
 }
 .draft-flag__kind {
   font-weight: 600;
+  margin-right: 2px;
 }
 .draft-flag:not(.is-blocking) {
   color: var(--muted);
