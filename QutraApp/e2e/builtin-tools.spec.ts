@@ -9,7 +9,7 @@ import { waitForAppReady } from "./helpers";
    copy and states; the work itself is tested in Rust. */
 
 const T = Date.parse("2026-10-10T12:00:00Z");
-const DIR = "e2e/screenshots";
+const DIR = "test-results/shots";
 
 const CERT = (cn: string, issuer: string, from: string, to: string, extra: Record<string, unknown> = {}) => ({
   subject: `O=Example Corp, CN=${cn}`,

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { newEngagement, primePreferences, waitForAppReady } from "./helpers";
+import { newEngagement, primePreferences, waitForAppReady, shotPath } from "./helpers";
 
 /* ============================================================
    One navigation bar (it replaces the side rail). The
@@ -47,7 +47,7 @@ test("choosing an area shows its sections under the top bar, and each one acts",
     "aria-current",
     "page",
   );
-  await page.screenshot({ path: "e2e/screenshots/nav-one-bar-lab.png" });
+  await page.screenshot({ path: shotPath("nav-one-bar-lab.png") });
 });
 
 test("the sections row slides in, and simply appears under reduced motion", async ({ page }) => {

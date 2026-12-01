@@ -1,9 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
-import { primePreferences, waitForAppReady } from "./helpers";
+import { primePreferences, waitForAppReady, shotPath } from "./helpers";
 
 /* The Qutra page in Turkish: the history panel with folders, the title row, the
    composer's model chip and Qutra's own settings. Each test leaves a
-   screenshot in e2e/screenshots/ to look at. */
+   screenshot in test-results/shots/ to look at. */
 
 const HUD = { theme: "system", packId: "hud", themeMode: "dark", material: "none" };
 const HOUR = 3_600_000;
@@ -95,7 +95,7 @@ for (const width of [1280, 1920]) {
     const box = await title.boundingBox();
     const panel = await history.boundingBox();
     expect(box!.x).toBeGreaterThan(panel!.x + panel!.width + 12);
-    await page.screenshot({ animations: "disabled", path: `e2e/screenshots/jarvis-history-${width}.png` });
+    await page.screenshot({ animations: "disabled", path: shotPath(`jarvis-history-${width}.png`) });
   });
 }
 
@@ -104,7 +104,7 @@ test("a long title keeps its room beside the header's chips", async ({ page }) =
   const title = page.getByTestId("local-assistant-chat").getByRole("heading", { level: 2 });
   const box = await title.boundingBox();
   expect(box!.width).toBeGreaterThan(200);
-  await page.screenshot({ animations: "disabled", path: "e2e/screenshots/jarvis-long-title-1280.png" });
+  await page.screenshot({ animations: "disabled", path: shotPath("jarvis-long-title-1280.png") });
 });
 
 test("folders open, count their conversations and take one by drag and drop", async ({ page }) => {
@@ -124,7 +124,7 @@ test("folders open, count their conversations and take one by drag and drop", as
   await page.mouse.move(from.x + 60, from.y + from.height / 2 - 20, { steps: 4 });
   await page.mouse.move(to.x + 60, to.y + to.height / 2, { steps: 8 });
   await expect(history.locator(".jvh-folder.is-over")).toHaveCount(1);
-  await page.screenshot({ animations: "disabled", path: "e2e/screenshots/jarvis-drag-to-folder.png" });
+  await page.screenshot({ animations: "disabled", path: shotPath("jarvis-drag-to-folder.png") });
   await page.mouse.up();
   await expect(target).toHaveAccessibleName(/2 sohbet$/);
   await expect(history.getByRole("group", { name: "HackTheBox" }).getByRole("button", { name: "YARA kuralı yazımı", exact: true })).toBeVisible();
@@ -133,13 +133,13 @@ test("folders open, count their conversations and take one by drag and drop", as
   await history.getByRole("button", { name: "nmap -sV çıktısını yorumla için işlemler" }).click();
   await page.getByRole("menuitem", { name: "Klasöre taşı" }).click();
   await expect(page.getByRole("menuitem", { name: "Müşteri: ACME" })).toBeVisible();
-  await page.screenshot({ animations: "disabled", path: "e2e/screenshots/jarvis-move-menu.png" });
+  await page.screenshot({ animations: "disabled", path: shotPath("jarvis-move-menu.png") });
   await page.getByRole("menuitem", { name: "Müşteri: ACME" }).click();
   await expect(acme).toHaveAccessibleName(/3 sohbet$/);
 
   await history.getByRole("searchbox", { name: "Sohbetlerde ara" }).fill("rapor");
   await expect(history.getByRole("heading", { name: /Sonuçlar/ })).toBeVisible();
-  await page.screenshot({ animations: "disabled", path: "e2e/screenshots/jarvis-search.png" });
+  await page.screenshot({ animations: "disabled", path: shotPath("jarvis-search.png") });
 });
 
 test("a new folder, the archive, and hiding the panel", async ({ page }) => {
@@ -151,12 +151,12 @@ test("a new folder, the archive, and hiding the panel", async ({ page }) => {
 
   await history.getByRole("button", { name: /^Arşiv\s*\d+$/ }).click();
   await expect(history.getByRole("button", { name: "Eski deneme", exact: true })).toBeVisible();
-  await page.screenshot({ animations: "disabled", path: "e2e/screenshots/jarvis-archive.png" });
+  await page.screenshot({ animations: "disabled", path: shotPath("jarvis-archive.png") });
   await history.getByRole("button", { name: "Geçmişe dön" }).click();
 
   await page.getByRole("button", { name: "Geçmiş", exact: true }).click();
   await expect(page.getByTestId("jarvis-history")).toHaveCount(0);
-  await page.screenshot({ animations: "disabled", path: "e2e/screenshots/jarvis-history-hidden.png" });
+  await page.screenshot({ animations: "disabled", path: shotPath("jarvis-history-hidden.png") });
 });
 
 test("the composer's model chip switches this conversation's model", async ({ page }) => {
@@ -168,7 +168,7 @@ test("the composer's model chip switches this conversation's model", async ({ pa
   await expect(picker.getByText("Bu bilgisayarda")).toBeVisible();
   // The browser build cannot reach a local engine, and says so.
   await expect(picker.getByText("Yerel modellere şu anda ulaşılamıyor.")).toBeVisible();
-  await page.screenshot({ animations: "disabled", path: "e2e/screenshots/jarvis-model-chip.png" });
+  await page.screenshot({ animations: "disabled", path: shotPath("jarvis-model-chip.png") });
   await page.keyboard.press("Escape");
   await expect(picker).toHaveCount(0);
 });
@@ -187,7 +187,7 @@ test("the composer's İnternet switch starts off, shows a globe chip when on and
   const chip = page.getByTestId("assistant-web-chip");
   await expect(chip).toContainText("İnternet açık");
   await expect(page.getByText("Yalnızca yerel · bulut yok")).toHaveCount(0);
-  await page.screenshot({ animations: "disabled", path: "e2e/screenshots/jarvis-web-switch.png" });
+  await page.screenshot({ animations: "disabled", path: shotPath("jarvis-web-switch.png") });
 
   // It belongs to this conversation: another one starts off, and this one is still on.
   await history.getByRole("button", { name: "nmap -sV çıktısını yorumla", exact: true }).click();
@@ -206,26 +206,26 @@ test("Qutra's settings: personalization, memory, model, keys and data", async ({
   await expect(sheet.getByLabel("Qutra sizin hakkınızda neyi bilmeli?")).toHaveValue(
     "Küçük şirketler için sızma testi yapıyorum.",
   );
-  await page.screenshot({ animations: "disabled", path: "e2e/screenshots/jarvis-settings-personal.png" });
+  await page.screenshot({ animations: "disabled", path: shotPath("jarvis-settings-personal.png") });
 
   await sheet.getByRole("button", { name: "Hafıza" }).click();
   await sheet.getByLabel("Qutra'nın hatırlaması gereken bir şey").fill("Hedef kapsamı her zaman yazılı onayla.");
   await sheet.getByRole("button", { name: "Ekle" }).click();
   await expect(sheet.getByText("Hedef kapsamı her zaman yazılı onayla.")).toBeVisible();
-  await page.screenshot({ animations: "disabled", path: "e2e/screenshots/jarvis-settings-memory.png" });
+  await page.screenshot({ animations: "disabled", path: shotPath("jarvis-settings-memory.png") });
 
   await sheet.getByRole("button", { name: "Model", exact: true }).click();
   await expect(sheet.getByRole("heading", { name: "Model", exact: true })).toBeVisible();
-  await page.screenshot({ animations: "disabled", path: "e2e/screenshots/jarvis-settings-model.png" });
+  await page.screenshot({ animations: "disabled", path: shotPath("jarvis-settings-model.png") });
 
   await sheet.getByRole("button", { name: "Bulut anahtarları" }).click();
   await expect(sheet.getByText(/Windows Kimlik Bilgileri Yöneticisi/)).toBeVisible();
-  await page.screenshot({ animations: "disabled", path: "e2e/screenshots/jarvis-settings-keys.png" });
+  await page.screenshot({ animations: "disabled", path: shotPath("jarvis-settings-keys.png") });
 
   await sheet.getByRole("button", { name: "Veri denetimleri" }).click();
   await expect(sheet.getByRole("button", { name: "Tüm sohbetleri arşivle" })).toHaveCount(0);
   await expect(sheet.getByRole("button", { name: /sohbeti arşivle/ })).toBeVisible();
-  await page.screenshot({ animations: "disabled", path: "e2e/screenshots/jarvis-settings-data.png" });
+  await page.screenshot({ animations: "disabled", path: shotPath("jarvis-settings-data.png") });
 
   await page.keyboard.press("Escape");
   await expect(sheet).toHaveCount(0);

@@ -6,11 +6,11 @@ import { expect, test, type Page } from "@playwright/test";
  * the development-only `__QUTRA_E2E_TOOLS__` seam: a few registered programs
  * in each state, one finished Nmap run with real Nmap XML, a TShark run with
  * real CSV, and investigation files to pick. Screenshots go to
- * e2e/screenshots/tools-workbench-*.png.
+ * test-results/shots/tools-workbench-*.png.
  */
 
 const T = 1_791_640_000_000;
-const DIR = "e2e/screenshots";
+const DIR = "test-results/shots";
 
 const NMAP_XML = `<?xml version="1.0" encoding="UTF-8"?>
 <nmaprun scanner="nmap" version="7.99">

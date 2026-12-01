@@ -23,25 +23,17 @@ test.describe("visual sweep", () => {
 
       await primePreferences(page, { theme });
       await loadDemo(page);
-      for (const [name, route] of ROUTES) {
+      for (const [, route] of ROUTES) {
         await page.goto(route);
         const main = page.locator("main");
         await expect(main).toBeVisible();
         await expect
           .poll(async () => (await main.innerText()).trim().length)
           .toBeGreaterThan(10);
-        await page.screenshot({
-          path: `e2e/screenshots/${theme}-${name}.png`,
-          fullPage: false,
-        });
       }
       // Settings is a window over the current surface, not a route.
       await page.goto("/#/overview");
       await openSettings(page, "appearance");
-      await page.screenshot({
-        path: `e2e/screenshots/${theme}-settings.png`,
-        fullPage: false,
-      });
       expect(errors, errors.join("\n")).toEqual([]);
     });
   }
@@ -59,9 +51,6 @@ test.describe("visual sweep", () => {
       await loadDemo(page);
       await page.goto("/#/overview");
       await expect(page.locator("main")).toBeVisible();
-      await page.screenshot({
-        path: `e2e/screenshots/narrow-${width}x${height}-overview.png`,
-      });
       await page.goto("/#/workspaces/ws_demo_desktop");
       await expect(
         page.getByRole("heading", { name: "Qutra Labs Desktop" }),
@@ -72,9 +61,6 @@ test.describe("visual sweep", () => {
           document.documentElement.clientWidth + 1,
       );
       expect(overflow).toBe(false);
-      await page.screenshot({
-        path: `e2e/screenshots/narrow-${width}x${height}-project.png`,
-      });
     });
   }
 });

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { test, expect, type Page } from "@playwright/test";
-import { primePreferences, waitForAppReady } from "./helpers";
+import { primePreferences, waitForAppReady, shotPath } from "./helpers";
 
 /* Araç kutusu, looked at the way a user
    sees it: the desktop app with registered programs. The page runs on a
@@ -182,7 +182,7 @@ test.describe("Araç kutusu on the desktop", () => {
         "src",
         /wireshark\.png/,
       );
-      await page.screenshot({ path: `e2e/screenshots/${locale}-toolbox-top.png` });
+      await page.screenshot({ path: shotPath(`${locale}-toolbox-top.png`) });
     });
   }
 
@@ -195,12 +195,12 @@ test.describe("Araç kutusu on the desktop", () => {
     const legend = page.getByRole("group", { name: "Duruma göre süz" });
     await legend.getByRole("button", { name: /^Bağlı değil/ }).click();
     await expect(page.getByTestId("tool-tile").first()).toBeVisible();
-    await page.screenshot({ path: "e2e/screenshots/tr-toolbox-unlinked.png" });
+    await page.screenshot({ path: shotPath("tr-toolbox-unlinked.png") });
 
     await page.getByRole("button", { name: /^Önerilen \d+ kaydı bağla$/ }).click();
     const dialog = page.getByRole("dialog", { name: "Önerilen kayıtları bağla" });
     await expect(dialog).toBeVisible();
-    await page.screenshot({ path: "e2e/screenshots/tr-toolbox-link-all.png" });
+    await page.screenshot({ path: shotPath("tr-toolbox-link-all.png") });
   });
 
   test("a guide opens in place", async ({ page }) => {
@@ -214,7 +214,7 @@ test.describe("Araç kutusu on the desktop", () => {
       .getByRole("button", { name: "Kılavuz" })
       .click();
     await expect(page.getByRole("dialog", { name: "Nmap kılavuzu" })).toBeVisible();
-    await page.screenshot({ path: "e2e/screenshots/tr-toolbox-guide.png" });
+    await page.screenshot({ path: shotPath("tr-toolbox-guide.png") });
   });
 
   test("a built-in tool opens on the bench, found with the page's search", async ({ page }) => {
@@ -227,7 +227,7 @@ test.describe("Araç kutusu on the desktop", () => {
     const bench = page.getByTestId("builtin-bench");
     await expect(bench).toBeVisible();
     await bench.scrollIntoViewIfNeeded();
-    await page.screenshot({ path: "e2e/screenshots/tr-toolbox-builtins.png" });
+    await page.screenshot({ path: shotPath("tr-toolbox-builtins.png") });
 
     await page.getByLabel("Araçlarda ara").fill("regex");
     await expect(page.getByTestId("builtin-tool")).toHaveCount(1);
@@ -247,7 +247,7 @@ test.describe("Araç kutusu on the desktop", () => {
     await find.click();
     await expect(jq.locator("img")).toHaveAttribute("src", /^data:image\/png;base64,/);
     await jq.scrollIntoViewIfNeeded();
-    await page.screenshot({ path: "e2e/screenshots/tr-toolbox-own-programs.png" });
+    await page.screenshot({ path: shotPath("tr-toolbox-own-programs.png") });
   });
 
   test("at 1920 px the page stays readable", async ({ page }) => {
@@ -256,7 +256,7 @@ test.describe("Araç kutusu on the desktop", () => {
     await page.goto("/#/tools");
     await waitForAppReady(page);
     await expect(page.getByRole("listitem", { name: "Nmap" })).toBeVisible();
-    await page.screenshot({ path: "e2e/screenshots/tr-toolbox-1920.png" });
+    await page.screenshot({ path: shotPath("tr-toolbox-1920.png") });
   });
 });
 
@@ -267,6 +267,6 @@ test.describe("Araç kutusu in the browser build", () => {
     await waitForAppReady(page);
     await expect(page.getByTestId("launcher-browser-notice")).toBeVisible();
     await expect(page.getByTestId("tool-tile")).toHaveCount(35);
-    await page.screenshot({ path: "e2e/screenshots/tr-toolbox-browser.png" });
+    await page.screenshot({ path: shotPath("tr-toolbox-browser.png") });
   });
 });
