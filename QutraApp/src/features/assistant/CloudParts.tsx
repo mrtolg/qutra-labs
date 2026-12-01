@@ -54,9 +54,9 @@ function sentLine(
   const size = formatBytes(facts.sentBytes, locale);
   const name = facts.provider ? providerName(t, facts.provider) : null;
   const line = name
-    ? t("jarvis.cloud.sentTo", { provider: name, host: facts.endpoint, size })
-    : t("jarvis.cloud.sent", { endpoint: facts.endpoint, size });
-  return facts.masked ? `${line} · ${t("jarvis.cloud.masked", { count: facts.masked })}` : line;
+    ? t("assistant.cloud.sentTo", { provider: name, host: facts.endpoint, size })
+    : t("assistant.cloud.sent", { endpoint: facts.endpoint, size });
+  return facts.masked ? `${line} · ${t("assistant.cloud.masked", { count: facts.masked })}` : line;
 }
 
 const usd = (value: number, locale: string) =>
@@ -72,15 +72,15 @@ const usd = (value: number, locale: string) =>
 export function CloudAnswerMeta({ cloud, previous }: { cloud: CloudFacts; previous?: string }) {
   const { t, locale } = useT();
   const parts = [
-    t("jarvis.cloud.answeredBy", { model: cloud.servedBy }),
+    t("assistant.cloud.answeredBy", { model: cloud.servedBy }),
     sentLine(t, locale, cloud),
   ];
   if (cloud.costUsd !== null) {
-    parts.push(t("jarvis.cloud.cost", { cost: usd(cloud.costUsd, locale) }));
+    parts.push(t("assistant.cloud.cost", { cost: usd(cloud.costUsd, locale) }));
   }
   if (cloud.inputTokens > 0 || cloud.outputTokens > 0) {
     parts.push(
-      t("jarvis.cloud.tokens", {
+      t("assistant.cloud.tokens", {
         input: cloud.inputTokens.toLocaleString(locale),
         output: cloud.outputTokens.toLocaleString(locale),
       }),
@@ -90,7 +90,7 @@ export function CloudAnswerMeta({ cloud, previous }: { cloud: CloudFacts; previo
     <>
       {cloud.fallbackFrom && (
         <p className="callout asst-small" data-testid="assistant-cloud-fallback">
-          {t("jarvis.cloud.fallback", { from: cloud.fallbackFrom, to: cloud.servedBy })}
+          {t("assistant.cloud.fallback", { from: cloud.fallbackFrom, to: cloud.servedBy })}
         </p>
       )}
       <p className="asst-recipient" data-testid="assistant-cloud-meta">
@@ -102,7 +102,7 @@ export function CloudAnswerMeta({ cloud, previous }: { cloud: CloudFacts; previo
           data-testid="assistant-turn-recipient-changed"
         >
           <AlertTriangle size={13} aria-hidden />{" "}
-          {t("jarvis.turn.recipientChanged", { previous })}
+          {t("assistant.turn.recipientChanged", { previous })}
         </p>
       )}
     </>
@@ -124,12 +124,12 @@ export function CloudTurnStatus({
       {note && (
         <p className="asst-recipient" data-testid="assistant-cloud-note">
           {note.kind === "thinking"
-            ? t("jarvis.cloud.thinking")
+            ? t("assistant.cloud.thinking")
             : note.kind === "searching"
-              ? t("jarvis.web.searching")
+              ? t("assistant.web.searching")
               : note.kind === "retrying"
-              ? t("jarvis.cloud.retrying", { seconds: note.seconds })
-              : t("jarvis.cloud.fallingBack", { from: note.from, to: note.to })}
+              ? t("assistant.cloud.retrying", { seconds: note.seconds })
+              : t("assistant.cloud.fallingBack", { from: note.from, to: note.to })}
         </p>
       )}
       {bound && (
@@ -149,7 +149,7 @@ export function CloudSetupNotice({ text }: { text: string }) {
     <div className="callout asst-row asst-small" data-testid="assistant-cloud-setup">
       <span className="asst-grow">{text}</span>
       <button type="button" className="btn btn--sm" onClick={() => openSettings("ai")}>
-        {t("jarvis.cloud.openSettings")}
+        {t("assistant.cloud.openSettings")}
       </button>
     </div>
   );
@@ -160,10 +160,10 @@ export function CutOffNotice({ onContinue }: { onContinue?: () => void }) {
   const { t } = useT();
   return (
     <div className="callout asst-row asst-small" data-testid="assistant-cloud-cut-off">
-      <span className="asst-grow">{t("jarvis.cloud.cutOff")}</span>
+      <span className="asst-grow">{t("assistant.cloud.cutOff")}</span>
       {onContinue && (
         <button type="button" className="btn btn--sm" onClick={onContinue}>
-          {t("jarvis.cloud.continue")}
+          {t("assistant.cloud.continue")}
         </button>
       )}
     </div>
@@ -186,15 +186,15 @@ export function CloudBadge({
   const { t } = useT();
   const key = linked
     ? personal
-      ? "jarvis.cloud.chipLinkedPersonal"
-      : "jarvis.cloud.chipLinked"
+      ? "assistant.cloud.chipLinkedPersonal"
+      : "assistant.cloud.chipLinked"
     : personal
-      ? "jarvis.cloud.chipPersonal"
-      : "jarvis.cloud.chip";
+      ? "assistant.cloud.chipPersonal"
+      : "assistant.cloud.chip";
   return (
     <span
       className="asst-chip asst-chip--neutral asst-chip--fit"
-      title={t("settings.cloud.jarvisUsesHint")}
+      title={t("settings.cloud.assistantUsesHint")}
       data-testid="assistant-cloud-badge"
     >
       <Cloud size={12} aria-hidden />
@@ -213,18 +213,18 @@ export function refusalText(t: Translate, category: string | null): string {
         : category === "reasoning_extraction"
           ? "reasoning"
           : "other";
-  return t("jarvis.cloud.refusal", { category: t(`jarvis.cloud.category.${named}`) });
+  return t("assistant.cloud.refusal", { category: t(`assistant.cloud.category.${named}`) });
 }
 
 /** Why a cloud turn did not finish, in plain words. */
 export function cloudErrorText(t: Translate, error: unknown): string {
   if (error instanceof CloudTurnRefused) {
-    if (error.reason === "busy") return t("jarvis.cloud.error.busyTurn");
-    if (error.reason === "request_too_large") return t("jarvis.cloud.error.tooLong");
+    if (error.reason === "busy") return t("assistant.cloud.error.busyTurn");
+    if (error.reason === "request_too_large") return t("assistant.cloud.error.tooLong");
     return t("settings.cloud.error.unexpected");
   }
   if (!isAiError(error)) return t("settings.cloud.error.unexpected");
-  if (error.code === "timeout") return t("jarvis.cloud.error.timeout");
-  if (error.code === "too_large") return t("jarvis.cloud.error.tooLong");
+  if (error.code === "timeout") return t("assistant.cloud.error.timeout");
+  if (error.code === "too_large") return t("assistant.cloud.error.tooLong");
   return aiErrorText(t, error);
 }

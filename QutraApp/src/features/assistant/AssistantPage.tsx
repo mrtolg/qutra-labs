@@ -20,7 +20,7 @@ export default function AssistantPage() {
   const settingsOpen = useAssistantUi((state) => state.settings !== null);
   return (
     <div className="page asst-page">
-      <h1 className="sr-only">{t("jarvis.title")}</h1>
+      <h1 className="sr-only">{t("assistant.title")}</h1>
       <div className="jv">
         {historyOpen && <AssistantHistory />}
         <LocalAssistantChat />

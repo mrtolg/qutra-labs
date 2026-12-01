@@ -19,13 +19,13 @@ export function chatsAsMarkdown(
   const date = (at: number) =>
     new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(at);
   const folderName = new Map(folders.map((f) => [f.id, f.name]));
-  const lines = [`# ${t("jarvis.data.exportTitle")}`, "", t("jarvis.data.exportedAt", { date: date(now) })];
+  const lines = [`# ${t("assistant.data.exportTitle")}`, "", t("assistant.data.exportedAt", { date: date(now) })];
   for (const c of [...conversations].sort(byCreated)) {
-    const title = c.title || t("jarvis.conversation.untitled");
+    const title = c.title || t("assistant.conversation.untitled");
     const facts = [date(c.createdAt)];
     const folder = c.folderId ? folderName.get(c.folderId) : undefined;
-    if (folder) facts.push(t("jarvis.data.inFolder", { name: folder }));
-    if (c.archivedAt !== undefined) facts.push(t("jarvis.data.archived"));
+    if (folder) facts.push(t("assistant.data.inFolder", { name: folder }));
+    if (c.archivedAt !== undefined) facts.push(t("assistant.data.archived"));
     lines.push("", "---", "", `## ${title}`, "", `_${facts.join(" · ")}_`);
     for (const m of c.messages) {
       const who = m.role === "user" ? t("localAssistant.you") : t("localAssistant.assistant");

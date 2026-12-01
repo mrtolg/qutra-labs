@@ -86,9 +86,9 @@ const SAME_ON_PURPOSE = new Set([
   "lab.report.md.title",
   "settings.cloud.anthropicName",
   "settings.cloud.braveName",
-  "jarvis.cloud.cost",
-  "jarvis.header.localAt",
-  "jarvis.history.folderCount",
+  "assistant.cloud.cost",
+  "assistant.header.localAt",
+  "assistant.history.folderCount",
   "assistant.greet.withName",
 ]);
 

@@ -279,12 +279,12 @@ function ReadinessNextStep({
       )}
       {status === "error" && (
         <p className="callout callout--warning" style={{ fontSize: "var(--fs-12)" }} data-testid="readiness-error">
-          {health?.detail ? assistantErrorMessage(t, health.detail) : t("jarvis.error.generic")}
+          {health?.detail ? assistantErrorMessage(t, health.detail) : t("assistant.error.generic")}
         </p>
       )}
       {toolsMissing && (
         <p className="callout callout--warning" style={{ fontSize: "var(--fs-12)" }} data-testid="readiness-no-tools">
-          {t("jarvis.model.agentNeedsTools")}
+          {t("assistant.model.agentNeedsTools")}
         </p>
       )}
       <LocalEnginePanel compact={compact} onChanged={onChanged} />

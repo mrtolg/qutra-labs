@@ -120,7 +120,7 @@ describe("Qutra's memory and instructions", () => {
     await ask("First question");
     await waitFor(() => expect(started).toHaveLength(1));
     const first = started[0]!.messages.at(-1)!.content;
-    expect(first.startsWith(en["jarvis.personal.block.title"])).toBe(true);
+    expect(first.startsWith(en["assistant.personal.block.title"])).toBe(true);
     expect(first).toContain("I test web apps.");
     expect(first).toContain("- Lab network 10.10.0.0/24");
     expect(first.endsWith("First question")).toBe(true);

@@ -98,7 +98,7 @@ export async function askCompanion(input: AskInput): Promise<void> {
   if (cloudTarget && !resolved.model) {
     fail({
       kind: "text",
-      key: "jarvis.cloud.noModel",
+      key: "assistant.cloud.noModel",
       params: { name: connectionName(t, cloudTarget) },
     });
     return;

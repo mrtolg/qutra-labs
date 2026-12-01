@@ -58,34 +58,34 @@ export function ConsentCard({
       data-testid="assistant-consent-card"
     >
       <h3 id="asst-consent-title" className="asst-consent__title" ref={headingRef} tabIndex={-1}>
-        <Cloud size={14} aria-hidden /> {t("jarvis.consent.title", { title: card.title })}
+        <Cloud size={14} aria-hidden /> {t("assistant.consent.title", { title: card.title })}
       </h3>
       <p className="asst-small">
-        {t("jarvis.consent.lead", {
+        {t("assistant.consent.lead", {
           name: card.name,
           host: card.connection.host,
           size: formatBytes(bytes(card.preview.text), locale),
         })}
       </p>
       <p className="asst-consent__question">
-        <span className="faint">{t("jarvis.consent.question")}</span> {card.question}
+        <span className="faint">{t("assistant.consent.question")}</span> {card.question}
       </p>
       {card.preview.masked > 0 && (
-        <p className="asst-small">{t("jarvis.cloud.masked", { count: card.preview.masked })}</p>
+        <p className="asst-small">{t("assistant.cloud.masked", { count: card.preview.masked })}</p>
       )}
-      <pre className="asst-consent__text" aria-label={t("jarvis.consent.textLabel")}>
+      <pre className="asst-consent__text" aria-label={t("assistant.consent.textLabel")}>
         {card.preview.text}
       </pre>
-      <p className="asst-small faint">{t("jarvis.consent.note")}</p>
+      <p className="asst-small faint">{t("assistant.consent.note")}</p>
       {card.replaces && (
-        <p className="asst-small">{t("jarvis.consent.replaces", { host: card.replaces })}</p>
+        <p className="asst-small">{t("assistant.consent.replaces", { host: card.replaces })}</p>
       )}
       <div className="asst-row">
         <button type="button" className="btn btn--primary btn--sm" onClick={onAllow}>
-          {t("jarvis.consent.allow")}
+          {t("assistant.consent.allow")}
         </button>
         <button type="button" className="btn btn--sm" onClick={onCancel}>
-          {t("jarvis.consent.cancel")}
+          {t("assistant.consent.cancel")}
         </button>
       </div>
     </section>
@@ -110,10 +110,10 @@ export function SentContext({
     <details className="asst-context-sent" data-testid="assistant-context-sent">
       <summary>
         {kind === "personal"
-          ? t("jarvis.personal.sent", { size })
+          ? t("assistant.personal.sent", { size })
           : kind === "skill"
             ? t("skills.sent", { size })
-            : t("jarvis.consent.sent", { size })}
+            : t("assistant.consent.sent", { size })}
       </summary>
       <pre>{text}</pre>
     </details>

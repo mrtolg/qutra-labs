@@ -114,7 +114,7 @@ describe("AssistantHistory", () => {
     await userEvent.click(within(await menuOf("Keşif notları")).getByRole("menuitem", { name: "Archive" }));
     await waitFor(() => expect(doc(c.id).archivedAt).toBeDefined());
     const toast = useUi.getState().toasts.at(-1)!;
-    expect(toast.messageKey).toBe("jarvis.history.archived");
+    expect(toast.messageKey).toBe("assistant.history.archived");
     toast.onAction?.();
     await waitFor(() => expect(doc(c.id).archivedAt).toBeUndefined());
   });

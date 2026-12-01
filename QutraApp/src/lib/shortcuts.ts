@@ -15,7 +15,7 @@ export type ShortcutGroup = "navigation" | "assistant" | "lab" | "terminal" | "g
 
 export const SHORTCUT_GROUPS: readonly { id: ShortcutGroup; labelKey: MessageKey }[] = [
   { id: "navigation", labelKey: "shortcuts.group.navigation" },
-  { id: "assistant", labelKey: "shortcuts.group.jarvis" },
+  { id: "assistant", labelKey: "shortcuts.group.assistant" },
   { id: "lab", labelKey: "shortcuts.group.lab" },
   { id: "terminal", labelKey: "shortcuts.group.terminal" },
   { id: "general", labelKey: "shortcuts.group.general" },
@@ -54,7 +54,7 @@ export const SHORTCUTS: readonly ShortcutDef[] = [
     defaultBinding: null,
   })),
   // Qutra. The action ids keep the old name: saved key bindings are stored by id.
-  { id: "go.jarvis", group: "assistant", labelKey: "shortcuts.action.openJarvis", defaultBinding: "Ctrl+3" },
+  { id: "go.jarvis", group: "assistant", labelKey: "shortcuts.action.openAssistant", defaultBinding: "Ctrl+3" },
   { id: "jarvis.new", group: "assistant", labelKey: "subnav.newConversation", defaultBinding: "Ctrl+Shift+O" },
   // Investigations
   { id: "go.lab", group: "lab", labelKey: "shortcuts.action.openLab", defaultBinding: "Ctrl+1" },

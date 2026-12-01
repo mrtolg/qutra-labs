@@ -48,11 +48,11 @@ import "./settings.css";
    Rust and only "saved, ends in …" comes back. */
 
 const SECTIONS: { id: AssistantSettingsSection; labelKey: MessageKey; icon: typeof Brain }[] = [
-  { id: "personal", labelKey: "jarvis.settings.personal", icon: Sparkles },
-  { id: "memory", labelKey: "jarvis.settings.memory", icon: Brain },
-  { id: "model", labelKey: "jarvis.settings.model", icon: Cpu },
-  { id: "keys", labelKey: "jarvis.settings.keys", icon: KeyRound },
-  { id: "data", labelKey: "jarvis.settings.data", icon: DataIcon },
+  { id: "personal", labelKey: "assistant.settings.personal", icon: Sparkles },
+  { id: "memory", labelKey: "assistant.settings.memory", icon: Brain },
+  { id: "model", labelKey: "assistant.settings.model", icon: Cpu },
+  { id: "keys", labelKey: "assistant.settings.keys", icon: KeyRound },
+  { id: "data", labelKey: "assistant.settings.data", icon: DataIcon },
 ];
 
 export default function AssistantSettings() {
@@ -92,7 +92,7 @@ export default function AssistantSettings() {
         <header className="jvs__h">
           <AssistantMark size={18} />
           <h2 id="jvs-title" className="jvs__title">
-            {t("jarvis.settings.title")}
+            {t("assistant.settings.title")}
           </h2>
           <button
             type="button"
@@ -104,7 +104,7 @@ export default function AssistantSettings() {
           </button>
         </header>
         <div className="jvs__body">
-          <nav className="jvs__nav" aria-label={t("jarvis.settings.sections")}>
+          <nav className="jvs__nav" aria-label={t("assistant.settings.sections")}>
             {SECTIONS.map(({ id, labelKey, icon: Icon }) => (
               <button
                 key={id}
@@ -158,10 +158,10 @@ function PersonalSection() {
   const preview = personalBlock(t, prefs, memories);
 
   return (
-    <Pane title={t("jarvis.settings.personal")} lead={t("jarvis.personal.lead")}>
+    <Pane title={t("assistant.settings.personal")} lead={t("assistant.personal.lead")}>
       <div className="jvs-field">
         <label htmlFor="jvs-about" className="jvs-field__l">
-          {t("jarvis.personal.about")}
+          {t("assistant.personal.about")}
         </label>
         <textarea
           id="jvs-about"
@@ -169,13 +169,13 @@ function PersonalSection() {
           rows={4}
           maxLength={1500}
           value={about}
-          placeholder={t("jarvis.personal.aboutPlaceholder")}
+          placeholder={t("assistant.personal.aboutPlaceholder")}
           onChange={(e) => setAbout(e.target.value)}
         />
       </div>
       <div className="jvs-field">
         <label htmlFor="jvs-instructions" className="jvs-field__l">
-          {t("jarvis.personal.instructions")}
+          {t("assistant.personal.instructions")}
         </label>
         <textarea
           id="jvs-instructions"
@@ -183,7 +183,7 @@ function PersonalSection() {
           rows={4}
           maxLength={1500}
           value={instructions}
-          placeholder={t("jarvis.personal.instructionsPlaceholder")}
+          placeholder={t("assistant.personal.instructionsPlaceholder")}
           onChange={(e) => setInstructions(e.target.value)}
         />
       </div>
@@ -196,7 +196,7 @@ function PersonalSection() {
             getDb().prefs.set({ jarvisAboutYou: about.trim(), jarvisInstructions: instructions.trim() });
             setAbout(about.trim());
             setInstructions(instructions.trim());
-            toast({ kind: "success", messageKey: "jarvis.personal.saved" });
+            toast({ kind: "success", messageKey: "assistant.personal.saved" });
           }}
         >
           {t("action.save")}
@@ -216,7 +216,7 @@ function PersonalSection() {
       </div>
 
       <fieldset className="jvs-style">
-        <legend className="jvs-field__l">{t("jarvis.personal.style")}</legend>
+        <legend className="jvs-field__l">{t("assistant.personal.style")}</legend>
         <div className="jvs-style__opts">
           {STYLES.map((style) => (
             <label key={style} className="jvs-style__opt">
@@ -226,21 +226,21 @@ function PersonalSection() {
                 checked={prefs.jarvisResponseStyle === style}
                 onChange={() => getDb().prefs.set({ jarvisResponseStyle: style })}
               />
-              <span className="jvs-style__name">{t(`jarvis.personal.style.${style}`)}</span>
-              <span className="jvs-style__hint">{t(`jarvis.personal.style.${style}Hint`)}</span>
+              <span className="jvs-style__name">{t(`assistant.personal.style.${style}`)}</span>
+              <span className="jvs-style__hint">{t(`assistant.personal.style.${style}Hint`)}</span>
             </label>
           ))}
         </div>
       </fieldset>
 
       <details className="jvs-preview">
-        <summary>{t("jarvis.personal.preview")}</summary>
+        <summary>{t("assistant.personal.preview")}</summary>
         {preview ? (
           <pre className="jvs-preview__text">{preview}</pre>
         ) : (
-          <p className="jvs-muted">{t("jarvis.personal.previewEmpty")}</p>
+          <p className="jvs-muted">{t("assistant.personal.previewEmpty")}</p>
         )}
-        <p className="jvs-muted">{t("jarvis.personal.previewNote")}</p>
+        <p className="jvs-muted">{t("assistant.personal.previewNote")}</p>
       </details>
     </Pane>
   );
@@ -267,7 +267,7 @@ function MemorySection() {
   };
 
   return (
-    <Pane title={t("jarvis.settings.memory")} lead={t("jarvis.memory.lead")}>
+    <Pane title={t("assistant.settings.memory")} lead={t("assistant.memory.lead")}>
       <label className="jvs-switch">
         <input
           type="checkbox"
@@ -276,9 +276,9 @@ function MemorySection() {
           onChange={(e) => db.prefs.set({ jarvisMemoryEnabled: e.target.checked })}
         />
         <span className="jvs-switch__track" aria-hidden />
-        {t("jarvis.memory.use")}
+        {t("assistant.memory.use")}
         <span className="jvs-muted">
-          {prefs.jarvisMemoryEnabled ? t("jarvis.memory.onHint") : t("jarvis.memory.offHint")}
+          {prefs.jarvisMemoryEnabled ? t("assistant.memory.onHint") : t("assistant.memory.offHint")}
         </span>
       </label>
 
@@ -290,29 +290,29 @@ function MemorySection() {
         }}
       >
         <label htmlFor="jvs-memory-new" className="sr-only">
-          {t("jarvis.memory.newLabel")}
+          {t("assistant.memory.newLabel")}
         </label>
         <input
           id="jvs-memory-new"
           className="input"
           value={draft}
           maxLength={MAX_MEMORY_LENGTH}
-          placeholder={t("jarvis.memory.newPlaceholder")}
+          placeholder={t("assistant.memory.newPlaceholder")}
           onChange={(e) => setDraft(e.target.value)}
         />
         <button type="submit" className="btn btn--primary btn--sm" disabled={!draft.trim()}>
-          <Plus size={13} aria-hidden /> {t("jarvis.memory.add")}
+          <Plus size={13} aria-hidden /> {t("assistant.memory.add")}
         </button>
       </form>
 
       {sorted.length === 0 ? (
         <div className="jvs-empty">
           <Brain size={18} aria-hidden />
-          <p>{t("jarvis.memory.empty")}</p>
+          <p>{t("assistant.memory.empty")}</p>
         </div>
       ) : (
         <>
-          <ul className={prefs.jarvisMemoryEnabled ? "jvs-mems" : "jvs-mems is-off"} aria-label={t("jarvis.memory.list")}>
+          <ul className={prefs.jarvisMemoryEnabled ? "jvs-mems" : "jvs-mems is-off"} aria-label={t("assistant.memory.list")}>
             {sorted.map((m) => (
               <li key={m.id} className="jvs-mem">
                 {editing === m.id ? (
@@ -331,18 +331,18 @@ function MemorySection() {
                       <button
                         type="button"
                         className="btn btn--ghost btn--sm"
-                        aria-label={t("jarvis.memory.editOne", { text: m.text })}
+                        aria-label={t("assistant.memory.editOne", { text: m.text })}
                         onClick={() => setEditing(m.id)}
                       >
-                        <Pencil size={12} aria-hidden /> {t("jarvis.memory.edit")}
+                        <Pencil size={12} aria-hidden /> {t("assistant.memory.edit")}
                       </button>
                       <button
                         type="button"
                         className="btn btn--ghost btn--sm"
-                        aria-label={t("jarvis.memory.deleteOne", { text: m.text })}
+                        aria-label={t("assistant.memory.deleteOne", { text: m.text })}
                         onClick={() => setConfirm({ kind: "one", memory: m })}
                       >
-                        <Trash2 size={12} aria-hidden /> {t("jarvis.memory.delete")}
+                        <Trash2 size={12} aria-hidden /> {t("assistant.memory.delete")}
                       </button>
                     </div>
                   </>
@@ -351,9 +351,9 @@ function MemorySection() {
             ))}
           </ul>
           <div className="jvs-actions">
-            <span className="jvs-muted">{t("jarvis.memory.count", { count: sorted.length })}</span>
+            <span className="jvs-muted">{t("assistant.memory.count", { count: sorted.length })}</span>
             <button type="button" className="btn btn--ghost btn--sm" onClick={() => setConfirm({ kind: "all" })}>
-              <Trash2 size={12} aria-hidden /> {t("jarvis.memory.clear")}
+              <Trash2 size={12} aria-hidden /> {t("assistant.memory.clear")}
             </button>
           </div>
         </>
@@ -362,9 +362,9 @@ function MemorySection() {
       <ConfirmDialog
         open={confirm !== null}
         danger
-        title={confirm?.kind === "all" ? t("jarvis.memory.clearTitle") : t("jarvis.memory.deleteTitle")}
-        body={confirm?.kind === "one" ? confirm.memory.text : t("jarvis.memory.clearBody", { count: sorted.length })}
-        confirmLabel={confirm?.kind === "all" ? t("jarvis.memory.clear") : t("jarvis.memory.delete")}
+        title={confirm?.kind === "all" ? t("assistant.memory.clearTitle") : t("assistant.memory.deleteTitle")}
+        body={confirm?.kind === "one" ? confirm.memory.text : t("assistant.memory.clearBody", { count: sorted.length })}
+        confirmLabel={confirm?.kind === "all" ? t("assistant.memory.clear") : t("assistant.memory.delete")}
         onClose={() => setConfirm(null)}
         onConfirm={() => {
           const target = confirm;
@@ -389,7 +389,7 @@ function MemoryEditor({ memory, onDone }: { memory: AssistantMemory; onDone: (te
       }}
     >
       <label htmlFor={`jvs-mem-${memory.id}`} className="sr-only">
-        {t("jarvis.memory.editLabel")}
+        {t("assistant.memory.editLabel")}
       </label>
       <textarea
         id={`jvs-mem-${memory.id}`}
@@ -465,7 +465,7 @@ function ModelSection() {
             onChange={() => pick(candidate)}
           />
           <span className="jvs-model__t">{label}</span>
-          {checked && <span className="jvs-model__badge">{t("jarvis.model.default")}</span>}
+          {checked && <span className="jvs-model__badge">{t("assistant.model.default")}</span>}
           {note && <span className="jvs-model__note">{note}</span>}
         </label>
         {fix}
@@ -474,10 +474,10 @@ function ModelSection() {
   };
 
   return (
-    <Pane title={t("jarvis.settings.model")} lead={t("jarvis.modelSettings.lead")}>
+    <Pane title={t("assistant.settings.model")} lead={t("assistant.modelSettings.lead")}>
       {own && shown && (
         <div className="jvs-callout">
-          <span>{t("jarvis.modelSettings.ownChoice", { name: modelLabel(t, own) })}</span>
+          <span>{t("assistant.modelSettings.ownChoice", { name: modelLabel(t, own) })}</span>
           <button
             type="button"
             className="btn btn--ghost btn--sm"
@@ -487,27 +487,27 @@ function ModelSection() {
               )
             }
           >
-            {t("jarvis.model.useDefault")}
+            {t("assistant.model.useDefault")}
           </button>
         </div>
       )}
 
       <div className="jvs-group" role="radiogroup" aria-labelledby="jvs-local-t">
         <h4 id="jvs-local-t" className="jvs-group__t">
-          <Cpu size={13} aria-hidden /> {t("jarvis.model.local")}
+          <Cpu size={13} aria-hidden /> {t("assistant.model.local")}
         </h4>
-        {local.kind === "loading" && <p className="jvs-muted">{t("jarvis.model.loading")}</p>}
-        {local.kind === "off" && <p className="jvs-muted">{t("jarvis.model.localOff")}</p>}
+        {local.kind === "loading" && <p className="jvs-muted">{t("assistant.model.loading")}</p>}
+        {local.kind === "off" && <p className="jvs-muted">{t("assistant.model.localOff")}</p>}
         {local.kind === "unreachable" && (
           <p className="jvs-muted jvs-warn">
-            {t("jarvis.model.localUnreachable")}{" "}
+            {t("assistant.model.localUnreachable")}{" "}
             <button type="button" className="asst-linkbtn" onClick={retry}>
-              <RotateCw size={11} aria-hidden /> {t("jarvis.model.retry")}
+              <RotateCw size={11} aria-hidden /> {t("assistant.model.retry")}
             </button>
           </p>
         )}
         {local.kind === "ready" && localNames.length === 0 && (
-          <p className="jvs-muted">{t("jarvis.model.localNone")}</p>
+          <p className="jvs-muted">{t("assistant.model.localNone")}</p>
         )}
         {localNames.map((name) =>
           row(
@@ -515,7 +515,7 @@ function ModelSection() {
             { provider: "local", model: name },
             name,
             local.kind === "ready" && !local.models.some((m) => m.name === name)
-              ? t("jarvis.model.notInstalled")
+              ? t("assistant.model.notInstalled")
               : null,
           ),
         )}
@@ -523,9 +523,9 @@ function ModelSection() {
 
       <div className="jvs-group" role="radiogroup" aria-labelledby="jvs-cloud-t">
         <h4 id="jvs-cloud-t" className="jvs-group__t">
-          <Cloud size={13} aria-hidden /> {t("jarvis.model.cloud")}
+          <Cloud size={13} aria-hidden /> {t("assistant.model.cloud")}
         </h4>
-        {!cloudAvailable && <p className="jvs-muted">{t("jarvis.model.cloudDesktopOnly")}</p>}
+        {!cloudAvailable && <p className="jvs-muted">{t("assistant.model.cloudDesktopOnly")}</p>}
         {cloud.map((c) => {
           const candidate = {
             provider: c.target.provider,
@@ -540,12 +540,12 @@ function ModelSection() {
             blocker,
             blocker ? (
               <button type="button" className="btn btn--ghost btn--sm" onClick={() => openSection("keys")}>
-                <KeyRound size={12} aria-hidden /> {t("jarvis.modelSettings.toKeys")}
+                <KeyRound size={12} aria-hidden /> {t("assistant.modelSettings.toKeys")}
               </button>
             ) : undefined,
           );
         })}
-        {cloudAvailable && <p className="jvs-muted">{t("jarvis.modelSettings.cloudNote")}</p>}
+        {cloudAvailable && <p className="jvs-muted">{t("assistant.modelSettings.cloudNote")}</p>}
       </div>
     </Pane>
   );
@@ -556,7 +556,7 @@ function ModelSection() {
 function KeysSection() {
   const { t } = useT();
   return (
-    <Pane title={t("jarvis.settings.keys")} lead={t("jarvis.keys.lead")}>
+    <Pane title={t("assistant.settings.keys")} lead={t("assistant.keys.lead")}>
       <div className="jvs-keys">
         <CloudConnections />
       </div>
@@ -577,14 +577,14 @@ function DataSection() {
   const stamp = new Date().toISOString().slice(0, 10);
 
   const stats: { labelKey: MessageKey; value: number }[] = [
-    { labelKey: "jarvis.data.statConversations", value: conversations.length },
-    { labelKey: "jarvis.data.statArchived", value: conversations.length - open.length },
-    { labelKey: "jarvis.data.statFolders", value: folders.length },
-    { labelKey: "jarvis.data.statMemories", value: memories.length },
+    { labelKey: "assistant.data.statConversations", value: conversations.length },
+    { labelKey: "assistant.data.statArchived", value: conversations.length - open.length },
+    { labelKey: "assistant.data.statFolders", value: folders.length },
+    { labelKey: "assistant.data.statMemories", value: memories.length },
   ];
 
   return (
-    <Pane title={t("jarvis.settings.data")} lead={t("jarvis.data.lead")}>
+    <Pane title={t("assistant.settings.data")} lead={t("assistant.data.lead")}>
       <dl className="jvs-stats">
         {stats.map((s) => (
           <div key={s.labelKey} className="jvs-stat">
@@ -597,8 +597,8 @@ function DataSection() {
       <div className="jvs-data">
         <div className="jvs-data__row">
           <div>
-            <h4 className="jvs-data__t">{t("jarvis.data.export")}</h4>
-            <p className="jvs-muted">{t("jarvis.data.exportHint")}</p>
+            <h4 className="jvs-data__t">{t("assistant.data.export")}</h4>
+            <p className="jvs-muted">{t("assistant.data.exportHint")}</p>
           </div>
           <div className="jvs-data__acts">
             <button
@@ -606,35 +606,35 @@ function DataSection() {
               className="btn btn--sm"
               disabled={conversations.length === 0}
               onClick={() => {
-                const file = `${t("jarvis.data.fileName")}-${stamp}.md`;
+                const file = `${t("assistant.data.fileName")}-${stamp}.md`;
                 download(
                   file,
                   chatsAsMarkdown(t, locale, conversations, folders, Date.now()),
                   "text/markdown;charset=utf-8",
                 );
-                toast({ kind: "success", messageKey: "jarvis.data.exported", params: { file } });
+                toast({ kind: "success", messageKey: "assistant.data.exported", params: { file } });
               }}
             >
-              <Download size={13} aria-hidden /> {t("jarvis.data.exportMarkdown")}
+              <Download size={13} aria-hidden /> {t("assistant.data.exportMarkdown")}
             </button>
             <button
               type="button"
               className="btn btn--sm"
               disabled={conversations.length === 0}
               onClick={() => {
-                const file = `${t("jarvis.data.fileName")}-${stamp}.json`;
+                const file = `${t("assistant.data.fileName")}-${stamp}.json`;
                 download(file, chatsAsJson(conversations, folders, Date.now()), "application/json");
-                toast({ kind: "success", messageKey: "jarvis.data.exported", params: { file } });
+                toast({ kind: "success", messageKey: "assistant.data.exported", params: { file } });
               }}
             >
-              <Download size={13} aria-hidden /> {t("jarvis.data.exportJson")}
+              <Download size={13} aria-hidden /> {t("assistant.data.exportJson")}
             </button>
           </div>
         </div>
         <div className="jvs-data__row">
           <div>
-            <h4 className="jvs-data__t">{t("jarvis.data.archiveAll")}</h4>
-            <p className="jvs-muted">{t("jarvis.data.archiveAllHint")}</p>
+            <h4 className="jvs-data__t">{t("assistant.data.archiveAll")}</h4>
+            <p className="jvs-muted">{t("assistant.data.archiveAllHint")}</p>
           </div>
           <div className="jvs-data__acts">
             <button
@@ -643,7 +643,7 @@ function DataSection() {
               disabled={open.length === 0}
               onClick={() => setConfirmArchive(true)}
             >
-              <Archive size={13} aria-hidden /> {t("jarvis.data.archiveAllButton", { count: open.length })}
+              <Archive size={13} aria-hidden /> {t("assistant.data.archiveAllButton", { count: open.length })}
             </button>
           </div>
         </div>
@@ -651,15 +651,15 @@ function DataSection() {
 
       <ConfirmDialog
         open={confirmArchive}
-        title={t("jarvis.data.archiveAllTitle", { count: open.length })}
-        body={t("jarvis.data.archiveAllBody")}
-        confirmLabel={t("jarvis.data.archiveAll")}
+        title={t("assistant.data.archiveAllTitle", { count: open.length })}
+        body={t("assistant.data.archiveAllBody")}
+        confirmLabel={t("assistant.data.archiveAll")}
         onClose={() => setConfirmArchive(false)}
         onConfirm={() => {
           setConfirmArchive(false);
           archiveAllConversations(getDb()).then(
             (count) => {
-              toast({ kind: "success", messageKey: "jarvis.data.archivedAll", params: { count } });
+              toast({ kind: "success", messageKey: "assistant.data.archivedAll", params: { count } });
               // The chat starts afresh instead of showing an archived one.
               return startConversation(getDb());
             },

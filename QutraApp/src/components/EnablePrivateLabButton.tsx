@@ -25,7 +25,7 @@ export function EnablePrivateLabButton({
           style={{ fontSize: "var(--fs-12)", margin: 0 }}
           data-testid="private-lab-native-status"
         >
-          {t("jarvis.permission.nativeUnavailable")}
+          {t("assistant.permission.nativeUnavailable")}
         </p>
       )}
       <button
@@ -42,17 +42,17 @@ export function EnablePrivateLabButton({
       </button>
       {status === "working" || status === "pending" ? (
         <p className="muted" data-testid="private-lab-grant-status">
-          {t("jarvis.permission.pending")}
+          {t("assistant.permission.pending")}
         </p>
       ) : null}
       {status === "unavailable" ? (
         <p className="muted" data-testid="private-lab-grant-status">
-          {t("jarvis.permission.nativeUnavailable")}
+          {t("assistant.permission.nativeUnavailable")}
         </p>
       ) : null}
       {status === "declined" ? (
         <p className="muted" data-testid="private-lab-grant-status">
-          {t("jarvis.permission.nativeDeclined")}
+          {t("assistant.permission.nativeDeclined")}
         </p>
       ) : null}
     </div>

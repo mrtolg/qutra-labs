@@ -533,12 +533,12 @@ export function CopyButton({ text, label }: { text: string; label?: string }) {
 
 function CodeBlock({ lang, text }: { lang: string; text: string }) {
   const { t } = useT();
-  const name = lang || t("jarvis.code.plain");
+  const name = lang || t("assistant.code.plain");
   return (
     <div className="md-code">
       <div className="md-code__h">
         <span className="md-code__lang">{name}</span>
-        <CopyButton text={text} label={t("jarvis.code.copy", { lang: name })} />
+        <CopyButton text={text} label={t("assistant.code.copy", { lang: name })} />
       </div>
       <pre className="md-code__b">
         <code>{text}</code>

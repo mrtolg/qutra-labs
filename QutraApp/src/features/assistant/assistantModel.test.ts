@@ -66,10 +66,10 @@ describe("personalBlock", () => {
         { text: "first", createdAt: 1 },
       ],
     );
-    expect(block.startsWith(en["jarvis.personal.block.title"])).toBe(true);
+    expect(block.startsWith(en["assistant.personal.block.title"])).toBe(true);
     expect(block).toContain("Pentester");
     expect(block).toContain("Commands first");
-    expect(block).toContain(en["jarvis.personal.block.style.concise"]);
+    expect(block).toContain(en["assistant.personal.block.style.concise"]);
     expect(block.indexOf("- first")).toBeLessThan(block.indexOf("- second"));
   });
 

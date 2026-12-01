@@ -487,10 +487,10 @@ export function LocalAssistantChat() {
     // A connection whose key or address cannot be read is no connection to
     // name on a card or to allow: nothing is prepared for it.
     if (status?.present === false) {
-      return { go: false, error: t("jarvis.cloud.noKey", { name: connectionName(t, target) }) };
+      return { go: false, error: t("assistant.cloud.noKey", { name: connectionName(t, target) }) };
     }
     if (status?.present !== true || connection.host === "") {
-      return { go: false, error: t("jarvis.consent.prepFailed") };
+      return { go: false, error: t("assistant.consent.prepFailed") };
     }
     // Read after every await, so a revoke meanwhile counts.
     const allows = () => {
@@ -501,7 +501,7 @@ export function LocalAssistantChat() {
       if (allows()) return { go: true };
       return linkedId
         ? { go: false, revoked: linkedId }
-        : { go: false, error: t("jarvis.consent.revoked") };
+        : { go: false, error: t("assistant.consent.revoked") };
     }
     const engagement = linkedId ? db.collection("engagements").get(linkedId) : undefined;
     if (!linkedId || !engagement) return { go: true };
@@ -516,7 +516,7 @@ export function LocalAssistantChat() {
         await grantCloudConsent(linkedId, connection);
       } catch (caught) {
         console.error("cloud allowance not kept", caught);
-        return { go: false, error: t("jarvis.consent.notKept") };
+        return { go: false, error: t("assistant.consent.notKept") };
       }
       return { go: true, context: allowed.summary };
     }
@@ -542,7 +542,7 @@ export function LocalAssistantChat() {
         },
       };
     } catch {
-      return { go: false, error: t("jarvis.consent.prepFailed") };
+      return { go: false, error: t("assistant.consent.prepFailed") };
     }
   };
 
@@ -579,7 +579,7 @@ export function LocalAssistantChat() {
     // A conversation holding Claude answers is never trimmed at its start,
     // so at the cap it ends here rather than being refused by Rust.
     if (cloud && messages.length >= MAX_CLOUD_CONVERSATION_MESSAGES) {
-      setError(t("jarvis.cloud.error.tooLong"));
+      setError(t("assistant.cloud.error.tooLong"));
       return;
     }
     // Captured now: Settings may change the connection while the turn runs.
@@ -626,7 +626,7 @@ export function LocalAssistantChat() {
       if (!prepared.go) {
         if (prepared.card) {
           setConsentCard(prepared.card);
-          setAnnouncement(t("jarvis.consent.announce", { title: prepared.card.title }));
+          setAnnouncement(t("assistant.consent.announce", { title: prepared.card.title }));
         }
         if (prepared.revoked) setRevokedLink(prepared.revoked);
         if (prepared.error) setError(prepared.error);
@@ -931,7 +931,7 @@ export function LocalAssistantChat() {
             // The turn is now blocked on a human decision -- the polite
             // status region must say so, not keep claiming "Generating...".
             setAnnouncement(
-              t("jarvis.approval.announce", { summary: event.summary ?? "" }),
+              t("assistant.approval.announce", { summary: event.summary ?? "" }),
             );
           },
           onToolResult: (event: AssistantStreamEvent) => {
@@ -962,7 +962,7 @@ export function LocalAssistantChat() {
             if (event.sessionId) {
               openAttachedTab({
                 sessionId: event.sessionId,
-                title: t("jarvis.terminal.attachedTitle"),
+                title: t("assistant.terminal.attachedTitle"),
               });
             }
           },
@@ -1162,7 +1162,7 @@ export function LocalAssistantChat() {
     streaming && turnConversationId !== null && turnConversationId !== active?.id;
   const busyTitle = turnElsewhere
     ? conversations.find((c) => c.id === turnConversationId)?.title ||
-      t("jarvis.conversation.untitled")
+      t("assistant.conversation.untitled")
     : "";
   const showBusyConversation = () => {
     if (!turnConversationId) return;
@@ -1182,7 +1182,7 @@ export function LocalAssistantChat() {
         {resolved.own && shown && prefs.aiProvider !== "ollama" && (
           <div className="callout asst-row asst-setup__own">
             <span className="asst-grow">
-              {t("jarvis.modelSettings.ownChoice", { name: resolved.model })}
+              {t("assistant.modelSettings.ownChoice", { name: resolved.model })}
             </span>
             <button
               type="button"
@@ -1193,7 +1193,7 @@ export function LocalAssistantChat() {
                 )
               }
             >
-              {t("jarvis.model.useDefault")}
+              {t("assistant.model.useDefault")}
             </button>
           </div>
         )}
@@ -1202,7 +1202,7 @@ export function LocalAssistantChat() {
             <AssistantMark size={26} />
             <div>
               <h2>{t("localAssistant.assistant")}</h2>
-              <p className="muted">{t("jarvis.setup.lead")}</p>
+              <p className="muted">{t("assistant.setup.lead")}</p>
             </div>
           </div>
           <AssistantSetup
@@ -1217,7 +1217,7 @@ export function LocalAssistantChat() {
   const activeDoc = active ? conversations.find((c) => c.id === active.id) : undefined;
   const title =
     activeDoc?.title ||
-    (messages.length > 0 ? t("jarvis.conversation.untitled") : t("jarvis.conversation.new"));
+    (messages.length > 0 ? t("assistant.conversation.untitled") : t("assistant.conversation.new"));
   const linkedEngagement = activeDoc?.engagementId
     ? engagements.find((e) => e.id === activeDoc.engagementId)
     : undefined;
@@ -1256,7 +1256,7 @@ export function LocalAssistantChat() {
         <CloudAnswerMeta cloud={m.cloud} previous={previous?.endpoint} />
         {m.cloud.stop === "max_tokens" && (
           <CutOffNotice
-            onContinue={newest ? () => void send(t("jarvis.cloud.continuePrompt")) : undefined}
+            onContinue={newest ? () => void send(t("assistant.cloud.continuePrompt")) : undefined}
           />
         )}
       </>
@@ -1298,7 +1298,7 @@ export function LocalAssistantChat() {
         className="asst-log"
         role="log"
         aria-live="off"
-        aria-label={t("jarvis.transcript")}
+        aria-label={t("assistant.transcript")}
         data-scroll-owner="page"
       >
         <div className="asst-col">
@@ -1319,10 +1319,10 @@ export function LocalAssistantChat() {
             </div>
           )}
           {cloud && keyStatus?.present === false && (
-            <CloudSetupNotice text={t("jarvis.cloud.noKey", { name: cloudName })} />
+            <CloudSetupNotice text={t("assistant.cloud.noKey", { name: cloudName })} />
           )}
           {cloud && keyStatus?.present !== false && !cloudModel && (
-            <CloudSetupNotice text={t("jarvis.cloud.noModel", { name: cloudName })} />
+            <CloudSetupNotice text={t("assistant.cloud.noModel", { name: cloudName })} />
           )}
           {erase === "pending" && (
             <p className="asst-small faint">
@@ -1371,7 +1371,7 @@ export function LocalAssistantChat() {
 
           {preparing && (
             <p className="asst-small faint" data-testid="assistant-consent-preparing">
-              <Loader2 size={13} className="spin" aria-hidden /> {t("jarvis.consent.preparing")}
+              <Loader2 size={13} className="spin" aria-hidden /> {t("assistant.consent.preparing")}
             </p>
           )}
 
@@ -1383,9 +1383,9 @@ export function LocalAssistantChat() {
 
           {revokedLink && (
             <div className="callout callout--warning asst-row" role="alert">
-              <span className="asst-grow">{t("jarvis.consent.revoked")}</span>
+              <span className="asst-grow">{t("assistant.consent.revoked")}</span>
               <button type="button" className="btn btn--sm" onClick={() => startLinked(revokedLink)}>
-                {t("jarvis.consent.newConversation")}
+                {t("assistant.consent.newConversation")}
               </button>
             </div>
           )}
@@ -1404,7 +1404,7 @@ export function LocalAssistantChat() {
                   <>
                     {webSearching && (
                       <p className="asst-recipient" data-testid="assistant-web-searching">
-                        {t("jarvis.web.searching")}
+                        {t("assistant.web.searching")}
                       </p>
                     )}
                     {turnBinding && (
@@ -1426,7 +1426,7 @@ export function LocalAssistantChat() {
                 className="asst-result"
                 data-testid="assistant-tool-result"
               >
-                <div className="asst-lbl">{t("jarvis.approval.result")}</div>
+                <div className="asst-lbl">{t("assistant.approval.result")}</div>
                 <p className="asst-result__text">{entry.summary}</p>
               </div>
             ))}
@@ -1462,11 +1462,11 @@ export function LocalAssistantChat() {
               <span className="asst-grow">
                 {/* The card itself stays with its turn; only the way back is here. */}
                 {pendingApproval?.decision === "awaiting"
-                  ? t("jarvis.conversation.approvalElsewhere", { title: busyTitle })
-                  : t("jarvis.conversation.busyElsewhere", { title: busyTitle })}
+                  ? t("assistant.conversation.approvalElsewhere", { title: busyTitle })
+                  : t("assistant.conversation.busyElsewhere", { title: busyTitle })}
               </span>
               <button type="button" className="btn btn--sm" onClick={showBusyConversation}>
-                {t("jarvis.conversation.show")}
+                {t("assistant.conversation.show")}
               </button>
               <button type="button" className="btn btn--sm" onClick={stop}>
                 <Square size={13} aria-hidden /> {t("localAssistant.stop")}

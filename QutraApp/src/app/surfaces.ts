@@ -44,6 +44,7 @@ export const SURFACES: readonly Surface[] = [
     to: "/jarvis",
     labelKey: "topbar.assistant",
     icon: MessageSquare,
+    // The route segment keeps its stored name (saved tabs point at /jarvis).
     owns: ["jarvis"],
   },
   {

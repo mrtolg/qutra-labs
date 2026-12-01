@@ -49,7 +49,7 @@ export function AskAssistant({
       data-guide="lab-ask"
       onClick={() => void ask()}
     >
-      <MessageSquare size={14} aria-hidden /> {t("lab.askJarvis")}
+      <MessageSquare size={14} aria-hidden /> {t("lab.askAssistant")}
     </button>
   );
 }

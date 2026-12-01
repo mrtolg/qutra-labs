@@ -23,7 +23,7 @@ type Translate = ReturnType<typeof useT>["t"];
 /** A model's name as the chip and the lists show it. */
 export function modelLabel(t: Translate, model: Pick<ResolvedModel, "provider" | "preset" | "model">): string {
   const target = targetOf(model);
-  if (!target) return model.model || t("jarvis.model.none");
+  if (!target) return model.model || t("assistant.model.none");
   const name = connectionName(t, target);
   if (!model.model) return name;
   // A readable name stands on its own; an id this build cannot read keeps its connection.
@@ -32,8 +32,8 @@ export function modelLabel(t: Translate, model: Pick<ResolvedModel, "provider" |
 
 /** Why a cloud connection cannot be chosen yet, or null when it can. */
 export function cloudBlocker(t: Translate, option: CloudOption): string | null {
-  if (option.key?.present === false) return t("jarvis.model.noKey");
-  if (!option.model) return t("jarvis.model.noModel");
+  if (option.key?.present === false) return t("assistant.model.noKey");
+  if (!option.model) return t("assistant.model.noModel");
   return null;
 }
 
@@ -149,37 +149,37 @@ export function ModelChip({
         aria-haspopup="dialog"
         aria-expanded={open}
         disabled={disabled}
-        title={t("jarvis.model.chipTitle")}
+        title={t("assistant.model.chipTitle")}
         data-testid="assistant-model-chip"
         onClick={() => setOpen((v) => !v)}
       >
         {isLocal ? <Cpu size={13} aria-hidden /> : <Cloud size={13} aria-hidden />}
-        <span className="sr-only">{t("jarvis.model.label")}: </span>
+        <span className="sr-only">{t("assistant.model.label")}: </span>
         <span className="jvm-chip__name" title={resolved.model || undefined}>
           {modelLabel(t, resolved)}
         </span>
-        {resolved.own && <span className="jvm-chip__own">{t("jarvis.model.own")}</span>}
+        {resolved.own && <span className="jvm-chip__own">{t("assistant.model.own")}</span>}
         <ChevronDown size={13} className="jvm-chip__chev" aria-hidden />
       </button>
 
       {open && (
-        <div className="jvm-pop" role="dialog" aria-label={t("jarvis.model.pick")}>
+        <div className="jvm-pop" role="dialog" aria-label={t("assistant.model.pick")}>
           <fieldset className="jvm-group">
             <legend className="jvm-group__t">
-              <Cpu size={12} aria-hidden /> {t("jarvis.model.local")}
+              <Cpu size={12} aria-hidden /> {t("assistant.model.local")}
             </legend>
-            {local.kind === "loading" && <p className="jvm-state">{t("jarvis.model.loading")}</p>}
-            {local.kind === "off" && <p className="jvm-state">{t("jarvis.model.localOff")}</p>}
+            {local.kind === "loading" && <p className="jvm-state">{t("assistant.model.loading")}</p>}
+            {local.kind === "off" && <p className="jvm-state">{t("assistant.model.localOff")}</p>}
             {local.kind === "unreachable" && (
               <p className="jvm-state jvm-state--warn">
-                <span>{t("jarvis.model.localUnreachable")}</span>
+                <span>{t("assistant.model.localUnreachable")}</span>
                 <button type="button" className="asst-linkbtn" onClick={retry}>
-                  <RotateCw size={11} aria-hidden /> {t("jarvis.model.retry")}
+                  <RotateCw size={11} aria-hidden /> {t("assistant.model.retry")}
                 </button>
               </p>
             )}
             {local.kind === "ready" && localNames.length === 0 && (
-              <p className="jvm-state">{t("jarvis.model.localNone")}</p>
+              <p className="jvm-state">{t("assistant.model.localNone")}</p>
             )}
             {localNames.map((model) =>
               option(
@@ -187,7 +187,7 @@ export function ModelChip({
                 { provider: "local", model },
                 model,
                 local.kind === "ready" && !local.models.some((m) => m.name === model)
-                  ? t("jarvis.model.notInstalled")
+                  ? t("assistant.model.notInstalled")
                   : null,
               ),
             )}
@@ -195,9 +195,9 @@ export function ModelChip({
 
           <fieldset className="jvm-group">
             <legend className="jvm-group__t">
-              <Cloud size={12} aria-hidden /> {t("jarvis.model.cloud")}
+              <Cloud size={12} aria-hidden /> {t("assistant.model.cloud")}
             </legend>
-            {!cloudAvailable && <p className="jvm-state">{t("jarvis.model.cloudDesktopOnly")}</p>}
+            {!cloudAvailable && <p className="jvm-state">{t("assistant.model.cloudDesktopOnly")}</p>}
             {cloud.map((c) => {
               const candidate = {
                 provider: c.target.provider,
@@ -215,12 +215,12 @@ export function ModelChip({
 
           <div className="jvm-foot">
             <p className="jvm-foot__def">
-              {t("jarvis.model.defaultIs", { name: modelLabel(t, fallback) })}
+              {t("assistant.model.defaultIs", { name: modelLabel(t, fallback) })}
             </p>
             <div className="jvm-foot__acts">
               {resolved.own && (
                 <button type="button" className="btn btn--ghost btn--sm" onClick={() => choose(null)}>
-                  {t("jarvis.model.useDefault")}
+                  {t("assistant.model.useDefault")}
                 </button>
               )}
               {resolved.own && !sameModel(resolved, fallback) && choiceOf(resolved) && (
@@ -234,7 +234,7 @@ export function ModelChip({
                     choose(null);
                   }}
                 >
-                  {t("jarvis.model.makeDefault")}
+                  {t("assistant.model.makeDefault")}
                 </button>
               )}
               <button
@@ -245,7 +245,7 @@ export function ModelChip({
                   openSettings("model");
                 }}
               >
-                <SlidersHorizontal size={12} aria-hidden /> {t("jarvis.model.settings")}
+                <SlidersHorizontal size={12} aria-hidden /> {t("assistant.model.settings")}
               </button>
             </div>
           </div>

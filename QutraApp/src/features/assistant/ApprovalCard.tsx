@@ -60,20 +60,20 @@ export function ApprovalCard({
 
   if (action?.kind === "terminal_run") {
     intent = action.sessionId
-      ? t("jarvis.approval.intentSession")
-      : t("jarvis.approval.intentTerminal");
+      ? t("assistant.approval.intentSession")
+      : t("assistant.approval.intentTerminal");
     command = action.command;
     chips.push(
       <Chip key="scope" tone="warn" icon={<ShieldQuestion size={12} aria-hidden />}>
-        {t("jarvis.approval.scopeNotAssessed")}
+        {t("assistant.approval.scopeNotAssessed")}
       </Chip>,
       <Chip key="effects" tone="neutral">
-        {t("jarvis.approval.effectsNotClassified")}
+        {t("assistant.approval.effectsNotClassified")}
       </Chip>,
     );
   } else if (action?.kind === "launch_tool") {
     const name = action.displayName ?? action.installationId;
-    intent = t("jarvis.approval.intentLaunch", { name });
+    intent = t("assistant.approval.intentLaunch", { name });
     command = action.argsText ? `${name} ${action.argsText}` : name;
     if (action.identity.state === "verified") {
       const tier = action.identity.riskTier;
@@ -84,31 +84,31 @@ export function ApprovalCard({
           icon={<ShieldCheck size={12} aria-hidden />}
           title={`SHA-256 ${action.identity.sha256}`}
         >
-          {t("jarvis.approval.verified")}
+          {t("assistant.approval.verified")}
         </Chip>,
         <Chip key="risk" tone={RISK_TONE[tier] ?? "neutral"}>
-          {t("jarvis.approval.registeredRating", {
+          {t("assistant.approval.registeredRating", {
             rating: t(`lab.severity.${tier}` as MessageKey),
           })}
         </Chip>,
         <Chip key="scope" tone="warn" icon={<ShieldQuestion size={12} aria-hidden />}>
-          {t("jarvis.approval.scopeNotAssessed")}
+          {t("assistant.approval.scopeNotAssessed")}
         </Chip>,
       );
     } else {
       blockedReason = launchFailureMessage(t, action.identity.reason, name);
       chips.push(
         <Chip key="blocked" tone="danger" icon={<ShieldAlert size={12} aria-hidden />}>
-          {t("jarvis.approval.cannotRun")}
+          {t("assistant.approval.cannotRun")}
         </Chip>,
       );
     }
   } else if (action?.kind === "read_context") {
-    intent = t("jarvis.approval.intentRead");
+    intent = t("assistant.approval.intentRead");
     command = action.contextKind;
     chips.push(
       <Chip key="read" tone="ok">
-        {t("jarvis.approval.readOnly")}
+        {t("assistant.approval.readOnly")}
       </Chip>,
     );
   }
@@ -117,18 +117,18 @@ export function ApprovalCard({
     <section
       className="asst-approval"
       role="group"
-      aria-label={t("jarvis.approval.title")}
+      aria-label={t("assistant.approval.title")}
       data-testid="assistant-approval-card"
     >
       <header className="asst-approval__h">
         <ShieldAlert size={14} aria-hidden />
-        <span className="asst-approval__lbl">{t("jarvis.approval.title")}</span>
+        <span className="asst-approval__lbl">{t("assistant.approval.title")}</span>
         <span className="asst-approval__state">
           {awaiting
-            ? t("jarvis.approval.paused")
+            ? t("assistant.approval.paused")
             : approval.decision === "approved"
-              ? t("jarvis.approval.pending")
-              : t("jarvis.approval.rejected")}
+              ? t("assistant.approval.pending")
+              : t("assistant.approval.rejected")}
         </span>
       </header>
       <div className="asst-approval__b">
@@ -140,7 +140,7 @@ export function ApprovalCard({
         {blockedReason && <p className="asst-approval__blocked">{blockedReason}</p>}
         {approval.tool === "terminal_run" && (
           <p className="asst-approval__note" data-testid="assistant-approval-account-note">
-            {t("jarvis.approval.terminalAccount")}
+            {t("assistant.approval.terminalAccount")}
           </p>
         )}
         <div className="asst-approval__foot">
@@ -152,7 +152,7 @@ export function ApprovalCard({
                   className="btn btn--primary btn--sm"
                   onClick={() => onDecide(true)}
                 >
-                  <Check size={14} aria-hidden /> {t("jarvis.approval.approve")}
+                  <Check size={14} aria-hidden /> {t("assistant.approval.approve")}
                 </button>
               )}
               <button
@@ -160,11 +160,11 @@ export function ApprovalCard({
                 className="btn btn--danger-outline btn--sm"
                 onClick={() => onDecide(false)}
               >
-                <X size={14} aria-hidden /> {t("jarvis.approval.reject")}
+                <X size={14} aria-hidden /> {t("assistant.approval.reject")}
               </button>
             </>
           )}
-          <span className="asst-approval__gate">{t("jarvis.approval.gate")}</span>
+          <span className="asst-approval__gate">{t("assistant.approval.gate")}</span>
         </div>
       </div>
     </section>

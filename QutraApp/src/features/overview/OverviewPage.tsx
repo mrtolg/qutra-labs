@@ -236,7 +236,7 @@ function NewInvestigationPanel({ solo }: { solo: boolean }) {
           <TerminalSquare size={14} aria-hidden /> {t("terminal.newTab")}
         </button>
         <button type="button" className="btn btn--ghost btn--sm" onClick={() => navigate("/jarvis")}>
-          <MessageSquare size={14} aria-hidden /> {t("home.askJarvis")}
+          <MessageSquare size={14} aria-hidden /> {t("home.askAssistant")}
         </button>
       </div>
     </section>

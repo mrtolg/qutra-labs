@@ -24,18 +24,18 @@ export function personalBlock(
   const parts: string[] = [];
   const about = prefs.jarvisAboutYou.trim();
   const instructions = prefs.jarvisInstructions.trim();
-  if (about) parts.push(`${t("jarvis.personal.block.about")}\n${about}`);
-  if (instructions) parts.push(`${t("jarvis.personal.block.instructions")}\n${instructions}`);
+  if (about) parts.push(`${t("assistant.personal.block.about")}\n${about}`);
+  if (instructions) parts.push(`${t("assistant.personal.block.instructions")}\n${instructions}`);
   if (prefs.jarvisResponseStyle !== "balanced") {
-    parts.push(t(`jarvis.personal.block.style.${prefs.jarvisResponseStyle}`));
+    parts.push(t(`assistant.personal.block.style.${prefs.jarvisResponseStyle}`));
   }
   if (prefs.jarvisMemoryEnabled && memories.length > 0) {
     const lines = [...memories]
       .sort((a, b) => a.createdAt - b.createdAt)
       .map((m) => `- ${m.text}`)
       .join("\n");
-    parts.push(`${t("jarvis.personal.block.memory")}\n${lines}`);
+    parts.push(`${t("assistant.personal.block.memory")}\n${lines}`);
   }
   if (parts.length === 0) return "";
-  return [t("jarvis.personal.block.title"), ...parts].join("\n\n");
+  return [t("assistant.personal.block.title"), ...parts].join("\n\n");
 }

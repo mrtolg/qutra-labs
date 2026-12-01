@@ -195,7 +195,7 @@ export function PermissionsSection() {
 
   const proposalsBlocked = prefs.assistantAgentToolsEnabled
     ? !prefs.localAssistantEnabled
-      ? t("jarvis.permission.gInactiveAssistantOff")
+      ? t("assistant.permission.gInactiveAssistantOff")
       : !labOn && lab.kind !== "checking"
         ? t("perm2.toolProposals.labOff")
         : null
@@ -255,7 +255,7 @@ export function PermissionsSection() {
         />
       </PermissionGroup>
 
-      <PermissionGroup icon={<Bot size={14} />} title={t("perm2.group.jarvis")}>
+      <PermissionGroup icon={<Bot size={14} />} title={t("perm2.group.assistant")}>
         <PermissionRow
           id="localAssistant"
           title={t("perm2.localAssistant.title")}

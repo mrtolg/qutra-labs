@@ -55,7 +55,7 @@ export function AssistantSetup({
     return (
       <div className="stack" style={{ gap: "var(--sp-3)" }} data-testid="assistant-setup-q2">
         <AssistantReadiness health={health} checking={checking} />
-        <p className="muted">{t("jarvis.setup.q2Body")}</p>
+        <p className="muted">{t("assistant.setup.q2Body")}</p>
         <EnablePrivateLabButton testId="assistant-enable-private-lab" />
         <button
           type="button"
@@ -66,7 +66,7 @@ export function AssistantSetup({
             onAskPrivateLab(false);
           }}
         >
-          {t("jarvis.setup.notNow")}
+          {t("assistant.setup.notNow")}
         </button>
       </div>
     );
@@ -75,7 +75,7 @@ export function AssistantSetup({
   return (
     <div className="stack" style={{ gap: "var(--sp-3)" }} data-testid="local-assistant-off">
       <AssistantReadiness health={health} checking={checking} />
-      <p className="muted">{t("jarvis.setup.endpointDisclosure")}</p>
+      <p className="muted">{t("assistant.setup.endpointDisclosure")}</p>
       {prefs.assistantAgentAwaitingConfirmation && <RestoreToolProposals />}
       <div className="stack" style={{ gap: "var(--sp-2)" }}>
         <button
@@ -84,7 +84,7 @@ export function AssistantSetup({
           data-testid="assistant-enable-answer-only"
           onClick={() => db.prefs.set(grantAnswerOnly())}
         >
-          {t("jarvis.setup.answerOnly")}
+          {t("assistant.setup.answerOnly")}
         </button>
         <button
           type="button"
@@ -96,12 +96,12 @@ export function AssistantSetup({
             if (labOff) onAskPrivateLab(true);
           }}
         >
-          {t("jarvis.setup.toolProposals")}
+          {t("assistant.setup.toolProposals")}
         </button>
         {/* The pending restore above already carries this explanation. */}
         {!prefs.assistantAgentAwaitingConfirmation && (
           <p className="muted" style={{ fontSize: "var(--fs-12)", margin: 0 }}>
-            {t("jarvis.setup.toolProposalsExplain")}
+            {t("assistant.setup.toolProposalsExplain")}
           </p>
         )}
         <button
@@ -109,7 +109,7 @@ export function AssistantSetup({
           className="btn btn--ghost"
           data-testid="assistant-setup-not-now"
         >
-          {t("jarvis.setup.notNow")}
+          {t("assistant.setup.notNow")}
         </button>
       </div>
       {/* The note on how the engine is told apart from a program that
@@ -117,7 +117,7 @@ export function AssistantSetup({
           always shows it while Qutra is off: saying it again here would put
           the same paragraph on the screen twice. */}
       <p className="faint" style={{ fontSize: "var(--fs-12)", margin: 0 }} data-testid="assistant-setup-endpoint">
-        {t("jarvis.setup.endpointSet")}
+        {t("assistant.setup.endpointSet")}
       </p>
     </div>
   );
@@ -131,11 +131,11 @@ export function RestoreToolProposals() {
   return (
     <div className="stack" style={{ gap: "var(--sp-2)" }} data-testid="assistant-restore-proposals">
       <p className="muted" style={{ fontSize: "var(--fs-12)", margin: 0 }}>
-        {t("jarvis.setup.toolProposalsExplain")}
+        {t("assistant.setup.toolProposalsExplain")}
       </p>
       {prefs.assistantAutoApproveReads && (
         <p className="muted" style={{ fontSize: "var(--fs-12)", margin: 0 }}>
-          {t("jarvis.restore.autoApproveOn")}
+          {t("assistant.restore.autoApproveOn")}
         </p>
       )}
       <button
@@ -144,7 +144,7 @@ export function RestoreToolProposals() {
         data-testid="assistant-restore-tool-proposals"
         onClick={() => db.prefs.set(restoreToolProposals())}
       >
-        {t("jarvis.restore.action")}
+        {t("assistant.restore.action")}
       </button>
     </div>
   );
@@ -168,37 +168,37 @@ export function AssistantModeChips({
   return (
     <span className="asst-mode" data-testid="assistant-permission-status">
       {savedLabOff && (
-        <span className="asst-chip asst-chip--warn">{t("jarvis.permission.savedLabOff")}</span>
+        <span className="asst-chip asst-chip--warn">{t("assistant.permission.savedLabOff")}</span>
       )}
       {prefs.assistantAgentToolsEnabled ? (
         <>
-          <span className="asst-chip asst-chip--live">{t("jarvis.mode.proposalsOn")}</span>
+          <span className="asst-chip asst-chip--live">{t("assistant.mode.proposalsOn")}</span>
           <button
             type="button"
             className="asst-linkbtn"
             data-testid="assistant-switch-answer-only"
             onClick={() => db.prefs.set(switchToAnswerOnly())}
           >
-            {t("jarvis.mode.answerOnly")}
+            {t("assistant.mode.answerOnly")}
           </button>
         </>
       ) : (
         <>
           {/* Answering only is the default and complete on its own; the
               switch to proposals is enough to show which mode this is. */}
-          <span className="sr-only">{t("jarvis.mode.answerOnlyComplete")}</span>
+          <span className="sr-only">{t("assistant.mode.answerOnlyComplete")}</span>
           <button
             type="button"
             className="asst-linkbtn"
             data-testid="assistant-enable-proposals-inline"
-            title={t("jarvis.mode.answerOnlyComplete")}
+            title={t("assistant.mode.answerOnlyComplete")}
             onClick={() => {
               const labOff = !prefs.privateToolsEnabled;
               db.prefs.set(grantToolProposals());
               if (labOff) onAskPrivateLab(true);
             }}
           >
-            {t("jarvis.mode.enableProposals")}
+            {t("assistant.mode.enableProposals")}
           </button>
         </>
       )}

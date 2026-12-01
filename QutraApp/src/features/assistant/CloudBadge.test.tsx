@@ -22,7 +22,7 @@ describe("CloudBadge", () => {
     await ensureLocaleLoaded("en");
     render(<CloudBadge name="Anthropic" linked personal />);
     expect(screen.getByTestId("assistant-cloud-badge")).toHaveTextContent(
-      translate("en", "jarvis.cloud.chipLinkedPersonal", { name: "Anthropic" }),
+      translate("en", "assistant.cloud.chipLinkedPersonal", { name: "Anthropic" }),
     );
   });
 });

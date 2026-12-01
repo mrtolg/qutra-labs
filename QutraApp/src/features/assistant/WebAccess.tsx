@@ -43,12 +43,12 @@ export function WebToggle({
       className={`asst-chip asst-chip--btn asst-web${on ? " asst-web--on" : ""}`}
       aria-pressed={on}
       disabled={!available}
-      title={available ? t("jarvis.web.toggleHint") : t("jarvis.web.unavailable")}
+      title={available ? t("assistant.web.toggleHint") : t("assistant.web.unavailable")}
       onClick={flip}
       data-testid="assistant-web-toggle"
     >
       <Globe size={12} aria-hidden />
-      {t("jarvis.web.toggle")}
+      {t("assistant.web.toggle")}
     </button>
   );
 }
@@ -58,8 +58,8 @@ export function WebChip({ cloudName }: { cloudName: string | null }) {
   const { t } = useT();
   const text =
     cloudName === null
-      ? t("jarvis.web.chipLocal")
-      : t("jarvis.web.chipCloud", { name: cloudName });
+      ? t("assistant.web.chipLocal")
+      : t("assistant.web.chipCloud", { name: cloudName });
   return (
     <span
       className="asst-chip asst-chip--live asst-chip--fit"
@@ -94,7 +94,7 @@ export function WebSources({ sources }: { sources: readonly WebSource[] }) {
   if (links.length === 0) return null;
   return (
     <div className="asst-sources" data-testid="assistant-web-sources">
-      <div className="asst-lbl">{t("jarvis.web.sources")}</div>
+      <div className="asst-lbl">{t("assistant.web.sources")}</div>
       <ol className="asst-sources__list">
         {links.map(({ source, url }, index) => (
           <li key={url.href}>
@@ -103,7 +103,7 @@ export function WebSources({ sources }: { sources: readonly WebSource[] }) {
               target="_blank"
               rel="noopener noreferrer"
               className="asst-sources__link"
-              aria-label={t("jarvis.web.sourceOpen", { title: source.title || url.hostname })}
+              aria-label={t("assistant.web.sourceOpen", { title: source.title || url.hostname })}
               onClick={(event) => {
                 event.preventDefault();
                 void getBridge().openUrl(url.href);

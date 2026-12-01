@@ -69,7 +69,7 @@ function bucketLabel(t: Translate, bucket: DateBucket, locale: string): string {
       new Date(year!, month! - 1, 1),
     );
   }
-  return t(`jarvis.history.group.${bucket.kind}`);
+  return t(`assistant.history.group.${bucket.kind}`);
 }
 
 function timeLabel(at: number, now: number, locale: string): string {
@@ -84,7 +84,7 @@ function timeLabel(at: number, now: number, locale: string): string {
 }
 
 export function conversationLabel(t: Translate, c: Conversation): string {
-  return c.title || (c.messages.length > 0 ? t("jarvis.conversation.untitled") : t("jarvis.conversation.new"));
+  return c.title || (c.messages.length > 0 ? t("assistant.conversation.untitled") : t("assistant.conversation.new"));
 }
 
 /** What a menu was opened for. */
@@ -153,8 +153,8 @@ export function AssistantHistory() {
         toast({
           kind: "success",
           ...(folder
-            ? { messageKey: "jarvis.history.movedTo", params: { title: conversationLabel(t, c), folder: folder.name } }
-            : { messageKey: "jarvis.history.movedOut", params: { title: conversationLabel(t, c) } }),
+            ? { messageKey: "assistant.history.movedTo", params: { title: conversationLabel(t, c), folder: folder.name } }
+            : { messageKey: "assistant.history.movedOut", params: { title: conversationLabel(t, c) } }),
         });
       },
       fail("conversation not moved"),
@@ -177,9 +177,9 @@ export function AssistantHistory() {
       leaveIfOpen([c.id]);
       toast({
         kind: "success",
-        messageKey: "jarvis.history.archived",
+        messageKey: "assistant.history.archived",
         params: { title: conversationLabel(t, c) },
-        actionKey: "jarvis.history.undo",
+        actionKey: "assistant.history.undo",
         onAction: () => void setArchived(db, c.id, false).catch(fail("conversation not restored")),
       });
     }, fail("conversation not archived"));
@@ -190,9 +190,9 @@ export function AssistantHistory() {
       leaveIfOpen(conversations.filter((c) => c.folderId === f.id).map((c) => c.id));
       toast({
         kind: "success",
-        messageKey: "jarvis.history.folderArchived",
+        messageKey: "assistant.history.folderArchived",
         params: { name: f.name },
-        actionKey: "jarvis.history.undo",
+        actionKey: "assistant.history.undo",
         onAction: () => void setFolderArchived(db, f.id, false).catch(fail("folder not restored")),
       });
     }, fail("folder not archived"));
@@ -205,7 +205,7 @@ export function AssistantHistory() {
         {
           key: "restore",
           icon: <ArchiveRestore size={14} aria-hidden />,
-          label: t("jarvis.history.restore"),
+          label: t("assistant.history.restore"),
           disabled: c.archivedAt === undefined,
           onSelect: () => void setArchived(db, c.id, false).catch(fail("conversation not restored")),
         },
@@ -214,7 +214,7 @@ export function AssistantHistory() {
           key: "delete",
           danger: true,
           icon: <Trash2 size={14} aria-hidden />,
-          label: t("jarvis.history.delete"),
+          label: t("assistant.history.delete"),
           onSelect: () => setConfirm({ kind: "conversation", id: c.id, title: conversationLabel(t, c) }),
         },
       ];
@@ -223,19 +223,19 @@ export function AssistantHistory() {
       {
         key: "rename",
         icon: <Pencil size={14} aria-hidden />,
-        label: t("jarvis.history.rename"),
+        label: t("assistant.history.rename"),
         onSelect: () => setRenaming(c.id),
       },
       {
         key: "pin",
         icon: c.pinnedAt ? <PinOff size={14} aria-hidden /> : <Pin size={14} aria-hidden />,
-        label: c.pinnedAt ? t("jarvis.history.unpin") : t("jarvis.history.pin"),
+        label: c.pinnedAt ? t("assistant.history.unpin") : t("assistant.history.pin"),
         onSelect: () => void setPinned(db, c.id, !c.pinnedAt).catch(fail("pin not changed")),
       },
       {
         key: "move",
         icon: <FolderInput size={14} aria-hidden />,
-        label: t("jarvis.history.moveTo"),
+        label: t("assistant.history.moveTo"),
         // The folder list opens where this menu was.
         onSelect: () => {
           const anchor = menu?.anchor;
@@ -245,7 +245,7 @@ export function AssistantHistory() {
       {
         key: "archive",
         icon: <Archive size={14} aria-hidden />,
-        label: t("jarvis.history.archive"),
+        label: t("assistant.history.archive"),
         onSelect: () => archiveConversation(c),
       },
       "separator",
@@ -253,7 +253,7 @@ export function AssistantHistory() {
         key: "delete",
         danger: true,
         icon: <Trash2 size={14} aria-hidden />,
-        label: t("jarvis.history.delete"),
+        label: t("assistant.history.delete"),
         onSelect: () => setConfirm({ kind: "conversation", id: c.id, title: conversationLabel(t, c) }),
       },
     ];
@@ -272,7 +272,7 @@ export function AssistantHistory() {
           {
             key: "out",
             icon: <X size={14} aria-hidden />,
-            label: t("jarvis.history.moveOut"),
+            label: t("assistant.history.moveOut"),
             onSelect: () => move(c.id, null),
           },
         ]
@@ -281,7 +281,7 @@ export function AssistantHistory() {
     {
       key: "new",
       icon: <FolderPlus size={14} aria-hidden />,
-      label: t("jarvis.history.newFolderWith"),
+      label: t("assistant.history.newFolderWith"),
       onSelect: () => setNewFolder({ moveId: c.id }),
     },
   ];
@@ -292,7 +292,7 @@ export function AssistantHistory() {
           {
             key: "restore",
             icon: <ArchiveRestore size={14} aria-hidden />,
-            label: t("jarvis.history.restore"),
+            label: t("assistant.history.restore"),
             onSelect: () => void setFolderArchived(db, f.id, false).catch(fail("folder not restored")),
           },
           "separator",
@@ -300,7 +300,7 @@ export function AssistantHistory() {
             key: "delete",
             danger: true,
             icon: <Trash2 size={14} aria-hidden />,
-            label: t("jarvis.history.deleteFolder"),
+            label: t("assistant.history.deleteFolder"),
             onSelect: () => setConfirm({ kind: "folder", id: f.id, title: f.name }),
           },
         ]
@@ -308,7 +308,7 @@ export function AssistantHistory() {
           {
             key: "new",
             icon: <SquarePen size={14} aria-hidden />,
-            label: t("jarvis.history.newInFolder"),
+            label: t("assistant.history.newInFolder"),
             onSelect: () => {
               expand(f.id);
               startConversation(db, { folderId: f.id }).catch(fail("conversation not created"));
@@ -317,13 +317,13 @@ export function AssistantHistory() {
           {
             key: "rename",
             icon: <Pencil size={14} aria-hidden />,
-            label: t("jarvis.history.renameFolder"),
+            label: t("assistant.history.renameFolder"),
             onSelect: () => setRenaming(f.id),
           },
           {
             key: "archive",
             icon: <Archive size={14} aria-hidden />,
-            label: t("jarvis.history.archiveFolder"),
+            label: t("assistant.history.archiveFolder"),
             onSelect: () => archiveFolder(f),
           },
         ];
@@ -372,7 +372,7 @@ export function AssistantHistory() {
         <div className="jvh-folder__row">
           {renaming === folder.id ? (
             <NameInput
-              label={t("jarvis.history.folderName")}
+              label={t("assistant.history.folderName")}
               initial={folder.name}
               onDone={(name) => {
                 setRenaming(null);
@@ -392,13 +392,13 @@ export function AssistantHistory() {
               <span className="jvh-count" aria-hidden>
                 {items.length}
               </span>
-              <span className="sr-only"> {t("jarvis.history.folderCount", { count: items.length })}</span>
+              <span className="sr-only"> {t("assistant.history.folderCount", { count: items.length })}</span>
             </button>
           )}
           <button
             type="button"
             className="jvh-more"
-            aria-label={t("jarvis.history.folderActions", { name: folder.name })}
+            aria-label={t("assistant.history.folderActions", { name: folder.name })}
             aria-haspopup="menu"
             aria-expanded={menu?.kind === "folder" && menu.id === folder.id}
             onClick={(e) => setMenu({ kind: "folder", id: folder.id, anchor: e.currentTarget })}
@@ -409,7 +409,7 @@ export function AssistantHistory() {
         {isOpen && (
           <div className="jvh-folder__items" role="group" aria-label={folder.name}>
             {items.length === 0 ? (
-              <p className="jvh-hint">{t("jarvis.history.folderEmpty")}</p>
+              <p className="jvh-hint">{t("assistant.history.folderEmpty")}</p>
             ) : (
               items.map((c) => row(c))
             )}
@@ -426,9 +426,9 @@ export function AssistantHistory() {
   let body: ReactNode;
   if (searching) {
     body = (
-      <Section label={t("jarvis.history.results", { count: hits.length })}>
+      <Section label={t("assistant.history.results", { count: hits.length })}>
         {hits.length === 0 ? (
-          <p className="jvh-hint">{t("jarvis.history.noResults", { query: query.trim() })}</p>
+          <p className="jvh-hint">{t("assistant.history.noResults", { query: query.trim() })}</p>
         ) : (
           hits.map(({ conversation: c, snippet }) => (
             <div key={c.id} className="jvh-hit">
@@ -442,14 +442,14 @@ export function AssistantHistory() {
   } else if (view === "archive") {
     body =
       archive.folders.length === 0 && archive.conversations.length === 0 ? (
-        <p className="jvh-empty">{t("jarvis.history.archiveEmpty")}</p>
+        <p className="jvh-empty">{t("assistant.history.archiveEmpty")}</p>
       ) : (
         <>
           {archive.folders.length > 0 && (
-            <Section label={t("jarvis.history.folders")}>{archive.folders.map(folderBlock)}</Section>
+            <Section label={t("assistant.history.folders")}>{archive.folders.map(folderBlock)}</Section>
           )}
           {archive.conversations.length > 0 && (
-            <Section label={t("jarvis.history.conversations")}>
+            <Section label={t("assistant.history.conversations")}>
               <div className="jvh-log">{archive.conversations.map((c) => row(c))}</div>
             </Section>
           )}
@@ -459,18 +459,18 @@ export function AssistantHistory() {
     body = (
       <>
         {history.pinned.length > 0 && (
-          <Section label={t("jarvis.history.pinned")}>
+          <Section label={t("assistant.history.pinned")}>
             {history.pinned.map((c) => row(c, { pinMark: true }))}
           </Section>
         )}
         <Section
-          label={t("jarvis.history.folders")}
+          label={t("assistant.history.folders")}
           action={
             <button
               type="button"
               className="jvh-sec__add"
-              aria-label={t("jarvis.history.newFolder")}
-              title={t("jarvis.history.newFolder")}
+              aria-label={t("assistant.history.newFolder")}
+              title={t("assistant.history.newFolder")}
               onClick={() => setNewFolder({ moveId: null })}
             >
               <Plus size={13} aria-hidden />
@@ -480,9 +480,9 @@ export function AssistantHistory() {
           {newFolder && (
             <div className="jvh-folder jvh-folder--new">
               <NameInput
-                label={t("jarvis.history.folderName")}
+                label={t("assistant.history.folderName")}
                 initial=""
-                placeholder={t("jarvis.history.folderPlaceholder")}
+                placeholder={t("assistant.history.folderPlaceholder")}
                 onDone={(name) => {
                   const moveId = newFolder.moveId;
                   setNewFolder(null);
@@ -499,7 +499,7 @@ export function AssistantHistory() {
           {history.folders.map(folderBlock)}
           {history.folders.length === 0 && !newFolder && (
             <button type="button" className="jvh-hint jvh-hint--btn" onClick={() => setNewFolder({ moveId: null })}>
-              <FolderPlus size={13} aria-hidden /> {t("jarvis.history.foldersEmpty")}
+              <FolderPlus size={13} aria-hidden /> {t("assistant.history.foldersEmpty")}
             </button>
           )}
         </Section>
@@ -513,7 +513,7 @@ export function AssistantHistory() {
               <div className="jvh-log">{group.conversations.map((c) => row(c))}</div>
             </Section>
           ))}
-          {nothingYet && <p className="jvh-empty">{t("jarvis.history.empty")}</p>}
+          {nothingYet && <p className="jvh-empty">{t("assistant.history.empty")}</p>}
         </div>
       </>
     );
@@ -523,7 +523,7 @@ export function AssistantHistory() {
     menu && menu.kind !== "folder" ? conversations.find((c) => c.id === menu.id) : undefined;
 
   return (
-    <aside className="jvh" aria-label={t("jarvis.history.label")} data-testid="assistant-history">
+    <aside className="jvh" aria-label={t("assistant.history.label")} data-testid="assistant-history">
       <div className="jvh__top">
         {view === "archive" && (
           <button
@@ -534,7 +534,7 @@ export function AssistantHistory() {
               setQuery("");
             }}
           >
-            <ArrowLeft size={14} aria-hidden /> {t("jarvis.history.back")}
+            <ArrowLeft size={14} aria-hidden /> {t("assistant.history.back")}
           </button>
         )}
         <div className="jvh-search">
@@ -547,8 +547,8 @@ export function AssistantHistory() {
             ref={searchRef}
             type="search"
             value={query}
-            aria-label={view === "archive" ? t("jarvis.history.searchArchive") : t("jarvis.history.search")}
-            placeholder={t("jarvis.history.searchHint")}
+            aria-label={view === "archive" ? t("assistant.history.searchArchive") : t("assistant.history.search")}
+            placeholder={t("assistant.history.searchHint")}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Escape" && query) {
@@ -561,7 +561,7 @@ export function AssistantHistory() {
             <button
               type="button"
               className="jvh-search__clear"
-              aria-label={t("jarvis.history.clearSearch")}
+              aria-label={t("assistant.history.clearSearch")}
               onClick={() => {
                 setQuery("");
                 searchRef.current?.focus();
@@ -573,7 +573,7 @@ export function AssistantHistory() {
         </div>
       </div>
 
-      <nav className="jvh__scroll" aria-label={t("jarvis.history.list")}>
+      <nav className="jvh__scroll" aria-label={t("assistant.history.list")}>
         {body}
       </nav>
 
@@ -588,7 +588,7 @@ export function AssistantHistory() {
             }}
           >
             <Archive size={14} aria-hidden />
-            <span>{t("jarvis.history.archiveView")}</span>
+            <span>{t("assistant.history.archiveView")}</span>
             <span className="jvh-count">{archivedCount}</span>
           </button>
         </div>
@@ -612,10 +612,10 @@ export function AssistantHistory() {
         onClose={() => setMenu(null)}
         ariaLabel={
           menu?.kind === "folder"
-            ? t("jarvis.history.folderActions", { name: byId.get(menu.id)?.name ?? "" })
+            ? t("assistant.history.folderActions", { name: byId.get(menu.id)?.name ?? "" })
             : menu?.kind === "move"
-              ? t("jarvis.history.moveTo")
-              : t("jarvis.history.actionsFor", {
+              ? t("assistant.history.moveTo")
+              : t("assistant.history.actionsFor", {
                   title: menuConversation ? conversationLabel(t, menuConversation) : "",
                 })
         }
@@ -626,15 +626,15 @@ export function AssistantHistory() {
         danger
         title={
           confirm?.kind === "folder"
-            ? t("jarvis.history.deleteFolderTitle", { name: confirm.title })
-            : t("jarvis.history.deleteTitle", { title: confirm?.title ?? "" })
+            ? t("assistant.history.deleteFolderTitle", { name: confirm.title })
+            : t("assistant.history.deleteTitle", { title: confirm?.title ?? "" })
         }
         body={
           confirm?.kind === "folder"
-            ? t("jarvis.history.deleteFolderBody")
-            : t("jarvis.history.deleteBody")
+            ? t("assistant.history.deleteFolderBody")
+            : t("assistant.history.deleteBody")
         }
-        confirmLabel={confirm?.kind === "folder" ? t("jarvis.history.deleteFolder") : t("jarvis.history.delete")}
+        confirmLabel={confirm?.kind === "folder" ? t("assistant.history.deleteFolder") : t("assistant.history.delete")}
         onClose={() => setConfirm(null)}
         onConfirm={() => {
           const target = confirm;
@@ -645,7 +645,7 @@ export function AssistantHistory() {
           } else {
             deleteConversation(db, target.id).then(() => {
               leaveIfOpen([target.id]);
-              toast({ kind: "success", messageKey: "jarvis.history.deleted", params: { title: target.title } });
+              toast({ kind: "success", messageKey: "assistant.history.deleted", params: { title: target.title } });
             }, fail("conversation not deleted"));
           }
         }}
@@ -701,7 +701,7 @@ function ConversationRow({
   if (renaming) {
     return (
       <div className={cls}>
-        <NameInput label={t("jarvis.history.renameLabel")} initial={c.title || label} onDone={onRename} />
+        <NameInput label={t("assistant.history.renameLabel")} initial={c.title || label} onDone={onRename} />
       </div>
     );
   }
@@ -725,7 +725,7 @@ function ConversationRow({
       <button
         type="button"
         className="jvh-more"
-        aria-label={t("jarvis.history.actionsFor", { title: label })}
+        aria-label={t("assistant.history.actionsFor", { title: label })}
         aria-haspopup="menu"
         aria-expanded={menuOpen}
         onClick={(e) => onMenu(e.currentTarget)}

@@ -89,8 +89,8 @@ export function AssistantHeader({
             >
               <Cpu size={12} aria-hidden />
               {endpoint
-                ? t("jarvis.header.localAt", { endpoint: hostOf(endpoint) })
-                : t("jarvis.header.local")}
+                ? t("assistant.header.localAt", { endpoint: hostOf(endpoint) })
+                : t("assistant.header.local")}
             </span>
           </>
         )}
@@ -132,7 +132,7 @@ export function TurnRecipient({
   return (
     <>
       <p className="asst-recipient" data-testid="assistant-turn-recipient">
-        {t("jarvis.turn.recipient", { model: binding.model, endpoint: binding.endpoint })}
+        {t("assistant.turn.recipient", { model: binding.model, endpoint: binding.endpoint })}
       </p>
       {changed && (
         <p
@@ -140,7 +140,7 @@ export function TurnRecipient({
           data-testid="assistant-turn-recipient-changed"
         >
           <AlertTriangle size={13} aria-hidden />{" "}
-          {t("jarvis.turn.recipientChanged", { previous: previous.endpoint })}
+          {t("assistant.turn.recipientChanged", { previous: previous.endpoint })}
         </p>
       )}
     </>
@@ -229,16 +229,16 @@ export function StarterPrompts({
   const { t } = useT();
   const prompts = engagement
     ? [
-        t("jarvis.starter.scope", { name: engagement.title }),
-        t("jarvis.starter.findings", { name: engagement.title }),
-        t("jarvis.starter.next"),
+        t("assistant.starter.scope", { name: engagement.title }),
+        t("assistant.starter.findings", { name: engagement.title }),
+        t("assistant.starter.next"),
       ]
-    : [t("jarvis.starter.nmap"), t("jarvis.starter.gitleaks"), t("jarvis.starter.homeLab")];
+    : [t("assistant.starter.nmap"), t("assistant.starter.gitleaks"), t("assistant.starter.homeLab")];
   return (
     <section className="asst-start" aria-labelledby="asst-start-title">
       <AssistantMark size={28} />
       <h3 id="asst-start-title" className="asst-start__t">
-        {t("jarvis.starter.title")}
+        {t("assistant.starter.title")}
       </h3>
       <div className="asst-start__list">
         {prompts.map((prompt) => (
@@ -288,8 +288,8 @@ export function Composer({
             {t("localAssistant.messageLabel")}
           </label>
           <span className="asst-hint">
-            <kbd className="kbd">Enter</kbd> {t("jarvis.composer.toSend")} ·{" "}
-            <kbd className="kbd">Shift Enter</kbd> {t("jarvis.composer.newline")}
+            <kbd className="kbd">Enter</kbd> {t("assistant.composer.toSend")} ·{" "}
+            <kbd className="kbd">Shift Enter</kbd> {t("assistant.composer.newline")}
           </span>
         </div>
         <div className="asst-box">
@@ -343,7 +343,7 @@ export function Composer({
           {badge ?? (
             <span className="asst-chip asst-chip--neutral" title={t("localAssistant.historyLocal")}>
               <Lock size={12} aria-hidden />
-              {t("jarvis.composer.localOnly")}
+              {t("assistant.composer.localOnly")}
             </span>
           )}
         </div>

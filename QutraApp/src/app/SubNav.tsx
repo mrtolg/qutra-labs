@@ -202,7 +202,7 @@ function AssistantRow() {
           }}
         >
           <SlidersHorizontal size={14} aria-hidden />
-          {t("subnav.jarvisSettings")}
+          {t("subnav.assistantSettings")}
         </button>
         <button type="button" className="subnav__action" onClick={startNew}>
           <Plus size={14} aria-hidden />

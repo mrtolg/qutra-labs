@@ -64,14 +64,14 @@ export function ContextDisclosure({
 
         {prefs.assistantContextEnabled && (
           <div className="field">
-            <label htmlFor="assistant-project">{t("jarvis.project")}</label>
+            <label htmlFor="assistant-project">{t("assistant.project")}</label>
             <select
               id="assistant-project"
               className="select"
               value={projectId}
               onChange={(event) => setActiveWorkspace(event.target.value || null)}
             >
-              <option value="">{t("jarvis.selectProject")}</option>
+              <option value="">{t("assistant.selectProject")}</option>
               {workspaces
                 .filter((workspace) => workspace.status !== "archived")
                 .map((workspace) => (
