@@ -18,6 +18,8 @@ interface DialogProps {
   /** Block Escape/backdrop close while a destructive operation runs. */
   preventClose?: boolean;
   initialFocusRef?: React.RefObject<HTMLElement | null>;
+  /** Extra class for a dialog that lays out its own body. */
+  className?: string;
 }
 
 function restoreFocus(trigger: HTMLElement | null) {
@@ -43,6 +45,7 @@ export function Dialog({
   wide,
   preventClose,
   initialFocusRef,
+  className,
 }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const triggerRef = useRef<HTMLElement | null>(null);
@@ -103,7 +106,7 @@ export function Dialog({
   return createPortal(
     <dialog
       ref={ref}
-      className={`dialog${wide ? " dialog--wide" : ""}`}
+      className={`dialog${wide ? " dialog--wide" : ""}${className ? ` ${className}` : ""}`}
       aria-labelledby="dialog-title"
     >
       <div className="dialog-header">

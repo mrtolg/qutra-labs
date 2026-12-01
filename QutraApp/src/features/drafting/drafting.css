@@ -1,0 +1,450 @@
+/* The finding draft review panel. One dialog, two columns that scroll on
+   their own: the evidence as sent, and the draft. Flags are said in words
+   and marked with an icon; colour only repeats what the text says. */
+
+dialog.dialog.draft-dialog {
+  width: min(1120px, calc(100vw - 48px));
+  max-height: none;
+  height: min(86vh, 880px);
+}
+dialog.dialog.draft-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+.draft-dialog .dialog-body {
+  flex: 1;
+  min-height: 0;
+  max-height: none;
+  padding: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.draft-dialog .dialog-footer {
+  align-items: center;
+}
+
+/* ---- Model line ---- */
+.draft-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: 40px;
+  padding: var(--sp-2) var(--sp-4);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: var(--fs-12);
+}
+.draft-meta__model {
+  color: var(--ink);
+  font-family: var(--font-mono);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 40ch;
+}
+.draft-meta__sep {
+  color: var(--faint);
+}
+.draft-meta__time {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+/* ---- Running, failed and empty states ---- */
+.draft-running,
+.draft-state {
+  margin: var(--sp-8) auto;
+  width: min(56ch, calc(100% - 2 * var(--sp-4)));
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+.draft-running__lead {
+  font-size: var(--fs-14);
+  font-weight: 600;
+}
+.draft-running__hint,
+.draft-state__body {
+  color: var(--muted);
+  font-size: var(--fs-13);
+  line-height: 1.5;
+}
+.draft-running__chars {
+  color: var(--faint);
+  font-size: var(--fs-12);
+  font-variant-numeric: tabular-nums;
+}
+.draft-state__title {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--fs-14);
+  font-weight: 600;
+}
+.draft-state__title svg {
+  color: var(--warning);
+  flex: none;
+}
+.draft-state--quiet .draft-state__title svg {
+  color: var(--muted);
+}
+.draft-state__actions {
+  display: flex;
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
+}
+.draft-keep {
+  border: 1px solid var(--border);
+  border-radius: var(--r-2);
+  padding: var(--sp-1) 0;
+  margin: var(--sp-2) 0 0;
+}
+.draft-keep__row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-1) var(--sp-3);
+  font-size: var(--fs-13);
+  min-width: 0;
+}
+
+/* ---- Two columns ---- */
+.draft-split {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+}
+.draft-ev,
+.draft-review {
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--sp-4);
+}
+.draft-ev {
+  border-right: 1px solid var(--border);
+  background: var(--surface-sunken);
+}
+.draft-col__heading {
+  font-size: var(--fs-12);
+  font-weight: 600;
+  color: var(--muted);
+  margin-bottom: var(--sp-3);
+}
+
+/* ---- Evidence entries ---- */
+.draft-ev__omitted {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  font-size: var(--fs-12);
+  color: var(--muted);
+  margin-bottom: var(--sp-3);
+}
+.draft-ev__list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+.draft-entry {
+  border-left: 2px solid var(--border);
+  padding: var(--sp-1) 0 var(--sp-1) var(--sp-3);
+  scroll-margin-top: var(--sp-2);
+  transition:
+    border-color var(--dur-2) var(--ease-out),
+    background-color var(--dur-3) var(--ease-out);
+}
+.draft-entry:focus {
+  outline: none;
+}
+.draft-entry:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+/* Where a chip pointed: marked for a moment, then back. */
+.draft-entry.is-shown {
+  border-left-color: var(--primary);
+  background: var(--primary-soft);
+}
+.draft-entry__head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+.draft-entry__title {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--fs-13);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.draft-entry__cut {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex: none;
+  font-size: var(--fs-11);
+  color: var(--warning);
+}
+.draft-entry__note {
+  margin-top: var(--sp-1);
+  font-size: var(--fs-12);
+  color: var(--muted);
+  line-height: 1.45;
+}
+.draft-entry__text {
+  margin-top: var(--sp-2);
+  font-family: var(--font-mono);
+  font-size: var(--fs-12);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+}
+.draft-label {
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: var(--fs-11);
+  font-weight: 600;
+  color: var(--muted);
+}
+
+/* ---- The draft ---- */
+.draft-review {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-5);
+}
+.draft-headline {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 160px;
+  gap: var(--sp-2) var(--sp-3);
+  align-items: end;
+}
+.draft-headline__flags,
+.draft-headline__check {
+  grid-column: 1 / -1;
+}
+.draft-group__title {
+  font-size: var(--fs-12);
+  font-weight: 600;
+  color: var(--muted);
+  margin-bottom: var(--sp-2);
+}
+.draft-sentences {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+.draft-none {
+  font-size: var(--fs-13);
+  color: var(--faint);
+}
+
+/* A sentence: its text, then its evidence and actions on one quiet row. */
+.draft-s {
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid transparent;
+  border-left: 2px solid var(--border);
+  border-radius: 0 var(--r-1) var(--r-1) 0;
+}
+.draft-s.is-flagged {
+  border-left-color: var(--warning);
+  background: var(--warning-soft);
+}
+.draft-s.is-checked {
+  border-left-color: var(--success);
+}
+.draft-s__text {
+  font-size: var(--fs-14);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.draft-s__edit {
+  width: 100%;
+  font-size: var(--fs-14);
+  line-height: 1.5;
+  resize: vertical;
+}
+.draft-s__row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin-top: var(--sp-1);
+}
+.draft-s__actions {
+  display: inline-flex;
+  gap: 2px;
+  margin-left: auto;
+}
+.draft-s__actions .btn {
+  color: var(--muted);
+}
+.draft-s__actions .btn:hover:not(:disabled) {
+  color: var(--ink);
+}
+.draft-s__checked {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  margin-top: var(--sp-1);
+  font-size: var(--fs-12);
+  color: var(--success);
+}
+
+.draft-chips {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+}
+.draft-chip {
+  font-family: var(--font-mono);
+  font-size: var(--fs-11);
+  font-weight: 600;
+  line-height: 1;
+  padding: 3px 6px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-1);
+  background: var(--bg);
+  color: var(--ink);
+  cursor: pointer;
+  transition:
+    border-color var(--dur-1) var(--ease-out),
+    background-color var(--dur-1) var(--ease-out);
+}
+button.draft-chip:hover {
+  border-color: var(--primary);
+}
+button.draft-chip:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+.draft-chip.is-unknown {
+  cursor: default;
+  border-style: dashed;
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+/* Flags: an icon, a word for what kind, and the reason. */
+.draft-flags {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  margin-top: var(--sp-2);
+}
+.draft-flag {
+  display: flex;
+  gap: var(--sp-2);
+  font-size: var(--fs-13);
+  line-height: 1.45;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.draft-flag__icon {
+  flex: none;
+  margin-top: 3px;
+  color: var(--muted);
+}
+.draft-flag.is-blocking .draft-flag__icon {
+  color: var(--warning);
+}
+.draft-flag__kind {
+  font-weight: 600;
+}
+.draft-flag:not(.is-blocking) {
+  color: var(--muted);
+}
+.draft-fact {
+  font-family: var(--font-mono);
+  font-size: 0.92em;
+  padding: 0 3px;
+  border-radius: 3px;
+  background: var(--surface-raised);
+}
+
+.draft-headline.is-flagged .input {
+  border-color: var(--warning);
+}
+
+/* Long URLs and paths wrap instead of running out of the column. */
+.draft-values {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  font-size: var(--fs-13);
+}
+.draft-values li {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.draft-values--inline {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+.draft-removed {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  font-size: var(--fs-13);
+}
+.draft-removed li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+.draft-removed s {
+  color: var(--muted);
+}
+.draft-removed span {
+  color: var(--muted);
+  font-size: var(--fs-12);
+}
+
+/* ---- Footer ---- */
+.draft-foot {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  width: 100%;
+}
+.draft-foot__status {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  margin-right: auto;
+  font-size: var(--fs-13);
+  color: var(--muted);
+}
+.draft-foot__status.is-blocked {
+  color: var(--ink);
+}
+.draft-foot__status.is-blocked svg {
+  color: var(--warning);
+}
+
+@media (max-width: 760px) {
+  .draft-split {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 2fr) minmax(0, 3fr);
+  }
+  .draft-ev {
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+  }
+}
