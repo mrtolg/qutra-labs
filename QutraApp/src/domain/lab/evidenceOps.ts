@@ -24,6 +24,11 @@ async function contentDigest(content: string): Promise<string> {
     keep a reference rather than inlining the whole stream. */
 export const EVIDENCE_TEXT_LIMIT = 32 * 1024;
 
+/** Run output as evidence keeps it: whole, or cut at the limit and marked. */
+export function clipRunOutput(output: string): string {
+  return output.length > EVIDENCE_TEXT_LIMIT ? `${output.slice(0, EVIDENCE_TEXT_LIMIT)}\n…[truncated]` : output;
+}
+
 export interface RunEvidenceInput {
   runId: string;
   engagementId?: string;
@@ -40,10 +45,8 @@ export interface RunEvidenceInput {
 export async function evidenceFromRunOutput(
   input: RunEvidenceInput,
 ): Promise<Evidence> {
-  const trimmed = input.content.slice(0, EVIDENCE_TEXT_LIMIT);
-  const truncated = input.content.length > EVIDENCE_TEXT_LIMIT;
   const streamLabel = input.stream ? ` (${input.stream})` : "";
-  const content = truncated ? `${trimmed}\n…[truncated]` : trimmed;
+  const content = clipRunOutput(input.content);
   return EvidenceSchema.parse({
     id: createId("ev"),
     findingId: input.findingId,

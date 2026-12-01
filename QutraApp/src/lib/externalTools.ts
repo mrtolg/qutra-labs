@@ -68,6 +68,23 @@ export const externalTools = {
     const runs = await invoke<NativeToolRun[]>("external_tool_runs", { engagementId });
     return runs.filter((run) => run.descriptorId && run.subject?.fileId).map(toAnalysisRun);
   },
+  /** What each of the investigation's program runs was run on, by run id:
+      enough to run it again on the same file. Needs Private Lab. */
+  runInputs: async (
+    engagementId: string,
+  ): Promise<Map<string, { descriptorId: string; fileId: string; rulesFileId?: string }>> => {
+    const runs = await invoke<NativeToolRun[]>("external_tool_runs", { engagementId });
+    const inputs = new Map<string, { descriptorId: string; fileId: string; rulesFileId?: string }>();
+    for (const run of runs) {
+      if (!run.descriptorId || !run.subject?.fileId) continue;
+      inputs.set(run.id, {
+        descriptorId: run.descriptorId,
+        fileId: run.subject.fileId,
+        ...(run.subject.rulesFileId ? { rulesFileId: run.subject.rulesFileId } : {}),
+      });
+    }
+    return inputs;
+  },
   /** Resolves when the run has ended. Rejects with Rust's code, unchanged:
       `tool_not_installed`, `file_changed`, `unknown_rules_file`,
       `rules_too_large`, `rules_include_not_allowed`, `input_too_large`,

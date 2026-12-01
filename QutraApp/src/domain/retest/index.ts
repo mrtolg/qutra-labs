@@ -21,7 +21,7 @@ export {
   type NoteDraft,
   type NoteDraftContext,
 } from "./note";
-export { applyRetestOutcome, retestHistoryNote, retestOutcomeOfNote, statusAfterRetest } from "./outcome";
+export { applyRetestOutcome, correctRetestOutcome, statusAfterCorrection, statusAfterRetest } from "./outcome";
 export {
   beforeIds,
   planRetest,
@@ -35,3 +35,4 @@ export {
   type RetestPlan,
 } from "./replay";
 export { latestRetest, retestResults, type RetestEvidenceRef, type RetestResult } from "./results";
+export { checkStateFor, retestEvidenceTitle } from "./evidence";
