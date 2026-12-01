@@ -39,7 +39,7 @@ paths and must not be described as the same event.
 - mounts each the first time its route is visited;
 - hides it with `hidden` when the user navigates elsewhere;
 - does **not** mount either on a cold start until that route is opened;
-- wraps Terminal, Jarvis, and the `Outlet` in **separate** error boundaries.
+- wraps the terminal, the assistant and the `Outlet` in **separate** error boundaries.
   A render error in Files or GitHub must not unmount the retained owners.
   When the Terminal owner genuinely dies, tab records are invalidated and
   native sessions are closed; Try again must not silently relaunch a
@@ -134,7 +134,7 @@ The browser/demo path is a no-op. It must not fake a native close.
 − Ownership is still in components for work they acquired. A future unmount
   of that owner still ends that work. Anyone adding a new live surface must
   keep it mounted the same way, or accept that leaving it ends the work.
-− The entry chunk pays for statically importing Terminal and Jarvis. Last
+− The entry chunk pays for statically importing the terminal and the assistant. Last
   measured after this amendment (2026-09-16): gzip **167483** / budget
   204800, remaining **37317**.
 − Crash-without-reload remains a gap. Closing it needs a lease, which this ADR

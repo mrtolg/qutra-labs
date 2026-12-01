@@ -4,7 +4,7 @@
 
 ## Context
 
-It was decided on 2026-10-06 that Jarvis may answer through a cloud service: Anthropic (Claude) or an OpenAI-compatible one, chosen in Settings (spec 2026-10-07 D8, D9, D11 and §7). The key lives in Windows Credential Manager, and only Rust uses it. The same decision set what may leave the machine:
+It was decided on 2026-10-06 that the assistant may answer through a cloud service: Anthropic (Claude) or an OpenAI-compatible one, chosen in Settings. The key lives in Windows Credential Manager, and only Rust uses it. The same decision set what may leave the machine:
 - the cloud starts off in every investigation;
 - the first question about an investigation shows a card listing what will be sent, and the user allows it once per investigation and can revoke it;
 - raw output and files leave only when attached;
@@ -35,7 +35,7 @@ ADR 0004 said there is no provider by default and that what leaves is stated bef
      - finding titles, with severity, status and whether a finding is still a draft.
 
      Folder paths and locations are masked as a report masks them, and the block is cut at a line's end at 8,192 characters. It goes only after the user allows it on a card that shows the question, the exact text as Rust will send it (masked), its size and the connection (provider and host). An investigation keeps one allowance, for one connection, until the user revokes it from the investigation's header or Settings; allowing another connection replaces it, and the card says so. Once allowed, later questions about the investigation send its current summary without asking again. An allowance is never given or matched without a host: a key whose address cannot be read prepares nothing. Each entry in the block is one line of at most 240 characters, and the block ends with a line that says the question follows. A conversation that already holds a summary does not go on in the cloud without that allowance; a question the service declined is left out with its summary, so the next one carries it again.
-   - **Raw output and files** leave only when the user attaches them to a message (planned: Jarvis inside an investigation).
+   - **Raw output and files** leave only when the user attaches them to a message (not built yet).
 4. **Masking.** Before a request is built, Rust masks secrets (`src-tauri/src/ai/mask.rs`). It covers:
    - private keys, whole or cut short;
    - cloud, GitHub, GitLab, Slack, package-registry and payment tokens;
@@ -56,11 +56,11 @@ ADR 0004 said there is no provider by default and that what leaves is stated bef
 
 ## Consequences
 
-- **ADR 0004.** This ADR supersedes ADR 0004's "no cloud provider" rule for Jarvis. ADR 0004's principle stands: what leaves is stated before it leaves. The per-answer line and the 6b consent card carry it.
+- **ADR 0004.** This ADR supersedes ADR 0004's "no cloud provider" rule for the assistant. ADR 0004's principle stands: what leaves is stated before it leaves. The per-answer line and the consent card carry it.
 - **ADR 0012.** It meets the requirement at ADR 0012:347 for a cloud provider.
 - **Masking is a safety net, not a guarantee.** A secret in a form the patterns do not know can still leave. The chip and Settings say what goes, and the user decides what to type.
 - **Older conversations.** A question asked before masking was not kept as sent. If it holds a secret, its next turn sends it masked. For Claude this changes the conversation's prefix once and may invalidate the thinking bound to it. The service then returns an error, and the way on is a new conversation. After that turn, the question is kept as it went out.
-- **The local connection.** The Ollama connection (ADRs 0010 and 0012) is unchanged.
+- **The local connection.** Local answers are unchanged by this ADR; they now come from the app's own engine ([ADR 0016](0016-local-engine.md)).
 - **Internet access.** A conversation may turn on the web for Claude or a local model; what that adds is in ADR 0018.
 
 ## What requires another ADR

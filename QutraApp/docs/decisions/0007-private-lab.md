@@ -1,10 +1,10 @@
 # ADR 0007 — Private Cyber Lab (Tools Host)
 
-**Status:** accepted · 2026-07-23 (Phase 2) · amended 2026-07-27 (consent boundary)
+**Status:** accepted · 2026-07-23 · amended 2026-07-27 (consent boundary) and 2026-09-30 (ADR 0014)
 
 ## Context
 
-The roadmap defines a 30-tool defensive, local-only "Private Cyber Lab." A hidden
+The app has a defensive, local-only "Private Cyber Lab": a catalog of security tools it can detect, register and run. A hidden
 menu or `.gitignore` rule is **not** a security boundary. The public repo must
 contain only a generic, safe host — never private tool implementations, reports,
 captures or samples.

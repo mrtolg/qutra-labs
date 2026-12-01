@@ -1,13 +1,13 @@
 # ADR 0012 — Agentic assistant: an approval-gated action boundary
 
 **Status:** accepted · 2026-08-13 — supersedes, **for the local assistant only**, the
-"may read and answer, and may do nothing else" position of ADR 0010 (Karar 4) and the
+"may read and answer, and may do nothing else" position of ADR 0010 (its "no actions" rule) and the
 header of `src/domain/assistantPermissions.ts`.
 
 ## Context
 
 ADR 0010 drew an absolute line for the local assistant lab: no shell, no files, no tool
-calling. To keep that line from eroding quietly, the phase left a tripwire rather than a
+calling. To keep that line from eroding quietly, ADR 0010 left a tripwire rather than a
 comment — `src/domain/assistantPermissions.ts`, a types-only skeleton with
 `ASSISTANT_ACTIONS_ENABLED = false`, imported by nothing, whose header says that wiring
 those types into a live path "is the moment the boundary is being crossed, and it must be
@@ -15,7 +15,7 @@ an explicit, reviewed decision (new ADR) rather than a quiet extension of someth
 'was already there'." This is that ADR. It is written before the code, so the rest of the
 plan implements a decision instead of discovering one.
 
-**What changed.** Spec §7.3 asks for an agentic assistant: a tool-calling broker that can
+**What changed.** The product needs an agentic assistant: a tool-calling broker that can
 drive the terminal, the tool launcher and the lab. That is a product decision, and on its
 own it would not be enough — a want is not a justification. Two things underneath changed
 as well, and they are what make an approval flow buildable now without inventing a new
@@ -26,7 +26,7 @@ attack surface for it:
    cancellation, deadlines in Rust, and a shape-only audit log. An approval pause needs
    exactly those primitives. Building one on top of a renderer-side `fetch` would have
    meant a gate that lived in the same place as the thing it gates.
-2. **The launcher already resolves ids, not paths.** Plan B's `ToolSupervisor::resolve_launchable`
+2. **The launcher already resolves ids, not paths.** `ToolSupervisor::resolve_launchable`
    takes a registered installation id and returns a `LaunchTarget { program, working_dir }`
    only after checking `enabled`, the stored `changed_since_verify` flag, and a **live
    SHA-256 re-hash** of the binary. The property that the *caller* cannot name an
@@ -64,7 +64,7 @@ trimming, no case folding, no prefix or fuzzy resolution:
   approves, so the card and the argv cannot disagree.
 - **`read_context(kind)`** — returns a bounded, read-only text block assembled from records
   the app already holds. No file contents; the metadata-not-content decision from ADR
-  0010's Faz 2 note stands unchanged.
+  0010's read-only context note stands unchanged.
   **As implemented, only `kind: "resources"` returns real data** — the tool registry
   summary. `project` and `findings` live in the renderer's document store, which the Rust
   broker does not read, so those kinds return an explicit "not available here" string
@@ -208,7 +208,7 @@ from the registry via `resolve_launchable`, which re-checks `enabled` + `changed
 + a live SHA-256 re-hash at call time. `terminal_run` carries an optional existing
 `sessionId`, never a program.
 
-This is the Plan B property, extended one caller outward. The renderer was already
+This is the launcher's id-not-path property, extended one caller outward. The renderer was already
 untrusted; the model is untrusted **and steerable by content that entered its context**. The
 id indirection means the worst a poisoned context can name is a tool the user has already
 registered, enabled and verified — and the user still has to approve the call. The blast
@@ -216,15 +216,15 @@ radius of a successful injection is therefore "one thing you already installed, 
 also clicked Approve on", not "any binary on the disk".
 
 **Rejected: let the model pass a path and validate it.** A validator is a list of
-exceptions that grows: `validate_executable_path`'s own allowlist was flagged in Plan B
+exceptions that grows: `validate_executable_path`'s own allowlist was flagged in an earlier
 review for returning a bare name without an `is_file` check. An id has no exceptions to
 accumulate, because it is resolved against a record the user created.
 
-**The endpoint stays pinned.** `ollama.rs` `BASE_URL = "http://127.0.0.1:11435"` remains a
-constant. Nothing in this design accepts a host, port or URL from a preference, an IPC
-payload, or model output; the `endpoint_is_pinned_to_the_isolated_lab` and
-`every_url_this_module_builds_stays_on_the_pinned_origin` tests keep passing unchanged.
-Giving the model tools does not give it a way to choose who it is talking to.
+**The endpoint stays pinned.** At the time, `ollama.rs` `BASE_URL = "http://127.0.0.1:11435"`
+was a constant; since [ADR 0016](0016-local-engine.md) it is the app's own engine, on a
+loopback port Rust picks per start. Nothing in this design accepts a host, port or URL
+from a preference, an IPC payload, or model output. Giving the model tools does not give
+it a way to choose who it is talking to.
 
 ## Decision 4 — the approval pause holds the single-flight slot, with its own deadline
 
@@ -321,7 +321,7 @@ decision, not on effort.
 
 ## Risks accepted
 
-1. **Prompt injection now has something to reach.** ADR 0010's Faz 2 note said the real
+1. **Prompt injection now has something to reach.** ADR 0010's read-only context note said the real
    boundary against injected instructions was that "the model has no tools — an injected
    instruction has nothing to reach." That guarantee has expired with this ADR and must not
    be quoted as current. What replaces it is weaker and should be described as what it is:

@@ -1,14 +1,14 @@
-# ADR 0018 — Internet access for Jarvis
+# ADR 0018 — Internet access for the assistant
 
 **Status:** accepted · 2026-10-11
 
 ## Context
 
-Until now Jarvis had no internet. ADR 0015 says what a cloud turn sends and that "a provider reached outside these two adapters" needs its own ADR; ADR 0012 and the threat model of 2026-09-28 keep the model's output untrusted and bound what it may make Rust do. A person now wants Jarvis to look things up. That adds two kinds of traffic: a search service the person did not pick as an AI provider, and pages fetched from addresses that a search result, a page or the person chose.
+Until now the assistant had no internet. ADR 0015 says what a cloud turn sends and that "a provider reached outside these two adapters" needs its own ADR; ADR 0012 and the threat model of 2026-09-28 keep the model's output untrusted and bound what it may make Rust do. Users want the assistant to look things up. That adds two kinds of traffic: a search service the person did not pick as an AI provider, and pages fetched from addresses that a search result, a page or the person chose.
 
 ## Decision
 
-1. **A switch per conversation.** "İnternet" sits in the composer, is off by default and is kept on the conversation (`webAccess`). While it is on, a globe chip says where searches go. The switch is offered for a local model and for Claude. It is not offered for an OpenAI-compatible service: Jarvis talks to those through Chat Completions, which has no search option for the models in use, so nothing is sent for them and Rust refuses the request (`web_not_available`).
+1. **A switch per conversation.** "İnternet" sits in the composer, is off by default and is kept on the conversation (`webAccess`). While it is on, a globe chip says where searches go. The switch is offered for a local model and for Claude. It is not offered for an OpenAI-compatible service: the app talks to those through Chat Completions, which has no search option for the models in use, so nothing is sent for them and Rust refuses the request (`web_not_available`).
 2. **Claude.** The search and fetch run on Anthropic's side, as the service's own tools in the Messages request. Their versions follow the model: `web_search_20260209` and `web_fetch_20260209` for Opus 5 and Sonnet 5, `web_search_20250305` alone for any other model. The tools and a second constant system prompt go only while the switch is on. What the service returns (its searches, results and citations) is echoed unchanged like the rest of a Claude answer, a search with no result is not kept, and a run the service pauses is handed back at most three times. Nothing leaves that was not already in the conversation: masking and exclusions (ADR 0015 §4) run on the outgoing text first, and the answer lists the pages it cites, or else the pages found, as links that open through the checked opener.
 3. **A local model.** The model gets no network and no tool. When the switch is on, Rust does the work for the turn:
    - a question that holds web addresses reads those pages and nothing else; no key is needed;

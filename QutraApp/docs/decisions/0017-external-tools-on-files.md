@@ -4,8 +4,6 @@
 
 ## Context
 
-Spec 2026-10-07 §6.1 and §10 row 7.
-
 Before this change, a tool got its arguments from the renderer (`domain/lab/command.ts`). Rust only checked that the scope target was one of them, and no tool read an investigation's file.
 
 This change lets ExifTool, YARA and capinfos read an investigation's files. Those files are hostile by assumption: samples, captures, photos from an incident. So is everything the tools print about them.
@@ -52,7 +50,7 @@ This change lets ExifTool, YARA and capinfos read an investigation's files. Thos
   2. It then redacts any other absolute path to `[path]`. This also catches YARA's error text, which it writes in the C runtime's default locale rather than UTF-8 (ü as one byte, Ş as `?`).
 - **The file's own free text stays out of facts.** ExifTool comments and titles, and the pcapng capture comment, appear only in the raw output.
   - The short identifying strings that are kept still come from the file: ExifTool `software`, `camera`, `owner` and `serial`, capinfos `app`, and YARA tags and descriptions.
-  - Every fact value is data, never an instruction (Jarvis inside an investigation, spec S4).
+  - Every fact value is data, never an instruction (the assistant may read them inside an investigation).
 - **Raw logs.** The run's redactions remove the input copy's path, the rules copy's path and both their folders (three slash forms each) before the logs are written, so the hashed logs never hold them.
   - What can still appear in a raw log, which the user opens only on purpose and which never reaches facts, evidence, reports or the cloud summary:
     - YARA's error text with non-ASCII letters already mangled by the tool, which an exact match cannot find;

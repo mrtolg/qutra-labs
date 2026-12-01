@@ -1,6 +1,6 @@
 # ADR 0006 — GitHub integration (read-only)
 
-**Status:** accepted · 2026-07-23 (Phase 2) · **amended 2026-07-29 (R0-02)**
+**Status:** accepted · 2026-07-23 · amended 2026-07-29 (network path moved to a Rust broker)
 
 ## Context
 

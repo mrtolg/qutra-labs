@@ -34,7 +34,7 @@ Qutra Labs has none of that surface:
 |---|---|
 | Uses unstable RSC APIs | No — 0 matches for `unstable_RSC`, `routeRSCServerRequest`, `createCallServer`, `@vitejs/plugin-rsc` across `src/` and `package.json` |
 | Server handling actions | No — the app is a local-first Tauri desktop app; there is no Qutra Labs server and no action endpoint |
-| Browser router / server-driven navigation | No — `src/app/router.tsx:48` uses `createHashRouter`, client-only |
+| Browser router / server-driven navigation | No — `src/app/router.tsx:23` uses `createHashRouter`, client-only |
 | Cross-origin requests reaching a router action | No — the webview loads local assets under a restrictive CSP |
 
 There is no code path in this product that can reach the vulnerable behaviour.
@@ -45,11 +45,11 @@ The advisory is fixed in **react-router 8.3.0**. That is not a patch bump:
 
 - `react-router-dom` has **no 8.x release at all** (latest is 7.18.1); v8 folds it
   into `react-router`. Upgrading therefore means removing the `react-router-dom`
-  dependency and rewriting its imports in **24 files**.
+  dependency and rewriting its imports in **37 source files** (82 with tests).
 - That is a breaking, cross-cutting refactor of the entire routing layer, taken
   on to fix a vulnerability that provably cannot be triggered in this app.
 
-During a phase whose purpose is to stabilise the release gates, a 24-file
+While the release gates were being stabilised, a 37-file
 routing migration carries materially more risk of introducing a real defect than
 the advisory carries of causing one. The migration is worth doing on its own
 merits — it is simply not a security remediation, and should not be smuggled in

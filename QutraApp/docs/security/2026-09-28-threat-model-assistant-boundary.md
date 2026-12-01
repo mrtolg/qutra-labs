@@ -1,7 +1,27 @@
 # Threat model — local-assistant boundary (2026-09-28)
 
-Against commit `4f2b5d2`. The verification notes come first; the full threat
-model follows below them.
+Against commit `4f2b5d2`, when local answers came from an Ollama server on
+`127.0.0.1:11434`/`11435` (`ollama.rs`, since removed). File and line references
+point to that commit. The verification notes come first; the full threat model
+follows below them.
+
+**Status today.** The main findings were addressed in code that cites them:
+
+- TM-001: Private Lab can be turned on only through a native dialog
+  (`consent_grant.rs`, ADR 0014).
+- TM-002: tool calls are refused when agent proposals are off, at parse time and
+  at dispatch (`assistant/tools.rs`, `assistant/commands.rs`).
+- TM-003: the client that reaches the model follows no redirects
+  (`assistant/engine_chat.rs`).
+- TM-004: the Ollama listener was replaced by the app's own engine on a port
+  and key Rust picks per start (ADR 0016).
+- TM-005: side effects run through a dispatch gate that re-checks consent and
+  a generation (`assistant/dispatch.rs`).
+- TM-006: start requests, step text and tool calls per step are bounded
+  (`assistant/broker.rs`, `assistant/commands.rs`, `assistant/engine_chat.rs`).
+
+TM-007 is accepted residual risk (ADR 0012). TM-008 is not re-checked in this
+note.
 
 ## Verification notes
 
@@ -31,9 +51,10 @@ never enabled it. The residual risk — with Private Lab on, a compromised
 renderer has the user's shell, as in any app with an embedded terminal — goes
 into an ADR in plain words.
 
-**Routing.** The endpoint hardening takes must-fix 2, 3 and 5 plus the cloud-backed
-model refusal. The boundary-hardening work takes must-fix 4, the grant
-confirmation from must-fix 1 (subject to ADR 0014), and the "should fix" list.
+**Follow-up.** Must-fix 2, 3 and 5 and the cloud-backed model refusal went
+into the endpoint hardening; must-fix 4, the grant confirmation from must-fix 1
+(subject to ADR 0014) and the "should fix" list went into the boundary
+hardening.
 
 ---
 

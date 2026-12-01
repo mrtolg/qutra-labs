@@ -29,7 +29,7 @@ assistant action would not close the terminal path.
 a user can be talked into clicking it. This ADR does not invent a workaround.
 
 **The terminal's shell sits outside the registered-tool identity guarantee**
-(security review 2026-09-30, finding 6). `resolve_shell` (`src-tauri/src/terminal/mod.rs`) walks the
+(found in a security review on 2026-09-30). `resolve_shell` (`src-tauri/src/terminal/mod.rs`) walks the
 inherited PATH for `pwsh.exe` and `powershell.exe` and returns those bare
 names. The last fallback takes the inherited `%COMSPEC%` when it is non-empty,
 with no existence check beyond that, and no canonical-path or hash check.

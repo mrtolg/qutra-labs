@@ -1,10 +1,10 @@
 # ADR 0005 — OS-backed secure storage for secrets
 
-**Status:** accepted · 2026-07-23 (Phase 2)
+**Status:** accepted · 2026-07-23 · amended 2026-10-09 (write-only enforced) · amends ADR 0004
 
 ## Context
 
-Phase 2 introduces optional GitHub integration, which requires holding an access
+The optional GitHub integration, which requires holding an access
 token. ADR 0003 already forbids secrets in SQLite, localStorage, logs, diagnostics
 and exports. We need a real place to keep the token that satisfies that rule.
 
@@ -12,8 +12,8 @@ and exports. We need a real place to keep the token that satisfies that rule.
 
 1. **Backend:** secrets live only in the **OS credential store** — Windows
    Credential Manager, reached through the `keyring` crate (`windows-native`
-   feature). The roadmap says "Tauri Stronghold **or** the OS credential store";
-   the OS store was chosen over bundling `iota-stronghold` because it is the
+   feature). Tauri Stronghold and the OS credential store were both
+   considered; the OS store was chosen over bundling `iota-stronghold` because it is the
    platform-native mechanism, needs no user-managed vault password, and keeps the
    native binary lean. The trust boundary (a validated Rust command, secrets never
    in the document store) is identical either way.
@@ -32,7 +32,7 @@ and exports. We need a real place to keep the token that satisfies that rule.
 
 ## Consequences
 
-- GitHub token storage (Phase 3) has a real, testable home.
+- GitHub token storage has a real, testable home.
 - Pure logic (key/value validation, redaction) is unit-tested in `src/secure.rs`
   and verified independently of the OS store.
 - The `secureStore` capability flips from `not_implemented` to real in the native
@@ -40,7 +40,7 @@ and exports. We need a real place to keep the token that satisfies that rule.
 
 ## Update, 2026-10-09: write-only is enforced
 
-Spec 2026-10-07 §6.4 S2 and §7.4. "Write-only from the UI's perspective" used to be a convention; the page could still call `secure_get`. Now it is enforced:
+"Write-only from the UI's perspective" used to be a convention; the page could still call `secure_get`. Now it is enforced:
 
 - **`secure_get` is no longer a command.**
   - Rust reads secrets through `secure::read_secret`.
