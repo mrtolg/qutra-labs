@@ -43,7 +43,7 @@ Version 0.1.0, in development.
 |---|---|
 | Tests | Over 2,600 automated tests: 1,811 Vitest unit tests, 160 Playwright end-to-end tests and 731 Rust tests |
 | CI | Typecheck, lint, unit and end-to-end tests, build, then `cargo fmt`, `clippy -D warnings` and `cargo test` on Windows ([workflow](.github/workflows/ci.yml)) |
-| Design record | 17 architecture decision records in [QutraApp/docs/decisions](QutraApp/docs/decisions) |
+| Design record | Architecture decision records in [QutraApp/docs/decisions](QutraApp/docs/decisions) |
 | Persistence | SQLite with versioned migrations |
 
 Start with the [architecture overview](QutraApp/docs/ARCHITECTURE.md). The
