@@ -1916,7 +1916,7 @@ export const de: Record<CatalogKey, string> = {
   "lab.overview.noFindings": "Noch keine Ergebnisse.",
   "lab.overview.openFindings": "Ergebnisse öffnen",
   "lab.report.title": "Untersuchungsbericht",
-  "lab.report.hint": "Erstellen Sie einen Markdown-Bericht aus den Ergebnissen und den eingeschlossenen Nachweisen. Er wird im Ordner der Untersuchung gespeichert, wenn es einen gibt.",
+  "lab.report.hint": "Erstellen Sie den Bericht aus den Ergebnissen und den eingeschlossenen Nachweisen, als Markdown oder als Word-Dokument. Er wird im Ordner der Untersuchung gespeichert, wenn es einen gibt.",
   "lab.report.exportMarkdown": "Markdown exportieren",
   "lab.report.exported": "Bericht exportiert",
   "lab.report.exportFailed": "Der Bericht konnte nicht exportiert werden.",

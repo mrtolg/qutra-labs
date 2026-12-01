@@ -1,15 +1,12 @@
 import { getBridge } from "@/lib/bridge";
 import { getDb } from "@/lib/db/database";
 import { engagementFolders, reportFileName } from "@/lib/engagementFolders";
+import { sha256Hex } from "@/lib/hash";
 import { now } from "@/lib/time";
-import { createReportRecord, reportDownloadName } from "@/domain/lab/reportOps";
+import { createReportRecord, reportDownloadName } from "@/domain/report/record";
+import { DEFAULT_REPORT_OPTIONS, type ReportOptions } from "@/domain/report/select";
 import type { Engagement } from "@/domain/lab";
-import {
-  DEFAULT_REPORT_OPTIONS,
-  buildEngagementReport,
-  type LabReportWords,
-  type ReportOptions,
-} from "./reportBuild";
+import { buildEngagementReport, type LabReportWords } from "./reportBuild";
 
 export interface ExportedReport {
   /** True when the report was saved into the engagement's folder. */
@@ -18,12 +15,38 @@ export interface ExportedReport {
   openFolder: () => Promise<unknown>;
 }
 
+/** The investigation's report from its current records, as the Rapor view
+    previews it. */
+export function currentReport(engagement: Engagement, words: LabReportWords, options: ReportOptions, at: number) {
+  const db = getDb();
+  const saved = db.collection("engagements").get(engagement.id) ?? engagement;
+  return buildEngagementReport({
+    engagement: saved,
+    scope: saved.scopeId ? db.collection("authorizationScopes").get(saved.scopeId) : undefined,
+    findings: db.collection("findings").getAll(),
+    evidence: db.collection("evidence").getAll(),
+    summary: saved.clientReport?.summary,
+    preparedBy: saved.clientReport?.preparedBy,
+    options,
+    words,
+    now: at,
+  });
+}
+
+function download(fileName: string, blob: Blob) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = fileName;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
 /**
- * Builds the engagement's Markdown report from its current findings and
- * evidence, the way the Rapor view previews it, and records it.
- * In the desktop app it is saved into the engagement's folder; without a
- * folder, and in the browser build, it goes to the browser's download.
- * `reportWord` names the file ("Rapor 2026-10-06 1530.md").
+ * Builds the investigation's Markdown report and records it. In the desktop
+ * app it is saved into the investigation's folder; without a folder, and in
+ * the browser build, it goes to the browser's download. `reportWord` names
+ * the file ("Rapor 2026-10-06 1530.md").
  */
 export async function exportEngagementReport(
   engagement: Engagement,
@@ -31,31 +54,21 @@ export async function exportEngagementReport(
   words: LabReportWords,
   options: ReportOptions = DEFAULT_REPORT_OPTIONS,
 ): Promise<ExportedReport> {
-  const db = getDb();
   const at = now();
-  const evidence = db.collection("evidence").getAll();
-  const built = buildEngagementReport({
-    engagement,
-    findings: db.collection("findings").getAll(),
-    evidence,
-    options,
-    words,
+  const { model, markdown } = currentReport(engagement, words, options, at);
+  const record = createReportRecord({
+    engagementId: engagement.id,
+    title: words.title(model.cover.title),
+    format: "markdown",
+    findingIds: model.findings.map((f) => f.id),
+    summary: model.summary || words.recordSummary(model.findings.length),
+    body: markdown,
+    sha256: await sha256Hex(markdown),
     now: at,
   });
-  const markdown = built.markdown;
-  const record = await createReportRecord(
-    {
-      engagement,
-      findings: built.included,
-      evidence: evidence.filter((e) => e.engagementId === engagement.id),
-      now: at,
-      words,
-    },
-    markdown,
-  );
   // The record is kept only once the file is out, so a failed write leaves
   // no "saved" report behind in the list or the summary.
-  const keep = () => db.collection("reports").put(record);
+  const keep = () => getDb().collection("reports").put(record);
 
   if (engagementFolders.available()) {
     const folder = await engagementFolders.get(engagement.id).catch(() => null);
@@ -67,15 +80,8 @@ export async function exportEngagementReport(
     }
   }
 
-  const fileName = reportDownloadName(engagement.title, at);
-  const url = URL.createObjectURL(
-    new Blob([markdown], { type: "text/markdown;charset=utf-8" }),
-  );
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = fileName;
-  a.click();
-  URL.revokeObjectURL(url);
+  const fileName = reportDownloadName(engagement.title, at, "markdown");
+  download(fileName, new Blob([markdown], { type: "text/markdown;charset=utf-8" }));
   keep();
   return { folder: false, fileName, openFolder: async () => undefined };
 }

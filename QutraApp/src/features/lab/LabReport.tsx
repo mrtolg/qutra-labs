@@ -1,17 +1,13 @@
 import { useState, type ChangeEvent } from "react";
 import { AlertTriangle, FileDown, FileText } from "lucide-react";
+import { DEFAULT_REPORT_OPTIONS, type ReportOptions } from "@/domain/report/select";
+import type { ReportModel } from "@/domain/report/model";
 import { useCollection } from "@/lib/db/database";
 import { useT } from "@/lib/i18n";
 import { now } from "@/lib/time";
 import { LabViewHeader } from "./LabViewHeader";
 import type { LabViewProps } from "./labViews";
-import {
-  DEFAULT_REPORT_OPTIONS,
-  buildEngagementReport,
-  reportWords,
-  type BuiltReport,
-  type ReportOptions,
-} from "./reportBuild";
+import { buildEngagementReport, reportWords } from "./reportBuild";
 import { useExportReport } from "./useExportReport";
 
 /**
@@ -25,6 +21,7 @@ export function LabReport({ engagement }: LabViewProps) {
   const { t, locale } = useT();
   const findings = useCollection("findings");
   const evidence = useCollection("evidence");
+  const scopes = useCollection("authorizationScopes");
   const reports = useCollection("reports");
   const exportEngagement = useExportReport();
   const [options, setOptions] = useState<ReportOptions>(DEFAULT_REPORT_OPTIONS);
@@ -33,10 +30,13 @@ export function LabReport({ engagement }: LabViewProps) {
 
   const report = buildEngagementReport({
     engagement,
+    scope: scopes.find((scope) => scope.id === engagement.scopeId),
     findings,
     evidence,
+    summary: engagement.clientReport?.summary,
+    preparedBy: engagement.clientReport?.preparedBy,
     options,
-    words: reportWords(t),
+    words: reportWords(t, locale),
     now: now(),
   });
   const saved = reports
@@ -84,7 +84,7 @@ export function LabReport({ engagement }: LabViewProps) {
               <AlertTriangle size={13} aria-hidden /> {t("lab.report.maskOff")}
             </p>
           )}
-          <ReportStatus report={report} />
+          <ReportStatus model={report.model} />
         </fieldset>
       </section>
       <section className="lab-panel" aria-labelledby="lab-report-saved">
@@ -121,20 +121,20 @@ export function LabReport({ engagement }: LabViewProps) {
 }
 
 /** What the report holds, what it leaves out and what it masks. */
-function ReportStatus({ report }: { report: BuiltReport }) {
+function ReportStatus({ model }: { model: ReportModel }) {
   const { t } = useT();
   const left = [
-    report.left.drafts > 0 && t("lab.report.leftDrafts", { count: report.left.drafts }),
-    report.left.dismissed > 0 && t("lab.report.leftDismissed", { count: report.left.dismissed }),
+    model.omitted.drafts > 0 && t("lab.report.leftDrafts", { count: model.omitted.drafts }),
+    model.omitted.dismissed > 0 && t("lab.report.leftDismissed", { count: model.omitted.dismissed }),
   ].filter(Boolean);
   const masked = [
-    report.masked.locations > 0 && t("lab.report.maskedLocations", { count: report.masked.locations }),
-    report.masked.paths > 0 && t("lab.report.maskedPaths", { count: report.masked.paths }),
-    report.masked.sensitive > 0 && t("lab.report.maskedSensitive", { count: report.masked.sensitive }),
+    model.masked.locations > 0 && t("lab.report.maskedLocations", { count: model.masked.locations }),
+    model.masked.paths > 0 && t("lab.report.maskedPaths", { count: model.masked.paths }),
+    model.masked.sensitive > 0 && t("lab.report.maskedSensitive", { count: model.masked.sensitive }),
   ].filter(Boolean);
   return (
     <div className="lab-report__status" role="status">
-      <p>{t("lab.report.holds", { count: report.included.length })}</p>
+      <p>{t("lab.report.holds", { count: model.findings.length })}</p>
       {left.length > 0 && <p>{t("lab.report.left", { list: left.join(", ") })}</p>}
       {masked.length > 0 && <p>{t("lab.report.masked", { list: masked.join(", ") })}</p>}
     </div>

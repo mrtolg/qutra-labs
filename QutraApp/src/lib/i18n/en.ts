@@ -1943,7 +1943,7 @@ export const en = {
   "lab.overview.noFindings": "No findings yet.",
   "lab.overview.openFindings": "Open Findings",
   "lab.report.title": "Investigation report",
-  "lab.report.hint": "Create a Markdown report from the findings and included evidence. It is saved in the investigation's folder when it has one.",
+  "lab.report.hint": "Create the report from the findings and included evidence, as Markdown or as a Word document. It is saved in the investigation's folder when it has one.",
   "lab.report.exportMarkdown": "Export Markdown",
   "lab.report.exported": "Report downloaded",
   "lab.report.exportFailed": "The report could not be exported.",

@@ -57,6 +57,17 @@ export const EngagementSchema = z.object({
   cloudConsent: z
     .object({ provider: z.string(), host: z.string(), grantedAt: ts })
     .optional(),
+  /** The client report's executive summary and author line, as last saved.
+      `draftedWith` names the local model when the summary began as a draft
+      the tester accepted. */
+  clientReport: z
+    .object({
+      summary: z.string().default(""),
+      preparedBy: z.string().default(""),
+      draftedWith: z.string().optional(),
+      updatedAt: ts,
+    })
+    .optional(),
   demo: z.boolean().default(false),
   createdAt: ts,
   updatedAt: ts,
