@@ -21,8 +21,8 @@ describe("normalization", () => {
   it("maps a repo including owner and pushed_at", () => {
     const r = normalizeRepo({
       id: 5,
-      name: "contextos",
-      full_name: "mert/contextos",
+      name: "qutra-labs",
+      full_name: "mert/qutra-labs",
       owner: { login: "mert" },
       stargazers_count: 3,
       private: true,
@@ -114,9 +114,9 @@ describe("search grouping", () => {
       r({ id: "a", type: "user", score: 1 }),
       r({ id: "b", type: "repo", score: 1 }),
       r({ id: "b", type: "repo", score: 9 }), // dupe id ignored
-      r({ id: "c", type: "contextos", score: 1 }),
+      r({ id: "c", type: "qutra", score: 1 }),
     ]);
-    expect(groups.map((g) => g.type)).toEqual(["contextos", "repo", "user"]);
+    expect(groups.map((g) => g.type)).toEqual(["qutra", "repo", "user"]);
   });
 
   it("ranks by score, then local before cached before live", () => {

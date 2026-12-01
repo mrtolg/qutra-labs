@@ -204,7 +204,7 @@ export type GhResultType =
   | "pr"
   | "commit"
   | "release"
-  | "contextos";
+  | "qutra";
 
 export interface GhSearchResult {
   id: string;
@@ -223,7 +223,7 @@ export interface GhResultGroup {
 }
 
 const TYPE_ORDER: GhResultType[] = [
-  "contextos",
+  "qutra",
   "repo",
   "user",
   "pr",

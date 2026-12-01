@@ -9,7 +9,7 @@ rejected a pending approval. Both cleanups were deliberate — without them the
 broker's single-flight slot stays held until `TURN_TIMEOUT` (50 minutes). The
 original design asked for a lifecycle *service* that owned sessions independently of
 the route. What shipped in `a7f48e6` was `KeepAliveSurfaces`: after the first
-visit, `TerminalPage` and `JarvisPage` stay mounted and are only hidden.
+visit, `TerminalPage` and `AssistantPage` stay mounted and are only hidden.
 
 This document describes that model, not the one originally planned. ADR 0012 Decision
 1b is the precedent for saying so.
@@ -34,7 +34,7 @@ paths and must not be described as the same event.
 
 `KeepAliveSurfaces` (`src/app/KeepAliveSurfaces.tsx`):
 
-- statically imports `TerminalPage` and `JarvisPage` (lazy loading them hung
+- statically imports `TerminalPage` and `AssistantPage` (lazy loading them hung
   tests; the entry-chunk gzip cost is the price of that);
 - mounts each the first time its route is visited;
 - hides it with `hidden` when the user navigates elsewhere;

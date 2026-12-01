@@ -3,7 +3,7 @@ Live-engine tests: a real local model, the pinned engine, no Ollama.
 
 Everything else in this module runs on fixtures and a fake server. These
 put the production code in front of the real llama-server and a real
-model, the way a Jarvis turn does: resolve the model, prepare its copy
+model, the way a Qutra turn does: resolve the model, prepare its copy
 when it needs one, start the engine, stream a turn with the agent tools.
 
 `#[ignore]` because they need an engine and a model on disk. Point

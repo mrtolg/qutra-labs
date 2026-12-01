@@ -43,7 +43,7 @@ export const PALETTE_GROUPS: readonly [PaletteGroup, MessageKey][] = [
 const GO_TO: readonly [string, MessageKey, string][] = [
   ["/overview", "nav.overview", "home dashboard ana sayfa"],
   ["/terminal", "nav.terminal", "work terminal shell"],
-  ["/jarvis", "nav.jarvis", "assistant chat ai"],
+  ["/jarvis", "nav.assistant", "assistant chat ai"],
   ["/lab", "nav.securityLab", "investigations incelemeler lab laboratory"],
   ["/tools", "nav.tools", "tools utilities"],
 ];

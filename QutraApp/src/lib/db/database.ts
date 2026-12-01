@@ -512,6 +512,7 @@ export class Database {
     const quarantine = readQuarantine(this.storage);
     return JSON.stringify(
       {
+        // The file marker is kept so every export, old or new, imports the same way.
         app: "contextos",
         schemaVersion: CURRENT_SCHEMA_VERSION,
         exportedAt: new Date().toISOString(),

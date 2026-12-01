@@ -18,7 +18,7 @@ export function ImportExportSection() {
     const blob = new Blob([db.exportAll()], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = `contextos-export-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `qutra-export-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(a.href);
   };
@@ -43,7 +43,7 @@ export function ImportExportSection() {
     const blob = new Blob([text], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = "contextos-diagnostics.json";
+    a.download = "qutra-diagnostics.json";
     a.click();
     URL.revokeObjectURL(a.href);
   };

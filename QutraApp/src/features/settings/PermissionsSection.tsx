@@ -18,7 +18,7 @@ import "./settingsSections.css";
 /** The permissions this page switches; each id keys `permissionChangedAt`. */
 type PermissionId = "privateLab" | "localAssistant" | "toolProposals" | "autoApproveReads";
 
-/** A change that needs a yes first: turning on what lets Jarvis act, and
+/** A change that needs a yes first: turning on what lets Qutra act, and
     turning off Private Lab, which stops running scans. */
 type Pending =
   | { id: "privateLab"; next: false; activeRuns: number }
@@ -37,7 +37,7 @@ const FLASH_MS = 1600;
 /**
  * Settings › Permissions, as a ledger: what each permission allows, its
  * state, when it last changed and what turning it off stops. Private Lab's
- * state is read from Rust; the Jarvis switches are the stored preferences
+ * state is read from Rust; the Qutra switches are the stored preferences
  * Rust receives with every request. A change flips the switch only once it
  * is saved, then confirms itself four ways: the row flashes, a toast, a
  * screen-reader announcement, and a line under the row saying what happened.
@@ -89,7 +89,7 @@ export function PermissionsSection() {
     permissionChangedAt: { ...getDb().prefs.get().permissionChangedAt, [id]: now() },
   });
 
-  /** Save a Jarvis switch; the switch flips once the change is on disk. */
+  /** Save a Qutra switch; the switch flips once the change is on disk. */
   const savePreference = async (
     id: Exclude<PermissionId, "privateLab">,
     next: boolean,
@@ -195,7 +195,7 @@ export function PermissionsSection() {
 
   const proposalsBlocked = prefs.assistantAgentToolsEnabled
     ? !prefs.localAssistantEnabled
-      ? t("jarvis.permission.gInactiveAssistantOff")
+      ? t("assistant.permission.gInactiveAssistantOff")
       : !labOn && lab.kind !== "checking"
         ? t("perm2.toolProposals.labOff")
         : null
@@ -255,7 +255,7 @@ export function PermissionsSection() {
         />
       </PermissionGroup>
 
-      <PermissionGroup icon={<Bot size={14} />} title={t("perm2.group.jarvis")}>
+      <PermissionGroup icon={<Bot size={14} />} title={t("perm2.group.assistant")}>
         <PermissionRow
           id="localAssistant"
           title={t("perm2.localAssistant.title")}

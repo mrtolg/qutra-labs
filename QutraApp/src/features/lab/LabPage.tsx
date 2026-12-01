@@ -22,7 +22,7 @@ import { openFindingsByEngagement, totalOf } from "./investigationFacts";
 import { NewEngagementDialog } from "./NewEngagementDialog";
 import { EngagementFolder, EngagementSwitcher, EngagementTitle } from "./EngagementHeader";
 import { ScopeStrip } from "./ScopeStrip";
-import { AskJarvis, CloudConsentStat } from "./AskJarvis";
+import { AskAssistant, CloudConsentStat } from "./AskAssistant";
 import { LabTargets } from "./LabTargets";
 import { LabReport } from "./LabReport";
 import {
@@ -51,7 +51,7 @@ export default function LabPage() {
   const runtime = useLabRuntime();
   const toast = useUi((state) => state.toast);
   /** Where the focus goes after the header's cloud allowance is revoked. */
-  const askJarvisRef = useRef<HTMLButtonElement | null>(null);
+  const askAssistantRef = useRef<HTMLButtonElement | null>(null);
 
   const view = resolveLabView(params.get("view"));
   /** ?list=1 shows every investigation instead of one. */
@@ -198,7 +198,7 @@ export default function LabPage() {
           </div>
           <span className="lab-head__grow" />
           <div className="lab-head__actions">
-            <AskJarvis engagement={current} buttonRef={askJarvisRef} />
+            <AskAssistant engagement={current} buttonRef={askAssistantRef} />
             <EngagementSwitcher
               engagements={engagements}
               current={current}
@@ -256,7 +256,7 @@ export default function LabPage() {
           <CloudConsentStat
             key={current.id}
             engagement={current}
-            onRevoked={() => askJarvisRef.current?.focus()}
+            onRevoked={() => askAssistantRef.current?.focus()}
           />
           <span className="lab-stat lab-stat--muted">
             {t("lab.header.lastUpdated")}{" "}

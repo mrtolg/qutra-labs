@@ -73,7 +73,6 @@ describe("locale key parity", () => {
    language shares). */
 const SAME_ON_PURPOSE = new Set([
   "app.name",
-  "theme.contextos",
   "tools.enableTitle",
   "tools.item.juiceshop.name",
   "work.pid",
@@ -88,9 +87,9 @@ const SAME_ON_PURPOSE = new Set([
   "lab.report.md.title",
   "settings.cloud.anthropicName",
   "settings.cloud.braveName",
-  "jarvis.cloud.cost",
-  "jarvis.header.localAt",
-  "jarvis.history.folderCount",
+  "assistant.cloud.cost",
+  "assistant.header.localAt",
+  "assistant.history.folderCount",
   "assistant.greet.withName",
 ]);
 

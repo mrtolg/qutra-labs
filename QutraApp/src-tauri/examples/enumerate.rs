@@ -8,7 +8,7 @@
 fn main() {
     #[cfg(windows)]
     {
-        let apps = contextos_lib::enumerate_windows_for_example();
+        let apps = qutra_labs_lib::enumerate_windows_for_example();
         println!("Enumerated {} top-level windows:", apps.len());
         for a in apps.iter().take(20) {
             println!(

@@ -98,7 +98,7 @@ function Harness() {
         Go terminal
       </button>
       <button type="button" onClick={() => navigate("/jarvis")}>
-        Go jarvis
+        Go assistant
       </button>
       <KeepAliveSurfaces />
     </>
@@ -194,12 +194,12 @@ describe("session and turn ownership", () => {
     expect(stream.getOptions().signal?.aborted).toBe(false);
 
     await user.click(screen.getByRole("button", { name: "Go home" }));
-    expect(screen.getByTestId("keepalive-jarvis")).not.toBeVisible();
+    expect(screen.getByTestId("keepalive-assistant")).not.toBeVisible();
     expect(approveTool).not.toHaveBeenCalled();
     expect(stream.getOptions().signal?.aborted).toBe(false);
 
-    await user.click(screen.getByRole("button", { name: "Go jarvis" }));
-    expect(screen.getByTestId("keepalive-jarvis")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Go assistant" }));
+    expect(screen.getByTestId("keepalive-assistant")).toBeVisible();
     expect(screen.getByTestId("assistant-approval-card")).toBeVisible();
     expect(approveTool).not.toHaveBeenCalled();
     expect(stream.getOptions().signal?.aborted).toBe(false);

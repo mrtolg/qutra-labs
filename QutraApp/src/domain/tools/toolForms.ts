@@ -61,13 +61,15 @@ export function formFor(
   return TOOL_FORMS.find((form) => form.executables.some((exe) => exe.toLowerCase() === name));
 }
 
-/** The test program that checks the run path; never an investigation tool. */
+/** The test program that checks the run path; never an investigation tool.
+    The `contextos` spelling is kept as an alias: a fixture registered under
+    the old name must still be recognised. */
 export function isFixture(
   installation: Pick<NativeToolInstallation, "canonicalPath" | "displayName">,
 ): boolean {
   return (
     formFor(installation)?.fixture === true ||
-    /contextos[\s_-]*fixture/i.test(installation.displayName)
+    /(qutra|contextos)[\s_-]*fixture/i.test(installation.displayName)
   );
 }
 

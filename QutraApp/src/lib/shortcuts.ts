@@ -11,11 +11,11 @@ import { LAB_VIEWS, TOOLS_VIEWS } from "@/domain/workbench";
    case; digits come from the key's position, so Ctrl+1 is the same on every
    layout. */
 
-export type ShortcutGroup = "navigation" | "jarvis" | "lab" | "terminal" | "general";
+export type ShortcutGroup = "navigation" | "assistant" | "lab" | "terminal" | "general";
 
 export const SHORTCUT_GROUPS: readonly { id: ShortcutGroup; labelKey: MessageKey }[] = [
   { id: "navigation", labelKey: "shortcuts.group.navigation" },
-  { id: "jarvis", labelKey: "shortcuts.group.jarvis" },
+  { id: "assistant", labelKey: "shortcuts.group.assistant" },
   { id: "lab", labelKey: "shortcuts.group.lab" },
   { id: "terminal", labelKey: "shortcuts.group.terminal" },
   { id: "general", labelKey: "shortcuts.group.general" },
@@ -53,9 +53,9 @@ export const SHORTCUTS: readonly ShortcutDef[] = [
     areaKey: "topbar.tools" as MessageKey,
     defaultBinding: null,
   })),
-  // Jarvis
-  { id: "go.jarvis", group: "jarvis", labelKey: "shortcuts.action.openJarvis", defaultBinding: "Ctrl+3" },
-  { id: "jarvis.new", group: "jarvis", labelKey: "subnav.newConversation", defaultBinding: "Ctrl+Shift+O" },
+  // Qutra. The action ids keep the old name: saved key bindings are stored by id.
+  { id: "go.jarvis", group: "assistant", labelKey: "shortcuts.action.openAssistant", defaultBinding: "Ctrl+3" },
+  { id: "jarvis.new", group: "assistant", labelKey: "subnav.newConversation", defaultBinding: "Ctrl+Shift+O" },
   // Investigations
   { id: "go.lab", group: "lab", labelKey: "shortcuts.action.openLab", defaultBinding: "Ctrl+1" },
   { id: "lab.new", group: "lab", labelKey: "lab.newEngagement", defaultBinding: "Ctrl+Shift+N" },

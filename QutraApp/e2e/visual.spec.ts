@@ -6,7 +6,7 @@ const ROUTES = [
   ["tools", "/#/tools"],
   ["security-lab", "/#/lab"],
   ["terminal", "/#/terminal"],
-  ["jarvis", "/#/jarvis"],
+  ["assistant", "/#/jarvis"],
 ] as const;
 
 test.describe("visual sweep", () => {

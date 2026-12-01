@@ -40,8 +40,8 @@ export const PACKS: { id: PackId; nameKey: MessageKey; descKey: MessageKey }[] =
   },
   {
     id: "contextos",
-    nameKey: "theme.contextos",
-    descKey: "theme.contextos.desc",
+    nameKey: "theme.classic",
+    descKey: "theme.classic.desc",
   },
   {
     id: "catppuccin",
@@ -54,6 +54,11 @@ export const PACKS: { id: PackId; nameKey: MessageKey; descKey: MessageKey }[] =
     descKey: "theme.highContrast.desc",
   },
 ];
+
+/** The packs offered in the picker. The `contextos` pack is still a valid
+    stored value (saved preferences and old exports carry it, and it still
+    draws) but is no longer offered next to the HUD theme. */
+export const PICKER_PACKS = PACKS.filter((p) => p.id !== "contextos");
 
 /** Read the stored pack, whatever version wrote it. */
 export function migrateAppearanceIntent(prefs: AppearanceInput): {

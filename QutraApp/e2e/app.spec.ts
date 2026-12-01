@@ -110,7 +110,7 @@ test.describe("data lifecycle", () => {
     const downloadPromise = page.waitForEvent("download");
     await settings.getByRole("button", { name: "Export", exact: true }).first().click();
     const download = await downloadPromise;
-    expect(download.suggestedFilename()).toMatch(/contextos-export-.*\.json/);
+    expect(download.suggestedFilename()).toMatch(/qutra-export-.*\.json/);
   });
 
   test("delete-all requires typed confirmation and returns to onboarding", async ({

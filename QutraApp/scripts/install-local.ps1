@@ -117,7 +117,7 @@ if ($builtHash -ne $installedHash) {
 }
 
 # 5. Start shows one entry per AppUserModelID. Any other shortcut carrying
-#    this app's id (an old ContextOS install) hides "Qutra Labs" from search.
+#    this app's id (an older install) hides "Qutra Labs" from search.
 $programs = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs"
 $shell = New-Object -ComObject Shell.Application
 $folder = $shell.Namespace($programs)

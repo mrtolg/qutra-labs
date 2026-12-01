@@ -37,6 +37,7 @@ export const router = createHashRouter([
       { path: "overview", element: <Load><OverviewPage /></Load> },
       ...retiredRoutes,
       { path: "terminal", element: null },
+      // The path keeps its stored name: saved workbench tabs point at it.
       { path: "jarvis", element: null },
       { path: "tools", element: <Load><ToolsPage /></Load> },
       { path: "lab", element: <Load><LabPage /></Load> },

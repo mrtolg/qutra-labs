@@ -103,7 +103,7 @@ async function seed(page: Page, locale: "tr" | "en") {
         changedSinceVerify: true,
       }),
       installation("tool-pebear", "PE-bear", "PE-bear.exe", { signatureState: "unsigned" }),
-      installation("tool-fixture", "ContextOS Fixture", "contextos-fixture.exe", {
+      installation("tool-fixture", "Qutra Fixture", "qutra-fixture.exe", {
         enabled: false,
         signatureState: "unsigned",
       }),
@@ -236,7 +236,7 @@ test.describe("tools workbench", () => {
 
     // The test program is listed apart from the investigation tools.
     await expect(page.locator(".wb-list-group__title")).toHaveCount(2);
-    await expect(page.locator(".wb-list-group").last()).toContainText("ContextOS Fixture");
+    await expect(page.locator(".wb-list-group").last()).toContainText("Qutra Fixture");
 
     await openTool(page, "Nmap");
     await expect(page.locator(".wb-purpose")).toContainText("açık olduğunu bulur");
@@ -277,7 +277,7 @@ test.describe("tools workbench", () => {
     await expect(page.locator(".wb-note--warn, .wb-note").filter({ hasText: "-accepteula" })).toBeVisible();
     await shot(page, "tr-sigcheck-changed");
 
-    await openTool(page, "ContextOS Fixture");
+    await openTool(page, "Qutra Fixture");
     await expect(page.locator(".wb-tag")).toHaveText("Test programı");
     await expect(page.locator(".wb-purpose")).toContainText("inceleme aracı değildir");
     await expect(page.getByTestId("wb-status")).toContainText("Devre dışı");

@@ -30,9 +30,8 @@ const itCatalog = { ...itBase, ...deferredIt };
 
      "Qutra Labs"  — the product name the user sees. Titlebar, window title,
                      installer, `app.name` in every locale.
-     "contextos"   — the internal identifier. npm package, Tauri bundle id,
-                     `contextos.db`, the `contextos.v1.*` storage keys, the
-                     `contextos_fixture.rs` reference adapter, the repo.
+     "contextos"   — the internal identifier. Tauri bundle id,
+                     `contextos.db`, the `contextos.v1.*` storage keys.
 
    A blanket find/replace in either direction is the specific failure this
    guards. One has already happened: a rename swept the *literal filename* in
@@ -66,9 +65,9 @@ describe("product name is Qutra Labs", () => {
   });
 });
 
-describe("internal identifiers stay contextos", () => {
-  it("keeps the package, bundle id and database name", () => {
-    expect(JSON.parse(read("package.json")).name).toBe("contextos");
+describe("stored-data identifiers stay contextos", () => {
+  it("names the package for the product and keeps the bundle id and database name", () => {
+    expect(JSON.parse(read("package.json")).name).toBe("qutra-labs");
 
     const conf = JSON.parse(read("src-tauri/tauri.conf.json"));
     // Renaming this moves the Tauri app-data directory, which would orphan the
@@ -121,14 +120,14 @@ describe("the two names never bleed into each other", () => {
   });
 
   it("no user-facing catalog string exposes the internal identifier as a brand", () => {
-    // "contextos" may appear as a literal path/filename (contextos_fixture.rs,
-    // contextos.db) but must never stand in for the product name.
+    // "contextos" may appear as a literal path/filename (contextos.db) but must never stand in for the
+    // product name.
     const offenders: string[] = [];
     for (const [locale, catalog] of Object.entries(catalogs)) {
       for (const [key, value] of Object.entries(catalog)) {
         // "contextos" standing alone is a brand use; the same word inside a
-        // literal path/filename/identifier (contextos_fixture.rs, contextos.db,
-        // contextos.v1.) is allowed, so exclude a following word char, dot,
+        // literal path/filename/identifier (contextos.db, contextos.v1.)
+        // is allowed, so exclude a following word char, dot,
         // slash or hyphen.
         if (/\bcontextos\b(?![\w./\\-])/i.test(value))
           offenders.push(`${locale}.${key}: ${value}`);

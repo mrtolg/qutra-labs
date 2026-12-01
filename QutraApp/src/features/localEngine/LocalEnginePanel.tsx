@@ -18,7 +18,7 @@ import { useUi } from "@/state/ui";
 import { useLocalEngine } from "./useLocalEngine";
 import "./localEngine.css";
 
-/* Jarvis's local engine, as one strip (ADR 0016): the three things a local
+/* Qutra's local engine, as one strip (ADR 0016): the three things a local
    answer needs, in the order it needs them -- the engine, the model, the
    answer -- and the one step that stands between the user and it. */
 
@@ -28,12 +28,12 @@ const ENGINE_ERROR: Partial<Record<LocalEngineError["code"], MessageKey>> = {
   download_failed: "engine.error.downloadFailed",
   download_hash_mismatch: "engine.error.downloadHashMismatch",
   unpack_failed: "engine.error.unpackFailed",
-  engine_corrupt: "jarvis.error.engineCorrupt",
-  engine_missing: "jarvis.error.engineMissing",
-  model_needs_prepare: "jarvis.error.modelNeedsPrepare",
-  model_unreadable: "jarvis.error.modelUnreadable",
-  start_failed: "jarvis.error.engineStartFailed",
-  load_timeout: "jarvis.error.engineLoadTimeout",
+  engine_corrupt: "assistant.error.engineCorrupt",
+  engine_missing: "assistant.error.engineMissing",
+  model_needs_prepare: "assistant.error.modelNeedsPrepare",
+  model_unreadable: "assistant.error.modelUnreadable",
+  start_failed: "assistant.error.engineStartFailed",
+  load_timeout: "assistant.error.engineLoadTimeout",
 };
 
 export function engineErrorMessage(
@@ -48,11 +48,11 @@ export function engineErrorMessage(
         free: formatBytes(error.free, locale),
       });
     case "load_failed":
-      if (error.reason === "out_of_memory") return t("jarvis.error.engineOutOfMemory");
-      if (error.reason === "model_metadata") return t("jarvis.error.engineModelMetadata");
-      return t("jarvis.error.engineLoadFailed");
+      if (error.reason === "out_of_memory") return t("assistant.error.engineOutOfMemory");
+      if (error.reason === "model_metadata") return t("assistant.error.engineModelMetadata");
+      return t("assistant.error.engineLoadFailed");
     case "model_unsupported":
-      return t("jarvis.error.modelUnsupported");
+      return t("assistant.error.modelUnsupported");
     case "cancelled":
       return "";
     default: {
@@ -250,7 +250,7 @@ export function LocalEnginePanel({
       };
     }
     if (selected.state === "unreadable") {
-      return { text: t("jarvis.error.modelUnreadable") };
+      return { text: t("assistant.error.modelUnreadable") };
     }
     if (selected.state === "needs_prepare") {
       if (task?.kind === "prepare") {

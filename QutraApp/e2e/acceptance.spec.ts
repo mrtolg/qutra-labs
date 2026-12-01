@@ -17,7 +17,7 @@ const DAY = 24 * HOUR;
 const T = 1_791_640_000_000;
 
 /** Conversations with folders, a pin and an archived one; "naber" is open. */
-function seedJarvis(page: Page) {
+function seedAssistant(page: Page) {
   const now = Date.now();
   const msg = (id: string, role: string, content: string, at: number) => ({
     id,
@@ -98,7 +98,7 @@ function seedTools(page: Page) {
     inst("tool-nmap", "Nmap", "nmap.exe", { version: "7.99", category: "network", riskTier: "medium" }),
     inst("tool-tshark", "TShark", "tshark.exe", { version: "4.6.1" }),
     inst("tool-yara", "YARA", "yara64.exe", { version: "4.5.5" }),
-    inst("tool-fixture", "ContextOS Fixture", "contextos-fixture.exe", { enabled: false, signatureState: "unsigned" }),
+    inst("tool-fixture", "Qutra Fixture", "qutra-fixture.exe", { enabled: false, signatureState: "unsigned" }),
   ];
   return page.addInitScript(
     ({ installations }) => {
@@ -136,7 +136,7 @@ async function settle(page: Page) {
 async function boot(page: Page, width: number, height: number) {
   await page.setViewportSize({ width, height });
   await seedLivedIn(page);
-  await seedJarvis(page);
+  await seedAssistant(page);
   await seedTools(page);
 }
 
@@ -157,9 +157,9 @@ for (const [width, height] of [
 
     // 1, 2: the history panel and the title row.
     await visit("/#/jarvis");
-    await shot("01-02-jarvis-history-title");
+    await shot("01-02-assistant-history-title");
     // 5: the model chip.
-    const chip = page.getByTestId("jarvis-model-chip");
+    const chip = page.getByTestId("assistant-model-chip");
     if (await chip.count()) {
       await chip.click();
       await page.waitForTimeout(300);
@@ -169,12 +169,12 @@ for (const [width, height] of [
     // 3, 4: Qutra's own settings: personalization, memory, model, keys.
     await page.getByRole("button", { name: "Qutra ayarları" }).click();
     await page.waitForTimeout(400);
-    await shot("04-jarvis-settings-personal");
-    const sheet = page.getByTestId("jarvis-settings");
+    await shot("04-assistant-settings-personal");
+    const sheet = page.getByTestId("assistant-settings");
     for (const [label, name] of [
-      ["Hafıza", "04-jarvis-settings-memory"],
-      ["Model", "03-05-jarvis-settings-model"],
-      ["Bulut anahtarları", "04-jarvis-settings-keys"],
+      ["Hafıza", "04-assistant-settings-memory"],
+      ["Model", "03-05-assistant-settings-model"],
+      ["Bulut anahtarları", "04-assistant-settings-keys"],
     ] as const) {
       await sheet.getByRole("button", { name: label, exact: true }).click();
       await page.waitForTimeout(300);
@@ -187,7 +187,7 @@ for (const [width, height] of [
     await shot("07-09-registered");
     for (const [tool, name] of [
       ["Nmap", "09-registered-nmap"],
-      ["ContextOS Fixture", "12-fixture"],
+      ["Qutra Fixture", "12-fixture"],
     ] as const) {
       const row = page.locator(".lab-tool-row", { hasText: tool }).first();
       if (await row.count()) {
@@ -375,7 +375,7 @@ const ROUTES: [string, string][] = [
   ["catalog", "/#/tools?view=catalog"],
   ["playbooks", "/#/tools?view=playbooks"],
   ["datasets", "/#/tools?view=datasets&e=e-web"],
-  ["jarvis", "/#/jarvis"],
+  ["assistant", "/#/jarvis"],
   ["terminal", "/#/terminal"],
 ];
 const SECTIONS = [
@@ -417,7 +417,7 @@ for (const [width, height] of [
     await settle(page);
     await page.getByRole("button", { name: "Qutra ayarları" }).click();
     await page.waitForTimeout(400);
-    await check("jarvis-settings");
+    await check("assistant-settings");
     await page.keyboard.press("Escape");
 
     await page.goto("/#/overview");

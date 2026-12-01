@@ -58,6 +58,7 @@ export function pageIdFor({ pathname, search, settingsSection }: RouteInput): Pa
       return `tools.${resolveToolsView(params.get("view"))}`;
     case "terminal":
       return "terminal";
+    // The route segment keeps its stored name.
     case "jarvis":
       return "assistant";
     default:

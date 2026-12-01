@@ -27,7 +27,7 @@ import { useT } from "@/lib/i18n";
 
 /** Path is relative to the repo root — kept in one place so the i18n hint and
     this CTA cannot disagree about which fixture to build. */
-const FIXTURE_PATH = "src-tauri/fixtures/contextos_fixture.rs";
+const FIXTURE_PATH = "src-tauri/fixtures/qutra_fixture.rs";
 
 function CopyButton({ value, label }: { value: string; label: string }) {
   const { t } = useT();

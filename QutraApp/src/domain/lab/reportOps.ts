@@ -294,5 +294,5 @@ export function reportDownloadName(engagementTitle: string, at: number): string 
       .replace(/^-|-$/g, "")
       .slice(0, 48) || "engagement";
   const day = new Date(at).toISOString().slice(0, 10);
-  return `contextos-report-${slug}-${day}.md`;
+  return `qutra-report-${slug}-${day}.md`;
 }

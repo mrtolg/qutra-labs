@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { ChevronLeft, ChevronRight, EyeOff, LocateFixed, SendHorizontal, Square, X } from "lucide-react";
-import { cloudErrorText, connectionName, refusalText } from "@/features/jarvis/CloudParts";
+import { cloudErrorText, connectionName, refusalText } from "@/features/assistant/CloudParts";
 import { usePreferences } from "@/lib/db/database";
 import { LOCALE_NAMES, useT, type Locale, type MessageKey } from "@/lib/i18n";
 import { assistantErrorMessage } from "@/lib/localAssistant/assistantErrorMessage";

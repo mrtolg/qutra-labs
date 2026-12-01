@@ -4,8 +4,8 @@ import { mkdir, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 
-const executable = process.env.CONTEXTOS_EXE;
-if (!executable) throw new Error("CONTEXTOS_EXE is required");
+const executable = process.env.QUTRA_EXE;
+if (!executable) throw new Error("QUTRA_EXE is required");
 const smokeIdentifier = "app.contextos.desktop.smoke";
 if (!path.basename(executable).toLowerCase().includes("smoke")) {
   throw new Error(
@@ -16,7 +16,7 @@ if (!path.basename(executable).toLowerCase().includes("smoke")) {
 const port = 9337;
 const smokeRoot = path.join(
   os.tmpdir(),
-  `contextos-packaged-smoke-${process.pid}-${Date.now()}`,
+  `qutra-packaged-smoke-${process.pid}-${Date.now()}`,
 );
 await mkdir(smokeRoot, { recursive: true });
 
@@ -148,7 +148,7 @@ try {
     fullPage: false,
   });
   let archiveDeleted = false;
-  if (process.env.CONTEXTOS_SMOKE_DELETE_ARCHIVE === "1") {
+  if (process.env.QUTRA_SMOKE_DELETE_ARCHIVE === "1") {
     await page.evaluate(async () => {
       await window.__TAURI_INTERNALS__.invoke("delete_retired_archive");
     });
@@ -175,7 +175,7 @@ try {
   const resolvedSmokeRoot = path.resolve(smokeRoot);
   if (
     resolvedSmokeRoot.startsWith(`${tempRoot}${path.sep}`) &&
-    path.basename(resolvedSmokeRoot).startsWith("contextos-packaged-smoke-")
+    path.basename(resolvedSmokeRoot).startsWith("qutra-packaged-smoke-")
   ) {
     await rm(resolvedSmokeRoot, { recursive: true, force: true }).catch(() => {});
   }

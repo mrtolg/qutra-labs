@@ -1,6 +1,6 @@
 //! Qutra's own local engine (spec 2026-10-07 D10, §7.7; ADR 0016).
 //!
-//! Jarvis's local answers come from a pinned llama.cpp `llama-server` that
+//! Qutra's local answers come from a pinned llama.cpp `llama-server` that
 //! this module starts when a local answer is needed and stops when it has
 //! been idle. Ollama no longer has to run: its model store is read in place.
 //!

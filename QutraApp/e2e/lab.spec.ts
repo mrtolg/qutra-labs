@@ -125,7 +125,7 @@ test.describe("security laboratory", () => {
     await expect(unavailable).toContainText("Start with the sample program");
 
     // The fixture CTA must name the file that actually exists in the repo.
-    await expect(unavailable).toContainText("src-tauri/fixtures/contextos_fixture.rs");
+    await expect(unavailable).toContainText("src-tauri/fixtures/qutra_fixture.rs");
     await expect(unavailable).not.toContainText("Qutra");
 
     await page.screenshot({ path: shotPath("en-lab-native-boundary.png") });
@@ -144,7 +144,7 @@ test.describe("security laboratory", () => {
     const unavailable = page.getByTestId("native-tools-unavailable");
     await expect(unavailable).toContainText("Offline utilities work here");
     await expect(unavailable).toContainText("Start with the sample program");
-    await expect(unavailable).toContainText("src-tauri/fixtures/contextos_fixture.rs");
+    await expect(unavailable).toContainText("src-tauri/fixtures/qutra_fixture.rs");
   });
 
   /* Regression (ADR 0007). The Lab tools view was reachable by direct URL

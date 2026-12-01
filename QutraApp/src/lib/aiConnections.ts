@@ -1,7 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { getBridge } from "@/lib/bridge";
 
-/* Cloud connections for Jarvis (spec 2026-10-07 §7). Rust keeps
+/* Cloud connections for Qutra (spec 2026-10-07 §7). Rust keeps
    each key in Windows Credential Manager with the address it may be sent
    to (`src-tauri/src/ai/`). The page saves, tests for and deletes a key; it
    never reads one back, and it lists a connection's models to test it. */

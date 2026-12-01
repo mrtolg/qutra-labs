@@ -1,4 +1,4 @@
-//! The engine process: started when Jarvis needs a local answer, stopped
+//! The engine process: started when Qutra needs a local answer, stopped
 //! when it has been idle and when the app exits (ADR 0016).
 //!
 //! - **One at a time.** The running process lives behind one async lock;
@@ -90,7 +90,7 @@ fn server_command(dir: &Path, spec: &LaunchSpec) -> Command {
         // One conversation at a time, like the broker.
         .args(["--parallel", "1"])
         .args(["--no-webui", "--jinja"])
-        // Jarvis answers; it does not stream a hidden reasoning pass.
+        // Qutra answers; it does not stream a hidden reasoning pass.
         .args(["--reasoning", "off"])
         // A model larger than the GPU keeps some weights in RAM. Copying
         // them to the GPU for every prompt was measured at 2.7 tokens/s

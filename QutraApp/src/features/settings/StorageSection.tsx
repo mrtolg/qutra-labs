@@ -2,6 +2,7 @@ import { useT } from "@/lib/i18n";
 import { getDb } from "@/lib/db/database";
 import { isTauri } from "@/lib/bridge";
 import { CURRENT_SCHEMA_VERSION } from "@/lib/db/migrations";
+import { DB_PATH } from "./storagePaths";
 
 export function StorageSection() {
   const { t } = useT();
@@ -19,7 +20,7 @@ export function StorageSection() {
       <div className="setting-row">
         <div className="setting-label">{t("settings.storagePath")}</div>
         <span className="mono" style={{ fontSize: "var(--fs-12)" }}>
-          {isTauri() ? "%APPDATA%\\contextos\\contextos.db" : "localStorage (browser demo)"}
+          {isTauri() ? DB_PATH : "localStorage (browser demo)"}
         </span>
       </div>
       <div className="setting-row">

@@ -17,8 +17,8 @@ import { useT } from "@/lib/i18n";
 import type { MessageKey } from "@/lib/i18n/en";
 import { resolveLabView, resolveToolsView, toolsHref, type LabView } from "@/domain/workbench";
 import { useLabEngagement } from "@/features/lab/useLabEngagement";
-import { useJarvisUi } from "@/features/jarvis/jarvisUi";
-import { startConversation } from "@/features/jarvis/startConversation";
+import { useAssistantUi } from "@/features/assistant/assistantUi";
+import { startConversation } from "@/features/assistant/startConversation";
 import { LAB_VIEW_DEFS, TOOLS_VIEW_DEFS } from "./workbench/navConfig";
 import { areaFor, type Area } from "./surfaces";
 import { useGlideThumb, type GlideThumb } from "./useGlideThumb";
@@ -151,15 +151,15 @@ function AreaRow() {
   );
 }
 
-/** The Jarvis page's row. Its conversations are in the history panel on
+/** The Qutra page's row. Its conversations are in the history panel on
     the page, so the row holds what acts on the page:
-    showing or hiding that panel, Jarvis's settings and New conversation. */
+    showing or hiding that panel, Qutra's settings and New conversation. */
 function AssistantRow() {
   const { t } = useT();
   const navigate = useNavigate();
   const historyOpen = usePreferences().jarvisHistoryOpen;
-  const openJarvisSettings = useJarvisUi((state) => state.openSettings);
-  const settingsOpen = useJarvisUi((state) => state.settings !== null);
+  const openAssistantSettings = useAssistantUi((state) => state.openSettings);
+  const settingsOpen = useAssistantUi((state) => state.settings !== null);
   const following = usePreferences().companionEnabled;
 
   const startNew = () => {
@@ -198,11 +198,11 @@ function AssistantRow() {
           aria-expanded={settingsOpen}
           onClick={() => {
             navigate("/jarvis");
-            openJarvisSettings();
+            openAssistantSettings();
           }}
         >
           <SlidersHorizontal size={14} aria-hidden />
-          {t("subnav.jarvisSettings")}
+          {t("subnav.assistantSettings")}
         </button>
         <button type="button" className="subnav__action" onClick={startNew}>
           <Plus size={14} aria-hidden />

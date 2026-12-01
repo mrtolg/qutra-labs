@@ -4,7 +4,7 @@ import type { useT } from "@/lib/i18n";
 type Translate = ReturnType<typeof useT>["t"];
 
 /** Why a call to a cloud service did not work, in plain words (Settings
-    and Jarvis say the same thing for the same failure). */
+    and Qutra say the same thing for the same failure). */
 export function aiErrorText(t: Translate, error: AiError): string {
   switch (error.code) {
     case "no_key":

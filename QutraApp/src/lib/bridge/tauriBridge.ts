@@ -197,7 +197,7 @@ class TauriToolSupervisor implements NativeToolSupervisor {
   async onEvent(
     listener: (event: NativeToolRunEvent) => void,
   ): Promise<() => void> {
-    return listen<NativeToolRunEvent>("contextos://tool-run", (event) =>
+    return listen<NativeToolRunEvent>("qutra://tool-run", (event) =>
       listener(event.payload),
     );
   }
