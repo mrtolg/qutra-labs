@@ -24,7 +24,7 @@ test("modal dialogs open centred, not in the corner", async ({ page }) => {
   await page.getByRole("button", { name: "Search", exact: true }).click();
   await expectCentredHorizontally(page, "dialog.palette");
 
-  await page.getByRole("option", { name: /Capture context/ }).first().click();
+  await page.getByRole("option", { name: /New investigation/ }).first().click();
   await expect(page.locator("dialog.dialog[open]")).toBeVisible();
   await expectCentredHorizontally(page, "dialog.dialog[open]");
 });

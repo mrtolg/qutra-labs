@@ -52,13 +52,11 @@ afterEach(() => {
 });
 
 describe("SubNav", () => {
-  it("shows Home's sections on Home pages", () => {
+  it("shows no row of sections on Home, which is a single page", () => {
     setDbForTesting(new Database(new MemoryStorageAdapter()));
-    renderAt("/workspaces/ws-1");
-    expect(tabs("Home sections")).toEqual(["Home", "Projects", "Files", "GitHub"]);
-    expect(current("Home sections")).toEqual(["Projects"]);
-    fireEvent.click(screen.getByRole("button", { name: "Files" }));
-    expect(where()).toBe("/files");
+    const { container } = renderAt("/overview");
+    expect(screen.queryByRole("navigation")).toBeNull();
+    expect(container.querySelector(".subnav")).toBeNull();
   });
 
   it("shows the Tools area's five sections", () => {

@@ -1,17 +1,10 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
-import {
-  CheckSquare,
-  CornerDownLeft,
-  File,
-  FolderKanban,
-  Search,
-  Zap,
-} from "lucide-react";
+import { CornerDownLeft, Search, Zap } from "lucide-react";
 import { useT } from "@/lib/i18n";
 import { useUi } from "@/state/ui";
-import { getDb, useCollection } from "@/lib/db/database";
+import { getDb } from "@/lib/db/database";
 import { rankSearch, type SearchDoc } from "@/domain/search";
 import type { MessageKey } from "@/lib/i18n/en";
 import {
@@ -57,9 +50,6 @@ export function CommandPalette() {
   const navigate = useNavigate();
   const { paletteOpen, setPaletteOpen, activeWorkspaceId, announce, openSettings } =
     useUi();
-  const workspaces = useCollection("workspaces");
-  const tasks = useCollection("tasks");
-  const resources = useCollection("resources");
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState(0);
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -81,44 +71,7 @@ export function CommandPalette() {
     [t],
   );
 
-  const docs = useMemo<SearchDoc[]>(() => {
-    const out: SearchDoc[] = [...targetDocs];
-    for (const workspace of workspaces) {
-      if (workspace.status === "archived") continue;
-      out.push({
-        id: `ws:${workspace.id}`,
-        type: "workspace",
-        title: workspace.name,
-        subtitle: workspace.purpose,
-        keywords: workspace.tags.join(" "),
-        updatedAt: workspace.lastActivityAt,
-        favorite: workspace.favorite,
-      });
-    }
-    for (const task of tasks) {
-      if (task.status === "archived") continue;
-      out.push({
-        id: `task:${task.id}`,
-        type: "task",
-        title: task.title,
-        subtitle: t(`task.${task.status}` as MessageKey),
-        workspaceId: task.workspaceId,
-        updatedAt: task.updatedAt,
-      });
-    }
-    for (const resource of resources) {
-      if (resource.kind !== "file" && resource.kind !== "folder") continue;
-      out.push({
-        id: `resource:${resource.id}`,
-        type: "resource",
-        title: resource.title,
-        subtitle: resource.target,
-        workspaceId: resource.workspaceId,
-        updatedAt: resource.lastOpenedAt,
-      });
-    }
-    return out;
-  }, [targetDocs, resources, t, tasks, workspaces]);
+  const docs: SearchDoc[] = targetDocs;
 
   const results = useMemo(
     () =>
@@ -193,27 +146,6 @@ export function CommandPalette() {
     if (target?.to) navigate(target.to);
     if (target?.action) runAction(target.action);
     if (target?.settings) openSettings(target.settings);
-    const [kind, ...parts] = id.split(":");
-    const ref = parts.join(":");
-    if (kind === "ws") navigate(`/workspaces/${ref}`);
-    if (kind === "task") {
-      const task = tasks.find((item) => item.id === ref);
-      navigate(
-        task?.workspaceId
-          ? `/workspaces/${task.workspaceId}/tasks`
-          : "/workspaces",
-      );
-    }
-    if (kind === "resource") {
-      // Selecting a specific file used to drop the choice and open the generic
-      // Files page. Go to the project that owns it, on its resources tab.
-      const resource = resources.find((item) => item.id === ref);
-      navigate(
-        resource?.workspaceId
-          ? `/workspaces/${resource.workspaceId}/resources`
-          : "/files",
-      );
-    }
   };
 
   const onKeyDown = (event: React.KeyboardEvent) => {
@@ -233,9 +165,6 @@ export function CommandPalette() {
   };
 
   const typeIcon = (item: Item) => {
-    if (item.type === "workspace") return <FolderKanban size={14} aria-hidden />;
-    if (item.type === "task") return <CheckSquare size={14} aria-hidden />;
-    if (item.type === "resource") return <File size={14} aria-hidden />;
     if (item.id.startsWith("cmd:")) return <Zap size={14} aria-hidden />;
     return <CornerDownLeft size={14} aria-hidden />;
   };

@@ -516,8 +516,8 @@ li + li:has(> .home-row) {
   --tone: var(--primary);
   position: relative;
   display: grid;
-  grid-template-columns: 20px minmax(0, 1fr) auto;
-  align-items: center;
+  grid-template-columns: 20px minmax(0, 1fr);
+  align-items: start;
   gap: 12px;
   padding: 11px 10px;
 }
@@ -533,6 +533,7 @@ li + li:has(> .home-row) {
 /* The icon carries the tone (red blocks, amber waits); a stripe down the
    row's edge repeated it as decoration. */
 .home-attn__ico {
+  margin-top: 2px;
   color: var(--tone);
 }
 .home-attn__text {
@@ -540,17 +541,24 @@ li + li:has(> .home-row) {
 }
 .home-attn__what {
   margin: 0;
-  color: var(--ink);
-  font: 600 13.5px/1.35 var(--font-ui);
+  color: var(--muted);
+  font: 400 12.5px/1.4 var(--font-ui);
 }
 .home-attn__where {
   display: flex;
   align-items: center;
   gap: 6px;
   min-width: 0;
-  margin: 3px 0 0;
-  color: var(--muted);
-  font-size: 12px;
+  margin: 0 0 4px;
+  color: var(--ink);
+  font: 600 13.5px/1.35 var(--font-ui);
+}
+.home-attn__issue {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 3px 0;
 }
 .home-attn__where svg {
   flex: none;

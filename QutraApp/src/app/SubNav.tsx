@@ -2,10 +2,6 @@ import { useLocation, useNavigate } from "react-router-dom";
 import {
   Compass,
   Download,
-  File,
-  Folder,
-  Github,
-  Home,
   PanelLeftClose,
   PanelLeftOpen,
   List,
@@ -31,7 +27,7 @@ import "./subnav.css";
 /* The second row of the one navigation bar (it replaces
    the side rail). Choosing an area in the top bar slides that area's
    sections in here, so a screen shows its own choices only after the user
-   picked where to be. As in the top bar, one highlight glides to the current
+   picked where to be. Home has a single page and no row. As in the top bar, one highlight glides to the current
    section. The Lab's row names the engagement its views belong to and slides
    in again when another engagement opens, so the switch is felt, not only
    read. Reduced motion drops the slide and the glide (base.css). */
@@ -44,18 +40,9 @@ interface Section {
   owns: readonly string[];
 }
 
-const SECTIONS: Record<"home" | "terminal", readonly Section[]> = {
-  home: [
-    { to: "/overview", labelKey: "nav.overview", icon: Home, owns: ["overview"] },
-    // A project's focus session is part of the project.
-    { to: "/workspaces", labelKey: "nav.workspaces", icon: Folder, owns: ["workspaces", "sessions"] },
-    { to: "/files", labelKey: "nav.files", icon: File, owns: ["files"] },
-    { to: "/github", labelKey: "nav.github", icon: Github, owns: ["github"] },
-  ],
-  terminal: [
-    { to: "/terminal", labelKey: "terminal.title", icon: SquareTerminal, owns: ["terminal"] },
-  ],
-};
+const TERMINAL_SECTIONS: readonly Section[] = [
+  { to: "/terminal", labelKey: "terminal.title", icon: SquareTerminal, owns: ["terminal"] },
+];
 
 const LABEL: Record<Area, MessageKey> = {
   home: "subnav.home",
@@ -68,6 +55,8 @@ const LABEL: Record<Area, MessageKey> = {
 export function SubNav() {
   const { pathname } = useLocation();
   const area = areaFor(pathname);
+  // Home has one page, so it has no row of sections.
+  if (area === "home") return null;
   return (
     <div className="subnav">
       {/* A new area mounts a new row, which slides in. */}
@@ -78,7 +67,7 @@ export function SubNav() {
       ) : area === "tools" ? (
         <ToolsRow />
       ) : (
-        <AreaRow key={area} area={area} />
+        <AreaRow key={area} />
       )}
     </div>
   );
@@ -130,7 +119,7 @@ function ToolsRow() {
   );
 }
 
-function AreaRow({ area }: { area: "home" | "terminal" }) {
+function AreaRow() {
   const { t, locale } = useT();
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -141,15 +130,15 @@ function AreaRow({ area }: { area: "home" | "terminal" }) {
       <nav
         ref={ref}
         className={thumb ? "subnav__tabs has-thumb" : "subnav__tabs"}
-        aria-label={t(LABEL[area])}
+        aria-label={t(LABEL.terminal)}
       >
         <Thumb thumb={thumb} />
-        {SECTIONS[area].map((s) => (
+        {TERMINAL_SECTIONS.map((s) => (
           <button
             key={s.to}
             type="button"
             className="subnav__tab"
-            data-guide={`${area}-${s.owns[0]}`}
+            data-guide={`terminal-${s.owns[0]}`}
             aria-current={s.owns.includes(segment) ? "page" : undefined}
             onClick={() => navigate(s.to)}
           >

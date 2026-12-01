@@ -46,9 +46,6 @@ export const SHORTCUTS: readonly ShortcutDef[] = [
   { id: "go.tools", group: "navigation", labelKey: "shortcuts.action.openTools", defaultBinding: "Ctrl+2" },
   { id: "section.next", group: "navigation", labelKey: "shortcuts.action.nextSection", defaultBinding: "Ctrl+PageDown" },
   { id: "section.prev", group: "navigation", labelKey: "shortcuts.action.prevSection", defaultBinding: "Ctrl+PageUp" },
-  { id: "go.workspaces", group: "navigation", labelKey: "nav.workspaces", areaKey: "nav.overview", defaultBinding: null },
-  { id: "go.files", group: "navigation", labelKey: "nav.files", areaKey: "nav.overview", defaultBinding: null },
-  { id: "go.github", group: "navigation", labelKey: "nav.github", areaKey: "nav.overview", defaultBinding: null },
   ...TOOLS_VIEWS.map((view) => ({
     id: `tools.view.${view}`,
     group: "navigation" as const,
@@ -80,8 +77,6 @@ export const SHORTCUTS: readonly ShortcutDef[] = [
   { id: "settings", group: "general", labelKey: "nav.settings", defaultBinding: "Ctrl+," },
   { id: "shortcuts", group: "general", labelKey: "shortcuts.action.showShortcuts", defaultBinding: "F1" },
   { id: "contextPanel", group: "general", labelKey: "ctx.toggle", defaultBinding: "Ctrl+B" },
-  { id: "session.new", group: "general", labelKey: "today.newSession", defaultBinding: null },
-  { id: "capture", group: "general", labelKey: "today.captureContext", defaultBinding: null },
   { id: "reload", group: "general", labelKey: "shortcuts.action.reload", defaultBinding: "Ctrl+Shift+R" },
 ];
 

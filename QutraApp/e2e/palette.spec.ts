@@ -2,16 +2,11 @@ import { expect, test } from "@playwright/test";
 import { loadDemo, primePreferences } from "./helpers";
 
 /* ============================================================
-   Command Palette (previously untested).
-
-   Three commands used to look like they worked and did nothing:
-     - "New session" only opened the project list,
-     - "Capture context" navigated to `?capture=1`, which no page read,
-     - picking a specific file opened the generic Files page, discarding it.
+   Command Palette.
 
    A command that appears to succeed while doing nothing is worse than a
-   missing one, so these assert the real outcome — a dialog that opens, a
-   destination that carries the selection — not just that navigation happened.
+   missing one, so this asserts the real outcome: a dialog that opens, not
+   just that navigation happened.
    ============================================================ */
 
 async function openPalette(page: import("@playwright/test").Page) {
@@ -22,88 +17,26 @@ async function openPalette(page: import("@playwright/test").Page) {
 }
 
 test.describe("command palette", () => {
-  test("New session opens the real start-session dialog", async ({ page }) => {
-    await primePreferences(page);
-    await loadDemo(page);
-
-    await openPalette(page);
-    await page.getByRole("option", { name: /New session/i }).first().click();
-
-    // The dialog itself must appear — not merely a navigation to some page.
-    // Its primary action is what distinguishes it from the command label.
-    await expect(page.getByRole("button", { name: "Start session" })).toBeVisible();
-
-    // And it must be scoped to a concrete project.
-    await expect(page).toHaveURL(/#\/workspaces\/[^/?]+/);
-  });
-
-  test("Capture context opens the snapshot dialog", async ({ page }) => {
-    await primePreferences(page);
-    await loadDemo(page);
-
-    await openPalette(page);
-    await page.getByRole("option", { name: /Capture context/i }).first().click();
-
-    await expect(page.getByRole("dialog")).toBeVisible();
-    // Scoped to the dialog: the workspace toolbar carries the same label. The
-    // dialog's primary action also shows a selected-item count.
-    await expect(
-      page.getByRole("dialog").getByRole("button", { name: /Capture snapshot \(/ }),
-    ).toBeVisible();
-  });
-
-  test("the action parameter is consumed, so going back does not reopen", async ({
-    page,
-  }) => {
-    await primePreferences(page);
-    await loadDemo(page);
-
-    await openPalette(page);
-    await page.getByRole("option", { name: /Capture context/i }).first().click();
-    await expect(page.getByRole("dialog")).toBeVisible();
-
-    // Left in the URL, `?action=` would reopen on every refresh and would also
-    // make this a second working tab for the same workspace.
-    await expect(page).not.toHaveURL(/action=/);
-
-    await page.reload();
-    await expect(page.getByRole("dialog")).toHaveCount(0);
-  });
-
-  test("choosing a file goes to the project that owns it", async ({ page }) => {
-    await primePreferences(page);
-    await loadDemo(page);
-
-    await openPalette(page);
-    // The palette only indexes `file`/`folder` resources, and this is the one
-    // the demo dataset seeds. Asserted rather than skipped, so the test cannot
-    // silently stop covering anything.
-    await page.getByRole("combobox").fill("contextos repo");
-
-    const fileResult = page.getByRole("option", { name: /contextos repo/ }).first();
-    await expect(fileResult, "demo data must seed the folder resource").toBeVisible();
-    await fileResult.click();
-
-    // The selection must survive: the resources tab of the project that owns
-    // the file, never the bare Files page that discarded which file was picked.
-    await expect(page).toHaveURL(/#\/workspaces\/[^/]+\/resources/);
-  });
-
-  test("with no projects, the command says so instead of pretending", async ({
-    page,
-  }) => {
-    // No demo data: nothing to start a session on.
+  test("New investigation opens the naming dialog", async ({ page }) => {
     await primePreferences(page);
     await page.goto("/#/overview");
 
     await openPalette(page);
-    await page.getByRole("option", { name: /New session/i }).first().click();
+    await page.getByRole("option", { name: /New investigation/i }).first().click();
 
-    // It lands where a project is created, and no session dialog is claimed.
-    await expect(page).toHaveURL(/#\/workspaces$/);
-    await expect(
-      page.getByRole("heading", { name: /start .*session/i }),
-    ).toHaveCount(0);
+    await expect(page).toHaveURL(/#\/lab\?new=1/);
+    await expect(page.getByRole("dialog", { name: "New investigation" })).toBeVisible();
+  });
+
+  test("lists nothing for the hidden project, file and GitHub pages", async ({ page }) => {
+    await primePreferences(page);
+    await loadDemo(page);
+
+    await openPalette(page);
+    await page.getByRole("combobox").fill("contextos repo");
+    await expect(page.getByRole("option", { name: /contextos repo/ })).toHaveCount(0);
+    await page.getByRole("combobox").fill("projects");
+    await expect(page.getByRole("option", { name: /^Projects/ })).toHaveCount(0);
   });
 });
 
@@ -133,10 +66,10 @@ test.describe("command palette coverage", () => {
       .locator('[role="option"][data-command-id^="nav:"]:not([data-group="recent"])')
       .evaluateAll((els) => els.map((el) => el.getAttribute("data-command-id")!));
     await page.keyboard.press("Escape");
-    // 8 destinations, 7 investigation sections and 5 Tools sections at the
+    // 5 destinations, 7 investigation sections and 5 Tools sections at the
     // time of writing (Settings is no longer a route, see below); the
     // floor guards against the list silently emptying.
-    expect(ids.length).toBeGreaterThanOrEqual(16);
+    expect(ids.length).toBeGreaterThanOrEqual(13);
 
     for (const id of ids) {
       await openPalette(page);
@@ -172,8 +105,8 @@ test.describe("command palette coverage", () => {
         })),
       );
     await page.keyboard.press("Escape");
-    // 13 sections at the time of writing.
-    expect(sections.length).toBeGreaterThanOrEqual(13);
+    // 12 sections at the time of writing.
+    expect(sections.length).toBeGreaterThanOrEqual(12);
 
     for (const { id, label } of sections) {
       await openPalette(page);

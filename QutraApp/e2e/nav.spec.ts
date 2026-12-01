@@ -20,13 +20,8 @@ test("choosing an area shows its sections under the top bar, and each one acts",
   await waitForAppReady(page);
 
   await expect(page.locator("nav.rail")).toHaveCount(0);
-  const home = page.getByRole("navigation", { name: "Home sections" });
-  await home.getByRole("button", { name: "Projects" }).click();
-  await expect(page).toHaveURL(/#\/workspaces$/);
-  await expect(home.getByRole("button", { name: "Projects" })).toHaveAttribute(
-    "aria-current",
-    "page",
-  );
+  // Home is one page: no row of sections sits under the top bar.
+  await expect(page.locator(".subnav")).toHaveCount(0);
   await expect(areas(page).getByRole("button", { name: "Home" })).toHaveAttribute(
     "aria-current",
     "page",
@@ -52,7 +47,7 @@ test("choosing an area shows its sections under the top bar, and each one acts",
 
 test("the sections row slides in, and simply appears under reduced motion", async ({ page }) => {
   await primePreferences(page, HUD);
-  await page.goto("/#/overview");
+  await page.goto("/#/terminal");
   await waitForAppReady(page);
   await expect(page.locator(".subnav__in")).toHaveCSS("animation-name", "subnav-in");
 
@@ -65,11 +60,11 @@ test("the sections row slides in, and simply appears under reduced motion", asyn
 /* Definition of usable, criterion 2: the top bar, its sections row
    and the surface. The context panel and the run panel are on demand, so a
    fresh window shows neither. */
-test("the window has the top bar, its sections and the surface in every area", async ({
+test("the window has the top bar, its sections (where an area has some) and the surface", async ({
   page,
 }) => {
   await primePreferences(page, HUD);
-  for (const route of ["/overview", "/terminal", "/tools", "/jarvis", "/lab", "/files"]) {
+  for (const route of ["/overview", "/terminal", "/tools", "/jarvis", "/lab"]) {
     await page.goto(`/#${route}`);
     await waitForAppReady(page);
     const regions = await page.evaluate(() => {
@@ -89,6 +84,49 @@ test("the window has the top bar, its sections and the surface in every area", a
               : el.className || el.tagName,
       );
     });
-    expect(regions, route).toEqual(["top bar", "sections", "surface"]);
+    // Home is one page, so it has no row of sections.
+    expect(regions, route).toEqual(
+      route === "/overview" ? ["top bar", "surface"] : ["top bar", "sections", "surface"],
+    );
   }
 });
+
+/* Both switches for less motion (the app's setting and the OS query) must
+   stop smooth scrolling and every size transition, on the pages that animate. */
+for (const [name, setup] of [
+  ["the app setting", async (page: Page) => primePreferences(page, { ...HUD, reduceMotion: true })],
+  [
+    "the OS query",
+    async (page: Page) => {
+      await primePreferences(page, HUD);
+      await page.emulateMedia({ reducedMotion: "reduce" });
+    },
+  ],
+] as const) {
+  test(`reduced motion by ${name} stops size transitions and smooth scrolling`, async ({ page }) => {
+    await setup(page);
+    for (const route of ["/overview", "/lab?list=1", "/tools", "/terminal"]) {
+      await page.goto(`/#${route}`);
+      await waitForAppReady(page);
+      const moving = await page.evaluate(() => {
+        const out: string[] = [];
+        for (const el of document.querySelectorAll("*")) {
+          const css = getComputedStyle(el);
+          const seconds = css.transitionDuration.split(",").map((d) => parseFloat(d));
+          const props = css.transitionProperty.split(",").map((p) => p.trim());
+          props.forEach((prop, i) => {
+            const duration = seconds[i % seconds.length] ?? 0;
+            if (duration > 0 && /^(all|width|height|min-width|max-width)$/.test(prop)) {
+              out.push(`${el.tagName.toLowerCase()}.${el.className} ${prop}`);
+            }
+          });
+        }
+        return out;
+      });
+      expect(moving, route).toEqual([]);
+      expect(
+        await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior),
+      ).toBe("auto");
+    }
+  });
+}

@@ -50,15 +50,15 @@ test("turned on from the Qutra page, it guides a page, points at things and can 
   const panel = page.getByTestId("companion-panel");
   await expect(panel).toBeVisible();
   await expect(panel.getByText("On this page: Home")).toBeVisible();
-  await expect(panel.getByText("Step 1 of 4")).toBeVisible();
+  await expect(panel.getByText("Step 1 of 3")).toBeVisible();
 
   // "Show me" outlines the item the step is about, without touching it.
   await panel.getByRole("button", { name: "Next" }).click();
-  await expect(page.getByTestId("companion-step")).toContainText("Open Projects");
+  await expect(page.getByTestId("companion-step")).toContainText("Start an investigation");
   await panel.getByTestId("companion-show").click();
-  const projects = page.locator('[data-guide="home-workspaces"]');
-  await expect(projects).toHaveAttribute("data-guide-hit", "true");
-  await expect(projects).toHaveCSS("outline-style", "solid");
+  const lab = page.locator('[data-guide="area-lab"]');
+  await expect(lab).toHaveAttribute("data-guide-hit", "true");
+  await expect(lab).toHaveCSS("outline-style", "solid");
   await expect(page).toHaveURL(/#\/overview$/);
 
   // It follows the user to another page and shows that page's guide.

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within, cleanup } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { Database, getDb, setDbForTesting } from "@/lib/db/database";
@@ -79,6 +79,9 @@ function engagementWithScope(targets: string[] = []) {
 const realRefresh = useLabRuntime.getState().refresh;
 
 afterEach(() => {
+  // Unmount first: resetting the shared stores under a mounted tree would
+  // update it outside act().
+  cleanup();
   resetRuntime();
   useLabRuntime.setState({ refresh: realRefresh });
   resetBridgeForTesting();

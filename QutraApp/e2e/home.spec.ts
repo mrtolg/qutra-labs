@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
-import { loadDemo, primePreferences, waitForAppReady } from "./helpers";
+import { primePreferences, waitForAppReady } from "./helpers";
+import { seedLivedIn } from "./seedLivedIn";
 
 const HUD = { theme: "system", packId: "hud", themeMode: "dark", material: "none" };
 
@@ -32,15 +33,22 @@ test("Home starts a new investigation by kind", async ({ page }) => {
   await expect(dialog.getByLabel("What are you investigating?")).toHaveValue("pcap");
 });
 
-test("Home offers the most recent project as a link to resume", async ({ page }) => {
-  await primePreferences(page, HUD);
+test("Home shows one row per investigation and no project to resume", async ({ page }) => {
+  await seedLivedIn(page);
   await page.setViewportSize({ width: 1440, height: 900 });
-  await loadDemo(page);
+  await page.goto("/#/overview");
+  await waitForAppReady(page);
 
   const main = page.locator("main");
-  const resume = main.getByRole("region", { name: "Resume where you left off" });
-  const link = resume.getByRole("link", { name: /^Project · / });
-  await expect(link).toBeVisible();
-  await link.click();
-  await expect(page).toHaveURL(/#\/workspaces\/[^/]+$/);
+  await expect(main.locator(".home-wrap")).toBeVisible();
+  await expect(main.locator('a[href*="/workspaces"]')).toHaveCount(0);
+  await expect(main.locator("#home-resume")).toHaveCount(0);
+
+  const titles = await main.locator(".home-attn__where").allInnerTexts();
+  expect(titles.length).toBeGreaterThan(0);
+  expect(new Set(titles).size).toBe(titles.length);
+
+  const counts = await main.locator(".home-brief__stats dd").allInnerTexts();
+  expect(counts.length).toBeGreaterThan(0);
+  for (const count of counts) expect(count).toMatch(/^(0|[1-9]\d*)$/);
 });

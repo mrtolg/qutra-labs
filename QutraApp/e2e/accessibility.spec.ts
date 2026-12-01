@@ -12,7 +12,7 @@ import {
 
 /* WCAG 2.2 AA, checked by axe on the DOM the app actually renders.
 
-   Home is scanned in every pack and mode. Every route — each Lab view, each
+   Home is scanned in every pack and mode. Every route — each Lab view and each
    Settings section and each project tab included — is scanned in the modes
    the product ships as its identity: hud dark, hud light and high contrast.
    A review found white text on --danger in the Lab while this file scanned
@@ -60,36 +60,12 @@ async function violations(page: Page) {
   }));
 }
 
-/** Every route the router serves, with the ids the demo data gives it. */
-async function allRoutes(page: Page): Promise<string[]> {
-  await page.goto("/#/workspaces");
-  await waitForAppReady(page);
-  // Project rows and tabs navigate on click; they carry no href to read.
-  await page.locator("main tbody tr").first().click({ timeout: 10_000 });
-  await expect(page).toHaveURL(/#\/workspaces\/[^/?]+$/);
-  const hashPath = () => decodeURIComponent(new URL(page.url()).hash.slice(1));
-  const project = hashPath();
-  const tabs = page.locator('main [role="tablist"] [role="tab"]');
-  await tabs.first().waitFor({ timeout: 10_000 });
-  const tabCount = await tabs.count();
-  expect(tabCount, "the project page has tabs").toBeGreaterThan(3);
-  const projectTabs: string[] = [];
-  for (let i = 1; i < tabCount; i++) {
-    await tabs.nth(i).click({ timeout: 10_000 });
-    await expect(tabs.nth(i)).toHaveAttribute("aria-selected", "true");
-    projectTabs.push(hashPath());
-  }
-
+/** Every route the router serves, and each Settings section. */
+function allRoutes(): string[] {
   return [
     "/overview",
-    "/workspaces",
-    project,
-    ...projectTabs,
-    "/sessions/focus",
-    "/files",
     "/terminal",
     "/jarvis",
-    "/github",
     "/tools",
     ...LAB_VIEWS.map((view) => `/lab?view=${view}`),
     ...SETTINGS_SECTIONS.map((section) => `settings:${section}`),
@@ -130,7 +106,7 @@ for (const [packId, themeMode] of ROUTE_MODES) {
     test.setTimeout(240_000);
     await prime(page, packId, themeMode);
     await loadDemo(page);
-    const routes = await allRoutes(page);
+    const routes = allRoutes();
 
     const found: Record<string, unknown> = {};
     for (const route of routes) {
@@ -233,7 +209,7 @@ test("every input on every route has a visible label", async ({ page }) => {
     privateToolsEnabled: true,
   });
   await loadDemo(page);
-  const routes = await allRoutes(page);
+  const routes = allRoutes();
 
   const found: Record<string, string[]> = {};
   for (const route of routes) {
@@ -244,8 +220,7 @@ test("every input on every route has a visible label", async ({ page }) => {
   expect(found).toEqual({});
 });
 
-/* The GitHub repository search passed the check above while its
-   only label text was an .sr-only span. This is that markup, next to a Field. */
+/* A label whose only text is .sr-only does not count as visible. */
 test("a label whose only text is visually hidden does not count", async ({ page }) => {
   await prime(page, "hud", "dark");
   await page.goto("/#/overview");
@@ -253,7 +228,7 @@ test("a label whose only text is visually hidden does not count", async ({ page 
   await page.evaluate(() => {
     const host = document.createElement("div");
     host.innerHTML =
-      '<label class="github-repo-search"><svg aria-hidden="true" width="14" height="14"></svg>' +
+      '<label class="repo-search"><svg aria-hidden="true" width="14" height="14"></svg>' +
       '<span class="sr-only">Repositories</span><input placeholder="Repositories..." /></label>' +
       '<div class="field"><label for="label-check-visible">Search repositories</label>' +
       '<input id="label-check-visible" placeholder="Visible label case" /></div>';
@@ -264,19 +239,6 @@ test("a label whose only text is visually hidden does not count", async ({ page 
 
   expect(missing).toContain("Repositories...");
   expect(missing).not.toContain("Visible label case");
-});
-
-test("the GitHub repository search keeps a visible name while the user types", async ({ page }) => {
-  await prime(page, "hud", "dark");
-  await page.goto("/#/github");
-  await waitForAppReady(page);
-  await page.getByRole("button", { name: "Preview with demo data" }).click();
-
-  const search = page.getByLabel("Search repositories");
-  await search.fill("sigma");
-
-  await expect(page.locator("label", { hasText: "Search repositories" })).toBeVisible();
-  expect(await inputsWithoutVisibleLabel(page)).toEqual([]);
 });
 
 test("keyboard focus is always visible on Home", async ({ page }) => {

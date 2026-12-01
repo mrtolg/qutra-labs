@@ -5,7 +5,6 @@ export const SETTINGS_SECTIONS = [
   "appearance",
   "languageRegion",
   "shortcuts",
-  "capture",
   "privacy",
   "permissions",
   "ai",

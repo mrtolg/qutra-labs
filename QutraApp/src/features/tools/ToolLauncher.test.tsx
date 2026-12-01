@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within, cleanup } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { Database, getDb, setDbForTesting } from "@/lib/db/database";
@@ -81,6 +81,9 @@ interface MountOptions {
   /** The registrations a refresh reads, once the scan registered something. */
   refreshTo?: NativeToolInstallation[];
 }
+
+/** Lets the bridge's pending reads land inside act(), before a sync test ends. */
+const settled = () => act(async () => undefined);
 
 function mount({
   engagement,
@@ -163,6 +166,9 @@ const spoken = { ignore: '[aria-hidden="true"] *, script, style' };
 const realState = useLabRuntime.getState();
 
 afterEach(() => {
+  // Unmount first: resetting the shared stores under a mounted tree would
+  // update it outside act().
+  cleanup();
   useLabRuntime.setState(realState, true);
   useTerminalTabs.setState({ tabs: [], activeId: null, reseedAllowed: true });
   useUi.setState({ toasts: [] });
@@ -173,8 +179,9 @@ afterEach(() => {
 });
 
 describe("Tool launcher", () => {
-  it("counts registered programs from Rust's records", () => {
+  it("counts registered programs from Rust's records", async () => {
     mount({ installations: [installation(NMAP, "Nmap"), installation(ZAP, "ZAP")] });
+    await settled();
     expect(screen.getByText("2 registered · identity checked at launch")).toBeInTheDocument();
   });
 
@@ -224,11 +231,12 @@ describe("Tool launcher", () => {
     expect(refresh).toHaveBeenCalled();
   });
 
-  it("sends a changed program to the Lab for review instead of launching it", () => {
+  it("sends a changed program to the Lab for review instead of launching it", async () => {
     mount({
       installations: [installation(GHIDRA, "Ghidra", { changedSinceVerify: true })],
       bound: [["ghidra", GHIDRA]],
     });
+    await settled();
     const ghidra = tile("Ghidra");
 
     expect(within(ghidra).getByText("Needs a look", spoken)).toBeInTheDocument();
@@ -447,12 +455,13 @@ describe("Tool launcher", () => {
     expect(await within(tile("Nmap")).findByText("Ready", spoken)).toBeInTheDocument();
   });
 
-  it("runs a ready program in the investigation worked on last", () => {
+  it("runs a ready program in the investigation worked on last", async () => {
     mount({
       engagement: { id: "eng-1", title: "Acme web test" },
       installations: [installation(NMAP, "Nmap")],
       bound: [["nmap", NMAP]],
     });
+    await settled();
     const run = within(tile("Nmap")).getByRole("link", { name: "Run in investigation" });
     expect(run).toHaveAttribute("href", `/tools?view=registered&e=eng-1&tool=${NMAP}`);
     expect(run).toHaveAttribute(
@@ -472,8 +481,9 @@ describe("Tool launcher", () => {
     expect(within(dialog).getByRole("button", { name: "Official page" })).toBeInTheDocument();
   });
 
-  it("shows the bundled official logo and keeps the letter tile where there is none", () => {
+  it("shows the bundled official logo and keeps the letter tile where there is none", async () => {
     mount();
+    await settled();
     expect(tile("Nmap").querySelector("img")?.getAttribute("src")).toMatch(/nmap\.png/);
     expect(tile("TShark").querySelector("img")?.getAttribute("src")).toMatch(/wireshark\.png/);
     const masscan = tile("Masscan");

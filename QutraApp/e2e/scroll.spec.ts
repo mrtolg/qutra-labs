@@ -138,12 +138,9 @@ for (const height of HEIGHTS) {
    so nothing failed until an unrelated scroll test timed out. */
 const CORE_ROUTES = [
   "/#/overview",
-  "/#/workspaces",
-  "/#/files",
   "/#/tools",
   "/#/lab",
   "/#/terminal",
-  "/#/github",
   "/#/jarvis",
 ];
 

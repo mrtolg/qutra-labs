@@ -259,19 +259,39 @@ describe("Home brief", () => {
     expect(screen.getByRole("heading", { name: "2 things need your attention" })).toBeInTheDocument();
     const panel = screen.getByRole("region", { name: "Needs attention" });
     const items = within(panel).getAllByRole("listitem");
+    expect(items).toHaveLength(2);
+    expect(items[0]).toHaveTextContent("Portal test");
     expect(items[0]).toHaveTextContent("Important findings waiting for review (1)");
     expect(within(items[0]!).getByRole("link", { name: "Review findings" })).toHaveAttribute(
       "href",
       `/lab?e=${web}&view=findings`,
     );
+    expect(items[1]).toHaveTextContent("Office hosts");
     expect(items[1]).toHaveTextContent("Under way without a scope");
     expect(within(items[1]!).getByRole("link", { name: "Set scope" })).toHaveAttribute(
       "href",
       `/lab?e=${host}&view=scope`,
     );
     const glance = screen.getByLabelText("At a glance");
-    expect(glance).toHaveTextContent(/open investigations\s*02/);
-    expect(glance).toHaveTextContent(/critical\s*01/);
+    expect(glance).toHaveTextContent(/open investigations\s*2/);
+    expect(glance).toHaveTextContent(/critical\s*1/);
+  });
+
+  it("gives one row to an investigation with several things waiting, and counts rows", () => {
+    freshDb();
+    const db = getDb();
+    const web = createEngagement("Portal test", "web");
+    db.collection("engagements").patch(web, { status: "active" });
+    important(web, "high", "f-high");
+    renderHome();
+
+    expect(screen.getByRole("heading", { name: "One thing needs your attention" })).toBeInTheDocument();
+    const panel = screen.getByRole("region", { name: "Needs attention" });
+    const items = within(panel).getAllByRole("listitem");
+    expect(items).toHaveLength(1);
+    expect(items[0]).toHaveTextContent("Important findings waiting for review (1)");
+    expect(items[0]).toHaveTextContent("Under way without a scope");
+    expect(within(items[0]!).getAllByRole("link")).toHaveLength(2);
   });
 
   it("says nothing is waiting once the findings are reviewed", () => {
@@ -290,32 +310,26 @@ describe("Home brief", () => {
   });
 });
 
-describe("Home resume", () => {
-  it("links to the most recently active project", () => {
+describe("Home and projects", () => {
+  it("has no resume panel and no project line, even with a project saved", () => {
     freshDb();
-    const put = (id: string, name: string, lastActivityAt: number, status = "active") =>
-      getDb()
-        .collection("workspaces")
-        .put({
-          id,
-          name,
-          color: "#3cc",
-          icon: "folder",
-          type: "software",
-          status,
-          createdAt: NOW,
-          updatedAt: NOW,
-          lastActivityAt,
-        } as never);
-    put("ws_old", "Older project", NOW - 60_000);
-    put("ws_new", "qutra-app", NOW - 1_000);
-    put("ws_gone", "Archived one", NOW, "archived");
+    getDb()
+      .collection("workspaces")
+      .put({
+        id: "ws_new",
+        name: "qutra-app",
+        color: "#3cc",
+        icon: "folder",
+        type: "software",
+        status: "active",
+        createdAt: NOW,
+        updatedAt: NOW,
+        lastActivityAt: NOW,
+      } as never);
     renderHome();
-
-    const panel = screen.getByRole("region", { name: "Resume where you left off" });
-    const link = within(panel).getByRole("link", { name: /Project · qutra-app/ });
-    expect(link).toHaveAttribute("href", "/workspaces/ws_new");
-    expect(within(panel).queryByText(/Archived one/)).toBeNull();
+    expect(screen.queryByRole("region", { name: "Resume where you left off" })).toBeNull();
+    expect(screen.queryByText(/qutra-app/)).toBeNull();
+    expect(document.querySelector('a[href^="/workspaces"]')).toBeNull();
   });
 });
 

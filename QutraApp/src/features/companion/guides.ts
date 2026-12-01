@@ -114,9 +114,8 @@ const step = (page: string, n: number, target?: string): GuideStep => ({
 export const GUIDES: Record<GuidedPage, readonly GuideStep[]> = {
   overview: [
     step("overview", 1),
-    step("overview", 2, "home-workspaces"),
-    step("overview", 3, "area-lab"),
-    step("overview", 4, "search"),
+    step("overview", 2, "area-lab"),
+    step("overview", 3, "search"),
   ],
   projects: [step("projects", 1, "projects-new"), step("projects", 2), step("projects", 3)],
   files: [step("files", 1, "files-add"), step("files", 2), step("files", 3)],
