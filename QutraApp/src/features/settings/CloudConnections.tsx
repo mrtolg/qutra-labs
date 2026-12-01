@@ -24,13 +24,13 @@ import { useUi } from "@/state/ui";
 import { refreshKeyStatuses } from "./cloudKeyStatus";
 
 /**
- * Cloud keys for Jarvis (spec 2026-10-07 §7): one list of up to ten API
+ * Cloud keys for Qutra (spec 2026-10-07 §7): one list of up to ten API
  * keys. The service is recognised from how a key starts. A key goes to Rust
  * and never comes back: its row says only the service and the last four
  * characters. Below the list, each service that has a key shows its model
  * and a test; the model the user picks is kept in preferences for when
- * Jarvis talks through it. Which connection Jarvis uses is chosen in
- * `JarvisRoutePicker`, or with a service's own "Use for Jarvis" button.
+ * Qutra talks through it. Which connection Qutra uses is chosen in
+ * `AssistantRoutePicker`, or with a service's own "Use for Qutra" button.
  * When a service has several keys, the newest one is used.
  */
 export function CloudConnections() {
@@ -142,7 +142,7 @@ function Keys() {
     () => (["anthropic", "openai"] as const).filter((p) => entries?.some((e) => e.provider === p)),
     [entries],
   );
-  // Removing a service's only key leaves Jarvis without one for it.
+  // Removing a service's only key leaves Qutra without one for it.
   const removingInUse =
     removing !== null &&
     removing.provider !== "brave" &&
@@ -273,7 +273,7 @@ type TestState =
   | { kind: "ok"; models: ModelInfo[] }
   | { kind: "error"; error: AiError };
 
-/** One service that has a key: its test, the model Jarvis uses through it. */
+/** One service that has a key: its test, the model Qutra uses through it. */
 function ModelCard({ provider }: { provider: ChatKeyProvider }) {
   const { t } = useT();
   const prefs = usePreferences();
@@ -296,7 +296,7 @@ function ModelCard({ provider }: { provider: ChatKeyProvider }) {
     }
   };
 
-  const useForJarvis = () => {
+  const useForAssistant = () => {
     getDb().prefs.set({
       aiProvider: route,
       ...(provider === "openai" ? { aiOpenAiPreset: "openai" as const } : {}),
@@ -350,7 +350,7 @@ function ModelCard({ provider }: { provider: ChatKeyProvider }) {
           {test.kind === "testing" ? t("settings.cloud.testing") : t("settings.cloud.test")}
         </button>
         {!inUseHere && (
-          <button type="button" className="btn btn--ghost btn--sm" onClick={useForJarvis}>
+          <button type="button" className="btn btn--ghost btn--sm" onClick={useForAssistant}>
             {t("settings.route.useThis")}
           </button>
         )}

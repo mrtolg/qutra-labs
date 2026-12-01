@@ -49,12 +49,12 @@ export const SavedMessageSchema = z.object({
   /** An investigation's summary that went with this question, after the
       consent card; it goes before the question's text. */
   context: z.string().optional(),
-  /** Jarvis's memory and the user's instructions, carried by the first
+  /** Qutra's memory and the user's instructions, carried by the first
       question of a conversation that goes to the cloud; masked with it and
       counted in its sent line. Goes before the summary and the question. */
   personal: z.string().optional(),
   /** The instructions of the skill picked for this question; they go with
-      it, after Jarvis's memory and before the question. */
+      it, after Qutra's memory and before the question. */
   skill: z.string().optional(),
   /** The pages a web-enabled answer drew on, cited ones first. */
   sources: z
@@ -88,7 +88,7 @@ export const SavedMessageSchema = z.object({
 });
 export type SavedMessage = z.infer<typeof SavedMessageSchema>;
 
-/** Where Jarvis's answers come from: a model on this computer, or a cloud
+/** Where Qutra's answers come from: a model on this computer, or a cloud
     connection with its model. */
 export const ModelChoiceSchema = z.discriminatedUnion("provider", [
   z.object({ provider: z.literal("local"), model: z.string().min(1) }),
@@ -149,14 +149,14 @@ export type ConversationFolder = z.infer<typeof ConversationFolderSchema>;
 
 export const MAX_MEMORY_LENGTH = 500;
 
-/** One thing Jarvis remembers about the user, written or kept by them. */
-export const JarvisMemorySchema = z.object({
+/** One thing Qutra remembers about the user, written or kept by them. */
+export const AssistantMemorySchema = z.object({
   id: z.string().min(1),
   text: z.string().min(1).max(MAX_MEMORY_LENGTH),
   createdAt: ts,
   updatedAt: ts,
 });
-export type JarvisMemory = z.infer<typeof JarvisMemorySchema>;
+export type AssistantMemory = z.infer<typeof AssistantMemorySchema>;
 
 export type IdFactory = (prefix: string) => string;
 

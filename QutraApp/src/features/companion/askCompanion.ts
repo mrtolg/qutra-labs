@@ -1,8 +1,8 @@
 import type { AssistantMessage } from "@/domain/localAssistant";
 import { latestConversation } from "@/domain/conversations";
 import type { Preferences } from "@/domain/types";
-import { connectionName } from "@/features/jarvis/CloudParts";
-import { resolveModel, targetOf } from "@/features/jarvis/jarvisModel";
+import { connectionName } from "@/features/assistant/CloudParts";
+import { resolveModel, targetOf } from "@/features/assistant/assistantModel";
 import { aiConnections, isAiError } from "@/lib/aiConnections";
 import { streamCloudChat } from "@/lib/cloudAssistant";
 import { getDb } from "@/lib/db/database";

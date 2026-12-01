@@ -4,7 +4,7 @@ import { fileKindLabelKey } from "./fileKinds";
 
 /* The words for what a built-in analysis, or a program outside Qutra Labs
    (ExifTool, YARA, capinfos), found, shared by the Önerilen analiz panel
-   and the investigation summary Jarvis may receive, so both say the same
+   and the investigation summary Qutra may receive, so both say the same
    thing. Lab-only. */
 
 type Translate = (key: MessageKey, params?: Record<string, string | number>) => string;

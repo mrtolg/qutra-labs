@@ -203,7 +203,7 @@ export interface AssistantMessage {
   context?: string;
   /** On a web-enabled answer: the pages it drew on, cited ones first. */
   sources?: import("./conversations").WebSource[];
-  /** On the first cloud question: Jarvis's memory and instructions. */
+  /** On the first cloud question: Qutra's memory and instructions. */
   personal?: string;
   /** On a question asked with a skill: its instructions. */
   skill?: string;

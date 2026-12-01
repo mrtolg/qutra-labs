@@ -1,7 +1,7 @@
 import { getDb } from "@/lib/db/database";
 import { localEngine } from "@/lib/localEngine/client";
 
-/* The models Jarvis can run on this computer. This is the one place the
+/* The models Qutra can run on this computer. This is the one place the
    chat asks for them, so the local engine behind it can change without the
    chat changing. The engine is Qutra's own (ADR 0016): Rust reads the app's
    models folder and Ollama's model store in place, so Ollama need not run. */
@@ -23,7 +23,7 @@ export class LocalModelsUnavailable extends Error {
   }
 }
 
-/** The local models. Resolves to [] while Jarvis's local engine is switched
+/** The local models. Resolves to [] while Qutra's local engine is switched
     off (nothing is asked then); rejects with `LocalModelsUnavailable` when it
     is on and cannot be asked. A model that needs its one-time copy is listed:
     choosing it leads to the step that prepares it. One the engine cannot run

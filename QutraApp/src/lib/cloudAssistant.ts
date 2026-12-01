@@ -4,7 +4,7 @@ import type { AssistantMessage } from "@/domain/localAssistant";
 import type { WebSource } from "@/domain/conversations";
 import type { AiError, AiTarget } from "@/lib/aiConnections";
 
-/* Jarvis through a cloud connection. Rust reads the key, masks
+/* Qutra through a cloud connection. Rust reads the key, masks
    secrets in the user's messages, sends the conversation to the
    address the key was saved for and streams the answer on `ai://stream`
    (src-tauri/src/ai/chat.rs). The page sends the conversation; no project
@@ -82,7 +82,7 @@ function cloudEntries(messages: readonly AssistantMessage[]): CloudEntry[] {
       continue;
     }
     // A question about an investigation carries its summary first, and
-    // the first one Jarvis's memory and instructions before that.
+    // the first one Qutra's memory and instructions before that.
     if (m.role === "user" && (m.context || m.personal || m.skill)) {
       const content = [m.personal, m.skill, m.context, m.content].filter(Boolean).join("\n\n");
       out.push({ out: { role: "user", content }, from: m });

@@ -4,7 +4,7 @@ import { findingCollectionSchemas } from "./findings";
 import {
   ConversationFolderSchema,
   ConversationSchema,
-  JarvisMemorySchema,
+  AssistantMemorySchema,
 } from "./conversations";
 import {
   DEFAULT_ASSISTANT_BASE_URL,
@@ -565,11 +565,12 @@ export const PreferencesSchema = z.object({
   // .catch: a preset a newer version adds must not reset every preference.
   aiOpenAiPreset: z.enum(["openai", "gemini", "openrouter", "groq", "custom"]).catch("openai"),
   aiModels: z.record(z.string(), z.string()).default({ anthropic: "claude-opus-5-5" }),
-  /* The connection Jarvis talks through: the local model, Claude,
+  /* The connection Qutra talks through: the local model, Claude,
      or the OpenAI-compatible service chosen above. */
   aiProvider: z.enum(["ollama", "anthropic", "openai_compat"]).catch("ollama"),
-  /* Jarvis's own settings: the history panel, memory and
-     personalization. Memory entries are the `jarvisMemories` collection. */
+  /* Qutra's own settings: the history panel, memory and
+     personalization. Memory entries are the `jarvisMemories` collection.
+     The jarvis* names are kept for stored data. */
   jarvisHistoryOpen: z.boolean().catch(true).default(true),
   jarvisMemoryEnabled: z.boolean().catch(true).default(true),
   jarvisAboutYou: z.string().max(1500).catch("").default(""),
@@ -611,10 +612,10 @@ export const collectionSchemas = {
   permissions: PermissionGrantSchema,
   exclusions: ExclusionRuleSchema,
   aiProviders: AiProviderConfigSchema,
-  // Saved assistant conversations, their folders and Jarvis's memory.
+  // Saved assistant conversations, their folders and Qutra's memory.
   conversations: ConversationSchema,
   conversationFolders: ConversationFolderSchema,
-  jarvisMemories: JarvisMemorySchema,
+  jarvisMemories: AssistantMemorySchema,
   // Authorized Security Laboratory object families.
   ...labCollectionSchemas,
   // Normalized findings, evidence, remediation and reports.

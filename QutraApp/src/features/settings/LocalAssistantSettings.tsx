@@ -4,11 +4,11 @@ import { ASSISTANT_CONTEXT_CHOICES, type AssistantContextTokens } from "@/domain
 import { getDb, useCollection, usePreferences } from "@/lib/db/database";
 import { clearAllConversations } from "@/lib/db/conversations";
 import { type AssistantHealth, localAssistant } from "@/lib/localAssistant/client";
-import { AssistantReadiness } from "@/features/jarvis/AssistantReadiness";
+import { AssistantReadiness } from "@/features/assistant/AssistantReadiness";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useT } from "@/lib/i18n";
 
-/* Settings -> Jarvis on the local model (ADR 0010 / 0016, §3.14).
+/* Settings -> Qutra on the local model (ADR 0010 / 0016, §3.14).
 
    The readiness check never runs on mount: only when the user presses Test
    connection or picks a model. Opening Settings starts no engine and

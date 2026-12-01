@@ -1,4 +1,4 @@
-//! Cloud AI connections for Jarvis (spec 2026-10-07 §7; D8, D11): the
+//! Cloud AI connections for Qutra (spec 2026-10-07 §7; D8, D11): the
 //! connection targets, write-only keys, and listing a connection's models.
 //! Every call goes from Rust; the page's content security policy stays shut.
 

@@ -5,7 +5,7 @@ import { Database, getDb, setDbForTesting } from "@/lib/db/database";
 import { MemoryStorageAdapter } from "@/lib/db/storage";
 import { createEngagement } from "@/services/appService";
 import { appendTurn, createConversation } from "@/lib/db/conversations";
-import { useJarvisUi } from "@/features/jarvis/jarvisUi";
+import { useAssistantUi } from "@/features/assistant/assistantUi";
 import { LAB_VIEW_DEFS } from "./workbench/navConfig";
 import { SubNav } from "./SubNav";
 
@@ -95,7 +95,7 @@ describe("SubNav", () => {
   it("acts on the Qutra page: shows or hides its history, opens its settings, starts one empty conversation", async () => {
     const db = new Database(new MemoryStorageAdapter());
     setDbForTesting(db);
-    useJarvisUi.setState({ settings: null });
+    useAssistantUi.setState({ settings: null });
     const first = await createConversation(db, { now: 1 });
     await appendTurn(db, {
       conversationId: first.id,
@@ -115,7 +115,7 @@ describe("SubNav", () => {
     expect(screen.getByRole("button", { name: "History" })).toHaveAttribute("aria-pressed", "false");
 
     fireEvent.click(screen.getByRole("button", { name: "Qutra settings" }));
-    expect(useJarvisUi.getState().settings).toBe("personal");
+    expect(useAssistantUi.getState().settings).toBe("personal");
 
     const startNew = () => screen.getAllByRole("button", { name: "New conversation" }).at(-1)!;
     fireEvent.click(startNew());

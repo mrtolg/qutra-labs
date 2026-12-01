@@ -16,7 +16,7 @@ export function AdvancedSection() {
   return (
     <>
       <section className="settings-section">
-        {/* Private Lab and the Jarvis switches live in Permissions, with
+        {/* Private Lab and the Qutra switches live in Permissions, with
             their state, dates and what turning them off stops. */}
         <div className="setting-row">
           <div>

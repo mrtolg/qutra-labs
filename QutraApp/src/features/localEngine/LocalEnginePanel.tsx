@@ -18,7 +18,7 @@ import { useUi } from "@/state/ui";
 import { useLocalEngine } from "./useLocalEngine";
 import "./localEngine.css";
 
-/* Jarvis's local engine, as one strip (ADR 0016): the three things a local
+/* Qutra's local engine, as one strip (ADR 0016): the three things a local
    answer needs, in the order it needs them -- the engine, the model, the
    answer -- and the one step that stands between the user and it. */
 

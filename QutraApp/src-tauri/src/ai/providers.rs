@@ -1,4 +1,4 @@
-//! The cloud connections Jarvis can use (spec 2026-10-07 §7.1, §7.3; D8):
+//! The cloud connections Qutra can use (spec 2026-10-07 §7.1, §7.3; D8):
 //! Anthropic (Claude), and OpenAI-compatible services by preset. A preset's
 //! address is fixed here; only "custom" takes an address, and that one is
 //! bound to its key when the key is saved (see `keys.rs`).

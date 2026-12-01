@@ -15,7 +15,7 @@ import { isSensitiveObservation } from "./observationEvidence";
 import { maskForReport } from "./reportBuild";
 import { en } from "@/lib/i18n/en";
 
-/* An investigation's summary as Jarvis may receive it (spec D9,
+/* An investigation's summary as Qutra may receive it (spec D9,
    §7.5): target names, files, scan summaries and
    finding titles, in the app's language, and nothing else. No evidence
    content, raw output, hash or sensitive value goes in, folder paths and

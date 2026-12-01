@@ -17,7 +17,7 @@ import "./workbench.css";
  * The workbench below the top bar and its sub-tab row: Surface │ Context
  * panel, the last on demand. The side rail is gone (one navigation bar).
  * Routed pages render into the main surface via KeepAliveSurfaces, which
- * keeps Terminal and Jarvis mounted after first visit so a route change does
+ * keeps Terminal and Qutra mounted after first visit so a route change does
  * not end a live PTY or an in-flight assistant turn.
  */
 export function Workbench() {

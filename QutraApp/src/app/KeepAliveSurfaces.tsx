@@ -6,9 +6,9 @@ import { Load } from "@/app/Load";
 import TerminalPage from "@/features/terminal/TerminalPage";
 import { closeManagedTerminals } from "@/features/terminal/managedTerminals";
 
-/* Jarvis mounts on its first visit anyway, so its code loads then too,
+/* Qutra mounts on its first visit anyway, so its code loads then too,
    outside the first-paint bundle. */
-const JarvisPage = lazy(withDeferredCopy(() => import("@/features/jarvis/JarvisPage")));
+const AssistantPage = lazy(withDeferredCopy(() => import("@/features/assistant/AssistantPage")));
 
 /* Terminal and assistant turns must outlive the route that first showed
    them. Unmount of a retained owner is not navigation, and it
@@ -21,21 +21,22 @@ export function KeepAliveSurfaces() {
   const { pathname } = useLocation();
   const [mounted, setMounted] = useState({
     terminal: pathname === "/terminal",
-    jarvis: pathname === "/jarvis",
+    // The route keeps its stored name: saved workbench tabs point at /jarvis.
+    assistant: pathname === "/jarvis",
   });
 
   const terminalActive = pathname === "/terminal";
-  const jarvisActive = pathname === "/jarvis";
+  const assistantActive = pathname === "/jarvis";
 
   if (terminalActive && !mounted.terminal) {
     setMounted((current) => ({ ...current, terminal: true }));
   }
-  if (jarvisActive && !mounted.jarvis) {
-    setMounted((current) => ({ ...current, jarvis: true }));
+  if (assistantActive && !mounted.assistant) {
+    setMounted((current) => ({ ...current, assistant: true }));
   }
 
   const terminalMounted = mounted.terminal || terminalActive;
-  const jarvisMounted = mounted.jarvis || jarvisActive;
+  const assistantMounted = mounted.assistant || assistantActive;
 
   useEffect(() => {
     if (!terminalActive) return;
@@ -62,20 +63,20 @@ export function KeepAliveSurfaces() {
           </ErrorBoundary>
         </div>
       )}
-      {jarvisMounted && (
+      {assistantMounted && (
         <div
           className="keep-alive-page"
-          hidden={!jarvisActive}
-          data-testid="keepalive-jarvis"
+          hidden={!assistantActive}
+          data-testid="keepalive-assistant"
         >
           <ErrorBoundary>
             <Load>
-              <JarvisPage />
+              <AssistantPage />
             </Load>
           </ErrorBoundary>
         </div>
       )}
-      {terminalActive || jarvisActive ? null : (
+      {terminalActive || assistantActive ? null : (
         <ErrorBoundary>
           <Outlet />
         </ErrorBoundary>

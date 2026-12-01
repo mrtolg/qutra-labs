@@ -961,7 +961,7 @@ async fn ai_list_models(
     ai::models::list_models(&client, target, &cred).await
 }
 
-/* Cloud turns: Jarvis talks through Claude or an OpenAI-compatible
+/* Cloud turns: Qutra talks through Claude or an OpenAI-compatible
 service. One turn at a time; the key is read here and goes only to the address
 it was saved for. Events go out on `ai://stream`, ending in one `done` or
 `error`. The user's exclusions are read here too, from the core's own store:
@@ -1516,7 +1516,7 @@ pub fn run() {
             app.manage(InvestigationFiles::load(&app_data));
             app.manage(tool_logos::ToolLogos::load(&app_data));
             app.manage(AnalysisStore::load(&app_data));
-            // Jarvis's local engine: started on demand, stopped when idle
+            // Qutra's local engine: started on demand, stopped when idle
             // (ADR 0016). Its build and the user's models live under the
             // app's local data folder.
             app.manage(local_engine::LocalEngine::new(

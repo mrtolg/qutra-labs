@@ -566,7 +566,7 @@ fn plain_message(role: &str, content: String) -> engine_chat::ChatMessage {
 }
 
 /// The guard line goes into the system message of every turn that has the
-/// internet on, after anything already there (Jarvis's memory, the context
+/// internet on, after anything already there (Qutra's memory, the context
 /// frame), and the web text goes ahead of the user's last question. The
 /// frame's own markers are not touched.
 fn apply_web(messages: &mut Vec<engine_chat::ChatMessage>, gathered: Option<&Gathered>) {

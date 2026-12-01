@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import { FileLock2 } from "lucide-react";
-import { RevokeCloudConsent } from "@/features/lab/AskJarvis";
+import { RevokeCloudConsent } from "@/features/lab/AskAssistant";
 import { useCollection } from "@/lib/db/database";
 import { useT } from "@/lib/i18n";
 import { formatDate } from "@/lib/time";
