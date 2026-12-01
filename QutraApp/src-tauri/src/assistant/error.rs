@@ -103,6 +103,11 @@ pub enum AssistantError {
     /// The renderer asked for a turn with more messages or more content than
     /// a start accepts. Refused before any network work.
     RequestTooLarge,
+    /// A turn asked for a JSON answer with a schema that is not an object.
+    ResponseSchemaInvalid,
+    /// A turn asked for a JSON answer with a schema past
+    /// `engine_chat::MAX_RESPONSE_SCHEMA_BYTES`.
+    ResponseSchemaTooLarge,
     /// The local engine could not serve the turn (ADR 0016): not
     /// installed, the model needs preparing or is not supported, the engine
     /// failed to start or load, or the conversation outgrew its context.
@@ -152,6 +157,8 @@ impl AssistantError {
             Self::RequestIdReused => "request_id_reused".into(),
             Self::ResponseTooLarge => "response_too_large".into(),
             Self::RequestTooLarge => "request_too_large".into(),
+            Self::ResponseSchemaInvalid => "response_schema_invalid".into(),
+            Self::ResponseSchemaTooLarge => "response_schema_too_large".into(),
             Self::LocalEngine(code) => code.clone(),
             Self::Web(code) => (*code).into(),
             Self::Http(status) => format!("http_{status}"),
@@ -261,6 +268,14 @@ mod tests {
             "response_too_large"
         );
         assert_eq!(AssistantError::RequestTooLarge.code(), "request_too_large");
+        assert_eq!(
+            AssistantError::ResponseSchemaInvalid.code(),
+            "response_schema_invalid"
+        );
+        assert_eq!(
+            AssistantError::ResponseSchemaTooLarge.code(),
+            "response_schema_too_large"
+        );
         // The internet step's codes are the keys of the localized copy.
         assert_eq!(
             AssistantError::Web("web_search_key_missing").code(),

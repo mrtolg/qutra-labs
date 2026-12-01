@@ -51,7 +51,7 @@ async fn turn(
     messages: &[ChatMessage],
     tools: Option<serde_json::Value>,
 ) -> (String, Vec<engine_chat::ToolCall>) {
-    let body = engine_chat::chat_request(model, messages, tools);
+    let body = engine_chat::chat_request(model, messages, tools, None);
     let response =
         engine_chat::open_chat_stream(&engine_chat::client().unwrap(), origin, key, &body)
             .await

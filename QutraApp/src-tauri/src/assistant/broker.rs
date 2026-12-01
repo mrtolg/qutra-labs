@@ -11,7 +11,9 @@ use std::sync::Mutex;
 use serde::{Deserialize, Serialize};
 use tauri::async_runtime::JoinHandle;
 
-use super::{audit::AuditLog, error::AssistantError, tools::ApprovalAction};
+use super::{
+    audit::AuditLog, engine_chat::ConstrainedOutput, error::AssistantError, tools::ApprovalAction,
+};
 use crate::ai::web::WebSource;
 
 /// Event payload pushed to the renderer on `assistant://stream`.
@@ -251,6 +253,38 @@ pub struct StartRequest {
     /// model itself still gets no network and no new tool.
     #[serde(default)]
     pub web_access: bool,
+    /// A JSON Schema the answer must match. Present only on a one-shot
+    /// completion (a finding draft); such a turn runs with no tools and no
+    /// internet step whatever the two switches above say.
+    #[serde(default)]
+    pub response_schema: Option<serde_json::Value>,
+    /// Read only with `response_schema`; clamped by `ConstrainedOutput`.
+    #[serde(default)]
+    pub max_tokens: Option<u32>,
+    /// Read only with `response_schema`; clamped by `ConstrainedOutput`.
+    #[serde(default)]
+    pub temperature: Option<f64>,
+}
+
+impl StartRequest {
+    /// The answer's schema and sampling, checked. `None` for a chat turn.
+    pub fn constrained_output(&self) -> Result<Option<ConstrainedOutput>, AssistantError> {
+        self.response_schema
+            .clone()
+            .map(|schema| ConstrainedOutput::new(schema, self.max_tokens, self.temperature))
+            .transpose()
+    }
+
+    /// Whether the internet step runs: asked for, and not a constrained turn.
+    pub fn wants_web(&self) -> bool {
+        self.web_access && self.response_schema.is_none()
+    }
+
+    /// Whether this turn may be offered tools at all. Consent is still
+    /// required on top (`commands::agent_tools_should_be_offered`).
+    pub fn may_offer_tools(&self) -> bool {
+        self.agent_tools_enabled && self.response_schema.is_none()
+    }
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -358,6 +392,7 @@ impl AssistantState {
         if request.messages.len() > MAX_START_MESSAGES || content_bytes > MAX_START_CONTENT_BYTES {
             return Err(AssistantError::RequestTooLarge);
         }
+        request.constrained_output()?;
         let mut active = self.lock();
         if active.is_some() {
             // One inference at a time. A second start is refused rather than
@@ -674,6 +709,9 @@ mod tests {
             auto_approve_reads: false,
             agent_tools_enabled: false,
             web_access: false,
+            response_schema: None,
+            max_tokens: None,
+            temperature: None,
         }
     }
 
@@ -809,6 +847,49 @@ mod tests {
         assert!(!state.is_busy());
         too_big.messages = vec![message("x".repeat(MAX_START_CONTENT_BYTES))];
         assert!(state.try_reserve(&too_big).is_ok());
+    }
+
+    #[test]
+    fn an_oversized_response_schema_is_refused_before_it_takes_the_slot() {
+        let state = AssistantState::default();
+        let mut oversized = request_with_id("schema", true, "m");
+        oversized.response_schema = Some(serde_json::json!({
+            "type": "object",
+            "description": "x".repeat(super::super::engine_chat::MAX_RESPONSE_SCHEMA_BYTES),
+        }));
+        assert_eq!(
+            state.try_reserve(&oversized).unwrap_err().code(),
+            "response_schema_too_large"
+        );
+        assert!(!state.is_busy());
+    }
+
+    #[test]
+    fn a_constrained_turn_gets_no_tools_and_no_web_whatever_the_switches_say() {
+        let request: StartRequest = serde_json::from_value(serde_json::json!({
+            "requestId": "r1",
+            "enabled": true,
+            "model": "m",
+            "contextTokens": 8192,
+            "messages": [],
+            "agentToolsEnabled": true,
+            "webAccess": true,
+            "responseSchema": { "type": "object" },
+            "maxTokens": 2048,
+            "temperature": 0.1,
+        }))
+        .unwrap();
+        assert!(!request.may_offer_tools());
+        assert!(!request.wants_web());
+        assert!(request.constrained_output().unwrap().is_some());
+
+        let chat = StartRequest {
+            response_schema: None,
+            ..request
+        };
+        assert!(chat.may_offer_tools());
+        assert!(chat.wants_web());
+        assert!(chat.constrained_output().unwrap().is_none());
     }
 
     #[test]
