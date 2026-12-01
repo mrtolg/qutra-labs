@@ -886,4 +886,8 @@ export const deferredIt: Record<DeferredKey, string> = {
   "companion.g.settings.3": "Chiuda le impostazioni con il pulsante Chiudi o con il tasto Esc.",
   "companion.g.generic.1": "Con la barra in alto passa tra Home, Indagini, Strumenti, Qutra e Terminale.",
   "companion.g.generic.2": "Prema Cerca per trovare qualsiasi cosa nell’app.",
+  "drafting.action": "Scrivi un risultato con Qutra",
+  "drafting.selectAll": "Seleziona tutte le prove",
+  "drafting.selectOne": "Seleziona {title}",
+  "drafting.provenance": "Scritto da un modello locale ({model}), rivisto da te",
 };

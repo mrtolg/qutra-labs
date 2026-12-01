@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import {
+  Cpu,
   Paperclip,
   Plus,
   ShieldCheck,
@@ -156,6 +157,11 @@ function FindingDetails({ id }: { id: string }) {
   return (
     <div className="inspector-stack">
       <h3 className="inspector-heading">{finding.title}</h3>
+      {finding.provenance && (
+        <p className="lab-provenance" data-testid="finding-provenance">
+          <Cpu size={13} aria-hidden /> {t("drafting.provenance", { model: finding.provenance.model })}
+        </p>
+      )}
       <InspectorTabs
         tabs={FINDING_TABS}
         active={tab}

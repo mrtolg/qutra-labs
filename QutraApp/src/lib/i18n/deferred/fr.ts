@@ -886,4 +886,8 @@ export const deferredFr: Record<DeferredKey, string> = {
   "companion.g.settings.3": "Fermez les paramètres avec le bouton Fermer ou la touche Échap.",
   "companion.g.generic.1": "Utilisez la barre du haut pour passer d’Accueil à Investigations, Outils, Qutra ou Terminal.",
   "companion.g.generic.2": "Appuyez sur Rechercher pour trouver n’importe quoi dans l’application.",
+  "drafting.action": "Rédiger une découverte avec Qutra",
+  "drafting.selectAll": "Sélectionner toutes les preuves",
+  "drafting.selectOne": "Sélectionner {title}",
+  "drafting.provenance": "Rédigée par un modèle local ({model}), relue par vous",
 };

@@ -1,11 +1,16 @@
 import { useEffect, useState } from "react";
-import { AlertTriangle, FileOutput, PanelBottomOpen, Square } from "lucide-react";
+import { AlertTriangle, FileOutput, PanelBottomOpen, PenLine, Square } from "lucide-react";
 import type { OutputKind } from "@/domain/tools/toolForms";
 import type { NativeToolRun } from "@/lib/bridge/types";
 import { useT } from "@/lib/i18n";
 import { useToolFormsT } from "@/lib/i18n/toolForms";
 import { toolFormRuns } from "@/lib/toolForms";
 import { useLabRuntime } from "@/state/labRuntime";
+import { getDb } from "@/lib/db/database";
+import { now } from "@/lib/time";
+import { useUi } from "@/state/ui";
+import { evidenceFromRunOutput } from "@/domain/lab/evidenceOps";
+import { openDraft } from "@/features/drafting/launch";
 import { runStateLabel } from "./labels";
 import { formRunError } from "./ToolFormRunner";
 import { parseToolOutput, stripAnsi, type ParsedOutput } from "./toolOutput";
@@ -88,6 +93,39 @@ export function ToolRunResult({
   const tone = active ? "running" : failed ? "bad" : run.state === "cancelled" ? "muted" : "good";
   const parsed: ParsedOutput | null =
     loaded.status === "ready" ? parseToolOutput(output, loaded.stdout) : null;
+  const toast = useUi((s) => s.toast);
+  const [drafting, setDrafting] = useState(false);
+  const draftable =
+    !active && !failed && Boolean(run.engagementId) && loaded.status === "ready" && loaded.stdout.trim() !== "";
+
+  /* The output becomes evidence first, as "save output" makes it, then the
+     draft is written from it. A second click reuses what the first saved. */
+  const draftFromOutput = async () => {
+    if (!draftable || loaded.status !== "ready" || !run.engagementId || drafting) return;
+    setDrafting(true);
+    try {
+      const db = getDb();
+      const source = `run:${run.id} (stdout)`;
+      let item = db.collection("evidence").getAll().find((e) => e.runId === run.id && e.source === source);
+      if (!item) {
+        item = await evidenceFromRunOutput({
+          runId: run.id,
+          engagementId: run.engagementId,
+          targetId: run.targetId,
+          content: stripAnsi(loaded.stdout),
+          stream: "stdout",
+          commandPreview: run.commandPreview,
+          now: now(),
+        });
+        db.collection("evidence").put(item);
+      }
+      openDraft({ engagementId: run.engagementId, evidenceIds: [item.id] });
+    } catch {
+      toast({ kind: "danger", messageKey: "ctx.runs.saveFailed" });
+    } finally {
+      setDrafting(false);
+    }
+  };
 
   return (
     <div className={`wb-result wb-result--${tone}`} data-testid="wb-result">
@@ -117,6 +155,16 @@ export function ToolRunResult({
               {raw ? t("lab.wb.structured") : t("lab.wb.raw")}
             </button>
           )
+        )}
+        {draftable && (
+          <button
+            type="button"
+            className="btn btn--ghost btn--sm"
+            aria-disabled={drafting || undefined}
+            onClick={() => void draftFromOutput()}
+          >
+            <PenLine size={13} aria-hidden /> {t("drafting.action")}
+          </button>
         )}
         <button type="button" className="btn btn--ghost btn--sm" onClick={onShowOutput}>
           <PanelBottomOpen size={13} aria-hidden /> {t("panel.showOutput")}

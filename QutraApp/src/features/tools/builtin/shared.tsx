@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ArrowRight, Check, Copy, Download, FilePlus2, Lock, Square, TriangleAlert } from "lucide-react";
+import { ArrowRight, Check, Copy, Download, FilePlus2, Lock, PenLine, Square, TriangleAlert } from "lucide-react";
 import { useT } from "./i18n";
 import type { BuiltinKey } from "./i18n";
 import { getDb, useCollection } from "@/lib/db/database";
@@ -9,6 +9,7 @@ import { evaluateTarget, type ScopeDecision } from "@/domain/lab/scope";
 import { evidenceFromText } from "@/domain/lab/evidenceOps";
 import { scopeDecisionLabel } from "@/features/lab/toolLabels";
 import { useLabEngagement } from "@/features/lab/useLabEngagement";
+import { openDraft } from "@/features/drafting/launch";
 import {
   builtinErrorKey,
   builtinTools,
@@ -289,7 +290,8 @@ export function ResultActions({
   const { current } = useLabEngagement(null);
   const owner = engagements.find((e) => e.id === (engagementId ?? current?.id));
   const [copied, setCopied] = useState(false);
-  const [saved, setSaved] = useState(false);
+  /** The evidence this result was saved as, once it was. */
+  const [saved, setSaved] = useState<{ id: string; engagementId: string } | null>(null);
 
   const copy = async () => {
     try {
@@ -300,8 +302,9 @@ export function ResultActions({
       toast({ kind: "danger", message: t("builtin.actions.copyFailed") });
     }
   };
-  const save = async () => {
-    if (!owner) return;
+  const save = async (quiet = false) => {
+    if (!owner) return null;
+    if (saved?.engagementId === owner.id) return saved;
     const evidence = await evidenceFromText({
       engagementId: owner.id,
       title,
@@ -311,8 +314,15 @@ export function ResultActions({
     getDb()
       .collection("evidence")
       .put({ ...evidence, source: `builtin:${tool}`, sensitivity: sensitive ? "sensitive" : "normal" });
-    setSaved(true);
-    toast({ kind: "success", message: t("builtin.actions.saved", { title: owner.title }) });
+    const kept = { id: evidence.id, engagementId: owner.id };
+    setSaved(kept);
+    if (!quiet) toast({ kind: "success", message: t("builtin.actions.saved", { title: owner.title }) });
+    return kept;
+  };
+  /** Saved as evidence first, then drafted from. */
+  const draft = async () => {
+    const kept = await save(true);
+    if (kept) openDraft({ engagementId: kept.engagementId, evidenceIds: [kept.id] });
   };
 
   return (
@@ -333,11 +343,14 @@ export function ResultActions({
           <button
             type="button"
             className="btn btn--secondary btn--sm"
-            disabled={!owner || saved}
+            disabled={!owner || Boolean(saved)}
             onClick={() => void save()}
           >
             {saved ? <Check size={13} aria-hidden /> : <FilePlus2 size={13} aria-hidden />}{" "}
             {saved ? t("builtin.actions.savedShort") : t("builtin.actions.save")}
+          </button>
+          <button type="button" className="btn btn--ghost btn--sm" disabled={!owner} onClick={() => void draft()}>
+            <PenLine size={13} aria-hidden /> {t("drafting.action")}
           </button>
           <span className="bt-actions__to">
             {owner ? t("builtin.actions.saveTo", { title: owner.title }) : t("builtin.actions.saveNone")}

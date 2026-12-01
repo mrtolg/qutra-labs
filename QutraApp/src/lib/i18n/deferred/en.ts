@@ -884,6 +884,10 @@ export const deferredEn = {
   "companion.g.settings.3": "Close Settings with the Close button or the Escape key.",
   "companion.g.generic.1": "Use the top bar to move between Home, Investigations, Tools, Qutra and Terminal.",
   "companion.g.generic.2": "Press Search to find anything in the app.",
+  "drafting.action": "Draft a finding with Qutra",
+  "drafting.selectAll": "Select every evidence item",
+  "drafting.selectOne": "Select {title}",
+  "drafting.provenance": "Drafted by a local model ({model}), reviewed by you",
 } as const;
 
 export type DeferredKey = keyof typeof deferredEn;
