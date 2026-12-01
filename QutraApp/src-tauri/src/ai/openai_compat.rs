@@ -8,7 +8,7 @@ use std::time::Instant;
 use futures_util::StreamExt;
 use serde_json::{json, Value};
 
-use super::anthropic::JARVIS_SYSTEM;
+use super::anthropic::SYSTEM_PROMPT;
 use super::errors::{error_for_status, error_for_transport, AiError};
 use super::keys::Credential;
 use super::providers::{Preset, Target};
@@ -20,7 +20,7 @@ const MAX_TEXT_BYTES: usize = 1024 * 1024;
 /// The fixed prompt, then the conversation's user and assistant text.
 /// Anything else the page sends stays home.
 pub fn request_body(model: &str, history: &[ChatMessage]) -> Value {
-    let mut messages = vec![json!({ "role": "system", "content": JARVIS_SYSTEM })];
+    let mut messages = vec![json!({ "role": "system", "content": SYSTEM_PROMPT })];
     for message in history {
         let kept = matches!(message.role.as_str(), "user" | "assistant");
         if kept && !message.content.trim().is_empty() {
@@ -313,7 +313,7 @@ mod tests {
         assert_eq!(
             body["messages"],
             json!([
-                { "role": "system", "content": JARVIS_SYSTEM },
+                { "role": "system", "content": SYSTEM_PROMPT },
                 { "role": "user", "content": "Soru" },
                 { "role": "assistant", "content": "Yanıt" },
             ])
