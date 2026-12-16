@@ -15,11 +15,11 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 tauri = { version = "2", features = ["image-png"] }
-tauri-plugin-sql = { version = "2", features = ["sqlite"] }
+tauri-plugin-sql = { version = "2.7", features = ["sqlite"] }
 # The document store's own write path (src/storage_writes.rs) runs each batch
 # as one transaction on one connection of the plugin's pool. Same version and
 # backend as tauri-plugin-sql's sqlx, so both resolve to the same crate.
-sqlx = { version = "0.8", default-features = false, features = ["sqlite", "runtime-tokio"] }
+sqlx = { version = "0.9.1", default-features = false, features = ["sqlite", "runtime-tokio"] }
 tauri-plugin-opener = "2"
 tauri-plugin-notification = "2"
 tauri-plugin-global-shortcut = "2"

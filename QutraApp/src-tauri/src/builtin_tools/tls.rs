@@ -199,6 +199,10 @@ impl ServerCertVerifier for Recorder {
     }
 }
 
+// rustls 0.23.48 deprecates ring because it has no post-quantum key exchange,
+// not because it is unsafe. reqwest uses the same provider; moving both to
+// aws-lc-rs is a separate decision.
+#[allow(deprecated)]
 fn provider() -> Arc<CryptoProvider> {
     Arc::new(rustls::crypto::ring::default_provider())
 }

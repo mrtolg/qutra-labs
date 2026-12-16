@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Dependencies updated for published security advisories; `cargo audit` reports
+  no vulnerabilities. SQLite moves to the patched release through
+  `tauri-plugin-sql` 2.7 and `sqlx` 0.9, and Tauri to 2.13.
+
 ## 0.1.0
 
 First public version. No installer has been published yet; build from source.
