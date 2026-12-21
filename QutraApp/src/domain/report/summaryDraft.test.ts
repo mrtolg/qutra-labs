@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
-import { EvidenceSchema, FindingSchema } from "@/domain/findings";
+import { EvidenceSchema, FindingSchema, type Finding } from "@/domain/findings";
 import { EngagementSchema } from "@/domain/lab";
+import { linkFindings } from "@/test/linkFindings";
 import type { CompleteOnceInput } from "@/lib/ai/completeOnce";
 import { buildReportModel } from "./model";
 import { DEFAULT_REPORT_OPTIONS } from "./select";
@@ -23,6 +24,11 @@ const finding = (id: string, overrides: Record<string, unknown>) =>
     ...overrides,
   });
 
+const evidenceFor = (findings: Finding[]) =>
+  findings.map((f) =>
+    EvidenceSchema.parse({ id: `e-${f.id}`, findingId: f.id, engagementId: "eng-1", title: "x", capturedAt: T, createdAt: T }),
+  );
+
 const model = (findings = [
   finding("f-1", {
     title: "Admin panel without authentication",
@@ -34,10 +40,8 @@ const model = (findings = [
 ]) =>
   buildReportModel({
     engagement: EngagementSchema.parse({ id: "eng-1", title: "Portal", createdAt: T, updatedAt: T }),
-    findings,
-    evidence: findings.map((f) =>
-      EvidenceSchema.parse({ id: `e-${f.id}`, findingId: f.id, engagementId: "eng-1", title: "x", capturedAt: T, createdAt: T }),
-    ),
+    findings: linkFindings(findings, evidenceFor(findings)),
+    evidence: evidenceFor(findings),
     options: DEFAULT_REPORT_OPTIONS,
     locationHidden: "[hidden]",
     now: T,

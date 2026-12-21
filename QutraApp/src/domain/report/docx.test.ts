@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { EvidenceSchema, FindingSchema } from "@/domain/findings";
 import { EngagementSchema } from "@/domain/lab";
+import { linkFindings } from "@/test/linkFindings";
 import { readZip } from "@/test/readZip";
 import { buildDocx } from "./docx";
 import { buildReportModel, type ReportModelInput, type RetestInput } from "./model";
@@ -53,12 +54,12 @@ const evidence = EvidenceSchema.parse({
 const model = (input: Partial<ReportModelInput> = {}) =>
   buildReportModel({
     engagement,
-    findings: [finding],
     evidence: [evidence],
     options: { ...DEFAULT_REPORT_OPTIONS, mask: false },
     locationHidden: "[hidden]",
     now: T,
     ...input,
+    findings: linkFindings(input.findings ?? [finding], input.evidence ?? [evidence]),
   });
 
 const decode = (data: Uint8Array) => new TextDecoder().decode(data);

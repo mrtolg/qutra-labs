@@ -48,6 +48,7 @@ beforeEach(() => {
       severity: "high",
       status: "confirmed",
       fingerprint: "fp-1",
+      evidenceIds: ["ev-1"],
       firstSeen: T,
       lastSeen: T,
       createdAt: T,

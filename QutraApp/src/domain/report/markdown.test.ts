@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { EvidenceSchema, FindingSchema } from "@/domain/findings";
 import { AuthorizationScopeSchema, EngagementSchema } from "@/domain/lab";
+import { linkFindings } from "@/test/linkFindings";
 import { renderMarkdown } from "./markdown";
 import { buildReportModel, type ReportModelInput } from "./model";
 import { DEFAULT_REPORT_OPTIONS } from "./select";
@@ -56,12 +57,12 @@ const render = (input: Partial<ReportModelInput> = {}) =>
   renderMarkdown(
     buildReportModel({
       engagement,
-      findings: [openSsh],
       evidence: [nmap],
       options: { ...DEFAULT_REPORT_OPTIONS, mask: false },
       locationHidden: "[hidden]",
       now: T,
       ...input,
+      findings: linkFindings(input.findings ?? [openSsh], input.evidence ?? [nmap]),
     }),
   );
 
@@ -115,10 +116,11 @@ describe("renderMarkdown", () => {
 
   it("explains a gap in the evidence numbers, and only a gap", () => {
     const second = { ...nmap, id: "ev-2", title: "second" };
-    const gap = render({ evidence: [{ ...nmap, includeInReport: false }, second] });
+    const findings = [{ ...openSsh, evidenceIds: ["ev-1", "ev-2"] }];
+    const gap = render({ findings, evidence: [{ ...nmap, includeInReport: false }, second] });
     expect(gap).toContain("- E2 · second");
     expect(gap).toContain("A number missing here belongs to evidence that is not part of this report.");
-    expect(render({ evidence: [nmap, second] })).not.toContain("A number missing here");
+    expect(render({ findings, evidence: [nmap, second] })).not.toContain("A number missing here");
   });
 
   it("omits evidence marked exclude-from-report", () => {

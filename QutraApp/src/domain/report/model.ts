@@ -205,10 +205,12 @@ export function buildReportModel(input: ReportModelInput): ReportModel {
   const shown = linked.filter((item) => item.includeInReport);
   const placed = new Map(shown.map((item) => [item.id, appendixEntry(item)]));
   const evidenceRefs = (finding: Finding): ReportEvidenceRef[] =>
-    evidenceOf(finding, shown).map((item) => {
-      const { ref, title } = placed.get(item.id)!;
-      return { ref, title };
-    });
+    evidenceOf(finding, shown)
+      .sort((a, b) => numberOf(a) - numberOf(b))
+      .map((item) => {
+        const { ref, title } = placed.get(item.id)!;
+        return { ref, title };
+      });
 
   const reportFindings = ordered.map(
     (f): ReportFinding => ({

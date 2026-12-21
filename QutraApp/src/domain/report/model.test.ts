@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { EvidenceSchema, FindingSchema } from "@/domain/findings";
 import { AuthorizationScopeSchema, EngagementSchema } from "@/domain/lab";
+import { linkFindings } from "@/test/linkFindings";
 import { buildReportModel, EVIDENCE_TEXT_CAP, type ReportModelInput, type RetestInput } from "./model";
 import { DEFAULT_REPORT_OPTIONS } from "./select";
 
@@ -65,12 +66,12 @@ const build = (input: Partial<ReportModelInput> = {}) =>
   buildReportModel({
     engagement,
     scope,
-    findings: [finding("f1")],
     evidence: [evidence("e1", "f1")],
     options: DEFAULT_REPORT_OPTIONS,
     locationHidden: "[hidden]",
     now: T,
     ...input,
+    findings: linkFindings(input.findings ?? [finding("f1")], input.evidence ?? [evidence("e1", "f1")]),
   });
 
 describe("buildReportModel", () => {
@@ -178,7 +179,7 @@ describe("buildReportModel", () => {
     const model = build({
       findings: [
         finding("f1", { severity: "high", evidenceIds: ["e1"] }),
-        finding("f2", { evidenceIds: ["e1", "e2"] }),
+        finding("f2", { evidenceIds: ["e2", "e1"] }),
       ],
       evidence: [evidence("e1", "f1"), evidence("e2", "f2")],
     });

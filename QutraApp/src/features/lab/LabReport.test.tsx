@@ -94,8 +94,9 @@ describe("Rapor", () => {
   });
 
   it("says how much evidence goes in, and how much was marked to stay out", () => {
-    const db = getDb().collection("evidence");
-    db.put(EvidenceSchema.parse({ id: "ev-4", findingId: "f-1", engagementId: "eng-1", title: "raw", includeInReport: false, capturedAt: T, createdAt: T }));
+    const findings = getDb().collection("findings");
+    findings.put({ ...findings.get("f-1")!, evidenceIds: ["ev-1", "ev-4"] });
+    getDb().collection("evidence").put(EvidenceSchema.parse({ id: "ev-4", findingId: "f-1", engagementId: "eng-1", title: "raw", includeInReport: false, capturedAt: T, createdAt: T }));
     open();
     expect(screen.getByRole("status")).toHaveTextContent("Evidence in the appendix, each with its SHA-256: 1.");
     expect(screen.getByRole("status")).toHaveTextContent("Evidence left out because it is marked to stay out: 1.");

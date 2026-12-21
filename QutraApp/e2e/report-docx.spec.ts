@@ -48,6 +48,7 @@ function seedPortalReport(page: Page) {
       const at = Date.now() - 3_600_000;
       const details: Record<string, Record<string, unknown>> = {
         f1: {
+          evidenceIds: ["ev-admin"],
           status: "confirmed",
           confidence: "high",
           affectedTargets: ["portal.example.com"],
@@ -65,6 +66,7 @@ function seedPortalReport(page: Page) {
           references: ["https://owasp.org/Top10/A01_2021-Broken_Access_Control/", "https://cwe.mitre.org/data/definitions/306.html"],
         },
         f2: {
+          evidenceIds: ["ev-tls"],
           confidence: "high",
           affectedTargets: ["api.example.com"],
           description: "The certificate api.example.com presents expired on 14 September 2026.",
@@ -74,6 +76,7 @@ function seedPortalReport(page: Page) {
           cwe: ["CWE-298"],
         },
         f3: {
+          evidenceIds: ["ev-list"],
           affectedTargets: ["portal.example.com"],
           location: "https://portal.example.com/uploads/",
           description: "The web server lists the contents of /uploads/, which holds customer contracts and a backup archive.",
