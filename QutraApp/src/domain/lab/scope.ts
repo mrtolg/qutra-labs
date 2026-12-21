@@ -69,8 +69,17 @@ function parseAddress(text: string): { value: bigint; bits: 32 | 128 } | null {
   return { value, bits: 128 };
 }
 
-/** `address` or `address/prefix`; null for anything else. */
+/** An address, `address/prefix`, or an IPv4 span as nmap takes it
+    (`10.0.0.1-50`, `10.0.0.1-10.0.0.50`); null for anything else. */
 function parseRange(text: string): AddressRange | null {
+  const span = /^((?:\d+\.){3})(\d+)-((?:\d+\.){3})?(\d+)$/.exec(text);
+  if (span) {
+    const first = parseAddress(span[1] + span[2]);
+    const last = parseAddress((span[3] ?? span[1]) + span[4]);
+    return first && last && first.value <= last.value
+      ? { first: first.value, last: last.value }
+      : null;
+  }
   const [base, prefixText, ...rest] = text.split("/");
   if (rest.length > 0 || (prefixText !== undefined && !/^\d{1,3}$/.test(prefixText))) return null;
   const address = parseAddress(base);
@@ -181,8 +190,8 @@ export function normalizeTarget(raw: string): NormalizedTarget {
     return { raw, normalized: trimmed, kind: "file", location: "local", host: "" };
   }
 
-  // CIDR
-  const cidrBase = /^([^/]+)\/\d{1,3}$/.exec(lower)?.[1];
+  // CIDR, or a dashed span of addresses
+  const cidrBase = /^([^/]+)\/\d{1,3}$/.exec(lower)?.[1] ?? /^([\d.]+)-[\d.]+$/.exec(lower)?.[1];
   if (cidrBase && parseAddress(cidrBase)) {
     const range = parseRange(lower);
     return range

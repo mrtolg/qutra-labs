@@ -53,7 +53,10 @@ describe("normalizeTarget", () => {
     expect(normalizeTarget("127.0.0.0/7").location).toBe("public");
     expect(normalizeTarget("127.0.0.0/8").location).toBe("loopback");
     expect(normalizeTarget("127.0.0.1/32").location).toBe("loopback");
+    expect(normalizeTarget("10.0.0.1-50").location).toBe("private");
+    expect(normalizeTarget("172.31.255.1-172.32.0.9").location).toBe("public");
     // Not a range at all.
+    expect(normalizeTarget("10.0.0.50-1").location).toBe("unknown");
     expect(normalizeTarget("10.0.0.0/33").location).toBe("unknown");
   });
 
@@ -136,6 +139,14 @@ describe("evaluateTarget", () => {
       expect(excluded("10.0.0.0/24", "10.0.1.0")).toBe("allowed_local");
     });
 
+    it("may be written as a dashed range", () => {
+      expect(excluded("10.0.0.1-50", "10.0.0.5")).toBe("excluded");
+      expect(excluded("10.0.0.1-10.0.0.50", "10.0.0.48/29")).toBe("excluded");
+      expect(excluded("10.0.0.1-50", "10.0.0.51")).toBe("allowed_local");
+      expect(excluded("10.0.0.5", "10.0.0.1-50")).toBe("excluded");
+      expect(excluded("203.0.113.5", "203.0.113.1-50", ["203.0.113.1-50"])).toBe("excluded");
+    });
+
     it("block a network path to a machine in an excluded range", () => {
       expect(excluded("10.0.0.0/24", "\\\\10.0.0.5\\share")).toBe("excluded");
     });
@@ -176,6 +187,8 @@ describe("evaluateTarget", () => {
     expect(evaluateTarget("203.0.113.0/24", scope).reason).toBe("out_of_scope");
     expect(evaluateTarget("203.0.113.127", scope).reason).toBe("allowed_in_scope");
     expect(evaluateTarget("203.0.113.128", scope).reason).toBe("out_of_scope");
+    expect(evaluateTarget("203.0.113.1-127", scope).reason).toBe("allowed_in_scope");
+    expect(evaluateTarget("203.0.113.1-128", scope).reason).toBe("out_of_scope");
   });
 
   it("reads an address as the tools do", () => {
