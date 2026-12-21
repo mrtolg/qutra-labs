@@ -424,17 +424,37 @@ pub async fn inspect_at(
 /// address is refused, as in every other built-in network tool.
 pub async fn inspect(target: &Target, limit: Duration) -> Result<TlsReport, String> {
     let access = super::access_for(&target.host);
-    let address = resolve(&net_guard::SystemLookup, target, access, limit).await?;
-    inspect_at(target, address, mozilla_roots(), limit, super::now_ms()).await
+    let addresses = resolve(&net_guard::SystemLookup, target, access, limit).await?;
+    inspect_reachable(target, &addresses, &mozilla_roots(), limit, super::now_ms()).await
 }
 
-/// The address to handshake with: the first answer `access` allows.
+/// Inspect `target` at the first of its addresses that can be reached, as a
+/// browser does: a name often answers with an IPv6 address first, on a
+/// network or for a server that has only IPv4.
+async fn inspect_reachable(
+    target: &Target,
+    addresses: &[SocketAddr],
+    roots: &rustls::RootCertStore,
+    limit: Duration,
+    now_ms: u64,
+) -> Result<TlsReport, String> {
+    let mut outcome = Err("dns_failed".to_string());
+    for address in addresses {
+        outcome = inspect_at(target, *address, roots.clone(), limit, now_ms).await;
+        if !matches!(&outcome, Err(code) if code == "connect_failed" || code == "timeout") {
+            break;
+        }
+    }
+    outcome
+}
+
+/// The addresses to handshake with: every answer `access` allows, in order.
 async fn resolve(
     lookup: &dyn net_guard::Lookup,
     target: &Target,
     access: net_guard::Access,
     limit: Duration,
-) -> Result<SocketAddr, String> {
+) -> Result<Vec<SocketAddr>, String> {
     let addresses = tokio::time::timeout(
         limit,
         net_guard::allowed_addresses(lookup, &target.host, access),
@@ -445,8 +465,10 @@ async fn resolve(
         net_guard::GuardError::NotPublic => "target_not_public".to_string(),
         net_guard::GuardError::Dns => "dns_failed".to_string(),
     })?;
-    let ip = *addresses.first().ok_or_else(|| "dns_failed".to_string())?;
-    Ok(SocketAddr::new(ip, target.port))
+    Ok(addresses
+        .into_iter()
+        .map(|ip| SocketAddr::new(ip, target.port))
+        .collect())
 }
 
 #[cfg(test)]
@@ -490,9 +512,9 @@ mod tests {
             limit,
         )
         .await;
-        assert_eq!(kept, Ok("93.184.216.34:443".parse().unwrap()));
+        assert_eq!(kept, Ok(vec!["93.184.216.34:443".parse().unwrap()]));
         let local = resolve(&*lookup, &target("127.0.0.1"), Access::Local, limit).await;
-        assert_eq!(local, Ok("127.0.0.1:443".parse().unwrap()));
+        assert_eq!(local, Ok(vec!["127.0.0.1:443".parse().unwrap()]));
         assert_eq!(
             resolve(&*lookup, &target("127.0.0.1"), Access::Public, limit).await,
             Err("target_not_public".to_string())
@@ -613,6 +635,24 @@ mod tests {
             .starts_with("TLS_ECDHE_ECDSA"));
         assert!(report.days_left.unwrap() > 365);
         assert!(report.warnings.is_empty(), "{:?}", report.warnings);
+    }
+
+    #[tokio::test]
+    async fn an_address_that_cannot_be_reached_is_passed_over_for_the_next() {
+        let address = loopback_server().await;
+        let closed = {
+            let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+            listener.local_addr().unwrap()
+        };
+        let target = Target {
+            host: "localhost".into(),
+            port: address.port(),
+        };
+        let limit = Duration::from_secs(5);
+        let report = inspect_reachable(&target, &[closed, address], &test_roots(), limit, 0).await;
+        assert_eq!(report.unwrap().protocol, "TLS 1.3");
+        let none = inspect_reachable(&target, &[closed], &test_roots(), limit, 0).await;
+        assert_eq!(none, Err("connect_failed".to_string()));
     }
 
     #[tokio::test]
