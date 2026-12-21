@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Qutra Labs — local-first desktop operations workbench"
 authors = ["Mert Olgun"]
 edition = "2021"
-license = "MIT"
+license-file = "../../LICENSE"
 
 [lib]
 name = "qutra_labs_lib"

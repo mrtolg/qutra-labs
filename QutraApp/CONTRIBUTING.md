@@ -33,4 +33,4 @@ listed there runs in CI and must pass before a change is merged.
 Keep a change focused, add a test that fails without it, add a line to
 `CHANGELOG.md` under "Unreleased", and say how you verified it.
 
-Contributions are licensed under the project's MIT License.
+Contributions are licensed under the project's license, PolyForm Strict 1.0.0 (see [LICENSE](../LICENSE)).
