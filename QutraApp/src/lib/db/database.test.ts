@@ -1,3 +1,4 @@
+import { EvidenceSchema, FindingSchema } from "@/domain/findings";
 import { describe, expect, it } from "vitest";
 import { Database } from "./database";
 import { MemoryStorageAdapter } from "./storage";
@@ -328,6 +329,43 @@ describe("demo data lifecycle", () => {
     expect(isSeeded(db)).toBe(false);
     expect(db.collection("tasks").get("mine")).toBeDefined();
     expect(db.collection("workspaces").getAll()).toHaveLength(0);
+  });
+});
+
+describe("evidence links kept only on the evidence", () => {
+  const finding = (id: string, evidenceIds: string[] = []) => ({
+    id,
+    title: id,
+    fingerprint: id,
+    firstSeen: 1,
+    lastSeen: 1,
+    evidenceIds,
+    createdAt: 1,
+    updatedAt: 1,
+  });
+  const evidence = (id: string, findingId?: string) => ({ id, findingId, title: id, capturedAt: 1, createdAt: 1 });
+
+  it("are on the finding once the records are loaded", () => {
+    const storage = new MemoryStorageAdapter();
+    new Database(storage);
+    storage.write("findings", JSON.stringify([finding("f-1", ["ev-2"]), finding("f-2")]));
+    storage.write("evidence", JSON.stringify([evidence("ev-1", "f-1"), evidence("ev-2", "f-1"), evidence("ev-3")]));
+
+    const db = new Database(storage);
+    expect(db.collection("findings").get("f-1")?.evidenceIds).toEqual(["ev-2", "ev-1"]);
+    expect(db.collection("findings").get("f-2")?.evidenceIds).toEqual([]);
+  });
+
+  it("come with an older export, and none is left from what it replaced", async () => {
+    const db = freshDb();
+    db.collection("evidence").bulkPut([EvidenceSchema.parse(evidence("mine", "f-1"))]);
+    db.collection("findings").bulkPut([FindingSchema.parse(finding("f-1", ["mine"]))]);
+    const older = JSON.parse(freshDb().exportAll()) as { data: Record<string, unknown[]> };
+    older.data.findings = [finding("f-1")];
+    older.data.evidence = [evidence("theirs", "f-1")];
+
+    expect((await db.importAll(JSON.stringify(older))).ok).toBe(true);
+    expect(db.collection("findings").get("f-1")?.evidenceIds).toEqual(["theirs"]);
   });
 });
 

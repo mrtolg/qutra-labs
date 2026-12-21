@@ -14,6 +14,7 @@ import {
   RETIRED_ARCHIVE_KEY,
 } from "./migrations";
 import { detectRuntime } from "@/lib/runtime";
+import { unionStoredLinks } from "@/domain/lab/evidenceLinks";
 import { createId } from "@/lib/id";
 import { conversationFromLegacyHistory } from "@/domain/conversations";
 import {
@@ -132,6 +133,9 @@ class Collection<N extends CollectionName> {
   constructor(
     private readonly name: N,
     private readonly storage: StorageAdapter,
+    /** Completes the rows read from storage, in memory only: what it adds is
+        stored with the collection's next write. */
+    private readonly complete: (rows: CollectionRecord<N>[]) => CollectionRecord<N>[] = (rows) => rows,
   ) {
     this.load();
   }
@@ -169,8 +173,8 @@ class Collection<N extends CollectionName> {
       }
     }
     quarantine(this.storage, rejected);
-    this.rows = valid;
-    this.snapshot = [...valid];
+    this.rows = this.complete(valid);
+    this.snapshot = [...this.rows];
   }
 
   private persist() {
@@ -524,7 +528,13 @@ export class Database {
   collection<N extends CollectionName>(name: N): Collection<N> {
     let col = this.cols.get(name);
     if (!col) {
-      col = new Collection(name, this.storage) as Collection<CollectionName>;
+      col = (
+        name === "findings"
+          ? new Collection("findings", this.storage, (rows) =>
+              unionStoredLinks(rows, this.collection("evidence").getAll()),
+            )
+          : new Collection(name, this.storage)
+      ) as Collection<CollectionName>;
       this.cols.set(name, col);
     }
     return col as unknown as Collection<N>;
@@ -687,6 +697,8 @@ export class Database {
       }
 
       await writeDurable(this.storage, changes);
+      // Evidence first: loading the findings reads it.
+      this.cols.get("evidence")?.reload();
       for (const collection of this.cols.values()) collection.reload();
       this.prefs.reload();
       return { ok: true, imported, mode };
