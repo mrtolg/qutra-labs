@@ -61,6 +61,19 @@ const portAfter = (match: RegExpExecArray, group: number): Found[] => {
 const HEADER =
   /(?<![\w-])(?:x-[a-z0-9]+(?:-[a-z0-9]+)+|strict-transport-security|content-security-policy(?:-report-only)?|access-control-allow-[a-z]+(?:-[a-z]+)*|set-cookie|referrer-policy|permissions-policy|cross-origin-(?:opener|embedder|resource)-policy|www-authenticate)(?![\w-])/gi;
 
+/* A draft is written in the reader's language, so a port is recognised in
+   each of the six: "ports 80 and 443", "puertos 80 y 443", and in Turkish
+   the number first: "80 ve 443 numaralı portlar", "8080 portunda". A bare
+   "997 ports" or "3 port" is a count. */
+const PORT_LIST = String.raw`\d{1,5}(?:\s*(?:,|and|or|und|oder|et|ou|y|o|e|ve|veya)\s*\d{1,5})*`;
+const PORTS_BEFORE = new RegExp(String.raw`(?<![\p{L}\p{N}_])(?:ports?|puertos?|port[ae])\s+${PORT_LIST}`, "giu");
+const PORTS_AFTER = new RegExp(
+  String.raw`(?<![\p{L}\p{N}_./-])(?:${PORT_LIST}\s+(?:numaralı|nolu)\s+port|(?=\d{2})${PORT_LIST}\s+port(?:u|lar))`,
+  "giu",
+);
+const portNumbers: Collect = (m) =>
+  [...m[0].matchAll(/\d{1,5}/g)].map((n) => fact("port", n[0], m.index + n.index));
+
 const PATTERNS: [RegExp, Collect][] = [
   [/`([^`\n]+)`/g, (m) => [fact("quoted", m[1].trim(), m.index)]],
   [/["“”„«]([^"“”„«»\n]{1,120})["“”»]/g, (m) => [fact("quoted", m[1].trim(), m.index)]],
@@ -85,10 +98,8 @@ const PATTERNS: [RegExp, Collect][] = [
   ],
   [/\b(?:[a-f0-9]{128}|[a-f0-9]{64}|[a-f0-9]{40}|[a-f0-9]{32})\b/gi, (m) => [fact("hash", m[0], m.index)]],
   [/\b\d{1,5}\/(?:tcp|udp)\b/gi, (m) => [fact("port", m[0], m.index)]],
-  [
-    /\bports?\s+\d{1,5}(?:\s*(?:,|and|or)\s*\d{1,5})*/gi,
-    (m) => [...m[0].matchAll(/\d{1,5}/g)].map((n) => fact("port", n[0], m.index + (n.index ?? 0))),
-  ],
+  [PORTS_BEFORE, portNumbers],
+  [PORTS_AFTER, portNumbers],
   [/\b[a-z]:\\[^\s"'`<>|]+/gi, (m) => [fact("path", m[0].replace(TRAILING_PUNCTUATION, ""), m.index)]],
   [
     /(?<![\p{L}\p{N}_/.~-])\/(?:[\p{L}\p{N}._~%+-]+\/?)+/gu,

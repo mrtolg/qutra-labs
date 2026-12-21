@@ -3,6 +3,35 @@ import { extractFacts, factOccursIn, type Fact } from "./facts";
 
 const values = (sentence: string) => extractFacts(sentence).map((f) => `${f.kind}:${f.value}`);
 
+describe("port numbers in the six drafting languages", () => {
+  const ports = (sentence: string) =>
+    extractFacts(sentence)
+      .filter((fact) => fact.kind === "port")
+      .map((fact) => fact.value);
+
+  it.each([
+    ["Ports 22, 80 and 3389 are open.", ["22", "80", "3389"]],
+    ["3389 numaralı port dışarıya açık.", ["3389"]],
+    ["Sunucu 80 ve 3389 numaralı portlarda dinliyor.", ["80", "3389"]],
+    ["Hizmet 8080 portunda çalışıyor.", ["8080"]],
+    ["Port 80 ve 3389 açık.", ["80", "3389"]],
+    ["Die Ports 80 und 3389 sind offen.", ["80", "3389"]],
+    ["Les ports 80 et 3389 sont ouverts.", ["80", "3389"]],
+    ["El puerto 3389 está abierto.", ["3389"]],
+    ["Los puertos 80 y 3389 están abiertos.", ["80", "3389"]],
+    ["La porta 3389 è aperta.", ["3389"]],
+    ["Le porte 80 e 3389 sono aperte.", ["80", "3389"]],
+  ])("%s", (sentence, expected) => {
+    expect(ports(sentence)).toEqual(expected);
+  });
+
+  it("does not take a count of ports for a port", () => {
+    expect(ports("The scan found 3 ports open and 997 ports closed.")).toEqual([]);
+    expect(ports("Taramada 3 port açık, 997 port kapalı bulundu.")).toEqual([]);
+    expect(ports("3 portun açık olduğu görüldü.")).toEqual([]);
+  });
+});
+
 describe("extractFacts", () => {
   it.each<[string, string[]]>([
     // Prose with no checkable identifier has no hard fact.
