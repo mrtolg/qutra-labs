@@ -9,8 +9,6 @@ tool runs, the evidence, the findings and the report.
 Built with Tauri 2, a Rust backend and a React 19 / TypeScript interface.
 Version 0.1.0, in development.
 
-[![Qutra Labs in 24 seconds: out-of-scope targets are blocked, findings need evidence, the assistant asks before it acts](media/qutra-labs-launch.gif)](media/qutra-labs-launch.mp4)
-
 ![Investigation overview: scope, next steps and findings by severity](docs/screenshots/investigation-overview.png)
 
 ![A target outside the allowed scope: runs are blocked until the scope is corrected](docs/screenshots/scope-blocked.png)
@@ -90,3 +88,5 @@ Qutra Labs is for systems you own or are authorised to test. See
 ## License
 
 [PolyForm Strict 1.0.0](LICENSE): noncommercial use only, no distribution and no modified copies. Copyright (c) 2026 Mert Olgun.
+
+Bug reports are welcome as issues. Code contributions are not accepted.
