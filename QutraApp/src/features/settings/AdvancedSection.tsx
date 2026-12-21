@@ -1,17 +1,28 @@
 import { useState } from "react";
 import { KeyRound, Trash2 } from "lucide-react";
 import { useT } from "@/lib/i18n";
-import { getDb } from "@/lib/db/database";
+import { getDb, useCollection } from "@/lib/db/database";
+import { formatNumber } from "@/lib/time";
 import { useUi } from "@/state/ui";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { ToolLogoSetting } from "@/features/tools/ToolLogoSetting";
 
 export function AdvancedSection() {
-  const { t } = useT();
+  const { t, locale } = useT();
   const toast = useUi((s) => s.toast);
   const openSettings = useUi((s) => s.openSettings);
   const db = getDb();
   const [deleteAllOpen, setDeleteAllOpen] = useState(false);
+  const counts = {
+    investigations: useCollection("engagements").length,
+    targets: useCollection("targets").length,
+    findings: useCollection("findings").length,
+    evidence: useCollection("evidence").length,
+    reports: useCollection("reports").length,
+    conversations: useCollection("conversations").length,
+    projects: useCollection("workspaces").length,
+    tasks: useCollection("tasks").length,
+  };
 
   return (
     <>
@@ -51,19 +62,33 @@ export function AdvancedSection() {
       <ConfirmDialog
         open={deleteAllOpen}
         title={t("settings.deleteAll")}
-        body={t("settings.deleteAllBody")}
+        body={t(
+          "settings.deleteAllBody",
+          Object.fromEntries(
+            Object.entries(counts).map(([name, count]) => [name, formatNumber(count, locale)]),
+          ),
+        )}
         confirmLabel={t("action.delete")}
         danger
         typeToConfirm="DELETE"
         onClose={() => setDeleteAllOpen(false)}
         onConfirm={async () => {
-          await db.deleteEverything();
           setDeleteAllOpen(false);
+          try {
+            await db.deleteEverything();
+          } catch {
+            toast({ kind: "danger", messageKey: "settings.deleteAllFailed" });
+            return;
+          }
           toast({ kind: "info", messageKey: "settings.deleteAllDone" });
           window.location.hash = "#/onboarding";
           window.location.reload();
         }}
-      />
+      >
+        <p>{t("settings.deleteAllAlso")}</p>
+        <p>{t("settings.deleteAllStays")}</p>
+        <p>{t("settings.deleteAllHow", { section: t("settings.importExport") })}</p>
+      </ConfirmDialog>
     </>
   );
 }

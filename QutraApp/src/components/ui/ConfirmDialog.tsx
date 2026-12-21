@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { Dialog } from "./Dialog";
 import { useT } from "@/lib/i18n";
 
@@ -6,6 +6,8 @@ interface ConfirmDialogProps {
   open: boolean;
   title: string;
   body: string;
+  /** More to read before confirming, under the body. */
+  children?: ReactNode;
   confirmLabel: string;
   danger?: boolean;
   /** Require typing this exact word (e.g. DELETE) to enable confirm. */
@@ -18,6 +20,7 @@ export function ConfirmDialog({
   open,
   title,
   body,
+  children,
   confirmLabel,
   danger,
   typeToConfirm,
@@ -58,6 +61,7 @@ export function ConfirmDialog({
       }
     >
       <p style={{ maxWidth: "52ch" }}>{body}</p>
+      {children}
       {typeToConfirm && (
         <div className="field" style={{ marginTop: 12 }}>
           <label htmlFor="confirm-word">{typeToConfirm}</label>
