@@ -670,6 +670,30 @@ fn engagement_folder_write(
     folders.write(&engagement_id, &file_name, &contents)
 }
 
+/* A binary document (the Word report) arrives as the raw request body, so a
+few megabytes are not turned into a JSON array of numbers on the way. The
+investigation and the file name ride in headers; the name is percent-encoded
+because a header carries only ASCII. */
+#[tauri::command]
+fn engagement_folder_write_document(
+    folders: tauri::State<'_, EngagementFolders>,
+    request: tauri::ipc::Request<'_>,
+) -> Result<String, String> {
+    let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else {
+        return Err("expected_bytes".into());
+    };
+    let header = |name: &str| {
+        request
+            .headers()
+            .get(name)
+            .and_then(|value| value.to_str().ok())
+            .ok_or_else(|| format!("missing_{name}"))
+    };
+    let engagement_id = header("x-engagement-id")?;
+    let file_name = engagement_folders::decode_header_name(header("x-file-name")?)?;
+    folders.write_document(engagement_id, &file_name, bytes)
+}
+
 /* Files in an investigation (spec 2026-10-07 §4.2): the picker opens
 here and a drop on the window arrives as a window event, so the page never
 names a path (as for Locate and the engagement folders). A drop's paths
@@ -1597,6 +1621,7 @@ pub fn run() {
             engagement_folder_create,
             engagement_folder_get,
             engagement_folder_write,
+            engagement_folder_write_document,
             investigation_files_list,
             investigation_files_pick,
             investigation_files_add_dropped,

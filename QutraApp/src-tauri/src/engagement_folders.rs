@@ -27,6 +27,9 @@ const MAX_FOLDER_NAME: usize = 80;
 const MAX_FILE_NAME: usize = 120;
 const MAX_FILE_BYTES: usize = 8 * 1024 * 1024;
 const ALLOWED_EXTENSIONS: [&str; 4] = ["md", "json", "txt", "csv"];
+/// Binary documents: the Word report, and nothing else.
+const DOCUMENT_EXTENSIONS: [&str; 1] = ["docx"];
+const MAX_DOCUMENT_BYTES: usize = 20 * 1024 * 1024;
 /// A picked parent is redeemed by the create that follows it; a dialog left
 /// open and abandoned should not hold a path forever.
 const MAX_PENDING_PICKS: usize = 8;
@@ -221,6 +224,31 @@ impl EngagementFolders {
         if contents.len() > MAX_FILE_BYTES {
             return Err("file_too_large".into());
         }
+        self.replace_in_folder(engagement_id, file_name, contents.as_bytes())
+    }
+
+    /// Write a binary document (a `.docx` report) into the engagement's
+    /// folder, under the same name rules as `write`. Returns its path.
+    pub fn write_document(
+        &self,
+        engagement_id: &str,
+        file_name: &str,
+        bytes: &[u8],
+    ) -> Result<String, String> {
+        validate_engagement_id(engagement_id)?;
+        validate_plain_name(file_name, &DOCUMENT_EXTENSIONS)?;
+        if bytes.len() > MAX_DOCUMENT_BYTES {
+            return Err("file_too_large".into());
+        }
+        self.replace_in_folder(engagement_id, file_name, bytes)
+    }
+
+    fn replace_in_folder(
+        &self,
+        engagement_id: &str,
+        file_name: &str,
+        bytes: &[u8],
+    ) -> Result<String, String> {
         let folder = {
             let data = self.data.lock().map_err(|_| "folders_lock_failed")?;
             data.folders
@@ -232,7 +260,7 @@ impl EngagementFolders {
         // since is made again rather than failing every later save.
         fs::create_dir_all(&folder).map_err(io_error)?;
         let target = folder.join(file_name);
-        crate::durable_file::replace_file(&target, contents.as_bytes()).map_err(io_error)?;
+        crate::durable_file::replace_file(&target, bytes).map_err(io_error)?;
         Ok(display_path(&target))
     }
 
@@ -333,8 +361,13 @@ fn unused_child(parent: &Path, base: &str) -> Result<PathBuf, String> {
 }
 
 /// A plain document name: no folders, no alternate streams, no reserved
-/// device name, and one of the document extensions.
+/// device name, and one of the text document extensions.
 pub fn validate_file_name(name: &str) -> Result<(), String> {
+    validate_plain_name(name, &ALLOWED_EXTENSIONS)
+}
+
+/// A plain file name with one of `extensions`, compared without case.
+fn validate_plain_name(name: &str, extensions: &[&str]) -> Result<(), String> {
     let bad = name.is_empty()
         || name.chars().count() > MAX_FILE_NAME
         || name.starts_with('.')
@@ -352,9 +385,33 @@ pub fn validate_file_name(name: &str) -> Result<(), String> {
         .and_then(|ext| ext.to_str())
         .map(|ext| ext.to_ascii_lowercase());
     match extension {
-        Some(ext) if ALLOWED_EXTENSIONS.contains(&ext.as_str()) => Ok(()),
+        Some(ext) if extensions.contains(&ext.as_str()) => Ok(()),
         _ => Err("invalid_file_type".into()),
     }
+}
+
+/// A file name that arrived in a request header, where only ASCII travels:
+/// the page percent-encodes it (`encodeURIComponent`) and this undoes that.
+/// The result still goes through the name rules.
+pub fn decode_header_name(value: &str) -> Result<String, String> {
+    let bytes = value.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'%' {
+            let hex = bytes
+                .get(i + 1..i + 3)
+                .filter(|pair| pair.iter().all(u8::is_ascii_hexdigit))
+                .ok_or_else(|| "invalid_file_name".to_string())?;
+            let text = std::str::from_utf8(hex).map_err(|_| "invalid_file_name")?;
+            out.push(u8::from_str_radix(text, 16).map_err(|_| "invalid_file_name")?);
+            i += 3;
+        } else {
+            out.push(bytes[i]);
+            i += 1;
+        }
+    }
+    String::from_utf8(out).map_err(|_| "invalid_file_name".into())
 }
 
 /// A path as Explorer shows it: without the `\\?\` prefix `canonicalize`
@@ -510,6 +567,121 @@ mod tests {
         assert_eq!(
             store.write("../eng", "report.md", "x"),
             Err("invalid_engagement_id".into())
+        );
+    }
+
+    #[test]
+    fn writes_a_word_document_byte_for_byte() {
+        let temp = tempfile::tempdir().unwrap();
+        let store = folders(temp.path());
+        store.create("eng_1", "Recon", None).unwrap();
+        // A ZIP header and bytes that are not valid UTF-8.
+        let bytes = [0x50, 0x4b, 0x03, 0x04, 0xff, 0x00, 0xfe];
+
+        let written = store
+            .write_document("eng_1", "Rapor 2026-12-01 1030.docx", &bytes)
+            .unwrap();
+
+        assert_eq!(fs::read(&written).unwrap(), bytes);
+        assert!(store.write_document("eng_1", "Report.DOCX", &bytes).is_ok());
+    }
+
+    #[test]
+    fn a_document_name_cannot_leave_the_folder() {
+        let temp = tempfile::tempdir().unwrap();
+        let store = folders(temp.path());
+        store.create("eng_1", "Recon", None).unwrap();
+
+        for bad in [
+            "..\\escape.docx",
+            "../escape.docx",
+            "sub\\report.docx",
+            "sub/report.docx",
+            "C:\\Windows\\report.docx",
+            "\\\\server\\share\\report.docx",
+            "report.docx:stream",
+            "CON.docx",
+            ".docx",
+            "",
+        ] {
+            assert_eq!(
+                store.write_document("eng_1", bad, b"PK"),
+                Err("invalid_file_name".into()),
+                "accepted {bad:?}"
+            );
+        }
+        assert_eq!(
+            store.write_document("../eng", "report.docx", b"PK"),
+            Err("invalid_engagement_id".into())
+        );
+        assert!(!temp.path().join("Documents").join("escape.docx").exists());
+    }
+
+    #[test]
+    fn only_a_docx_goes_through_the_document_path() {
+        let temp = tempfile::tempdir().unwrap();
+        let store = folders(temp.path());
+        store.create("eng_1", "Recon", None).unwrap();
+
+        for wrong in [
+            "report.md",
+            "report.exe",
+            "report.docm",
+            "report.docx.exe",
+            "report.pdf",
+            "report",
+        ] {
+            assert_eq!(
+                store.write_document("eng_1", wrong, b"PK"),
+                Err("invalid_file_type".into()),
+                "accepted {wrong:?}"
+            );
+        }
+        // And the text path still refuses a Word document.
+        assert_eq!(
+            store.write("eng_1", "report.docx", "PK"),
+            Err("invalid_file_type".into())
+        );
+    }
+
+    #[test]
+    fn a_document_over_the_cap_is_refused_before_anything_is_written() {
+        let temp = tempfile::tempdir().unwrap();
+        let store = folders(temp.path());
+        let folder = store.create("eng_1", "Recon", None).unwrap();
+
+        let at_cap = vec![0u8; MAX_DOCUMENT_BYTES];
+        assert!(store.write_document("eng_1", "full.docx", &at_cap).is_ok());
+        let over = vec![0u8; MAX_DOCUMENT_BYTES + 1];
+        assert_eq!(
+            store.write_document("eng_1", "over.docx", &over),
+            Err("file_too_large".into())
+        );
+        assert!(!Path::new(&folder.path).join("over.docx").exists());
+    }
+
+    #[test]
+    fn a_header_file_name_is_percent_decoded_strictly() {
+        assert_eq!(
+            decode_header_name("Rapor%202026-12-01%20%C4%B0nceleme.docx"),
+            Ok("Rapor 2026-12-01 İnceleme.docx".to_string())
+        );
+        assert_eq!(
+            decode_header_name("plain.docx"),
+            Ok("plain.docx".to_string())
+        );
+        for bad in ["%zz.docx", "%4", "end%", "%+1.docx", "%C4.docx"] {
+            assert_eq!(
+                decode_header_name(bad),
+                Err("invalid_file_name".into()),
+                "{bad}"
+            );
+        }
+        // Decoding never gets a name past the rules that follow it.
+        let decoded = decode_header_name("..%5Cescape.docx").unwrap();
+        assert_eq!(
+            validate_plain_name(&decoded, &DOCUMENT_EXTENSIONS),
+            Err("invalid_file_name".into())
         );
     }
 
