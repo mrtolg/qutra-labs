@@ -12,14 +12,18 @@ vi.mock("@/lib/localEngine/client", async (importOriginal) => {
     ...actual,
     localEngine: {
       available: vi.fn().mockReturnValue(true),
-      models: vi.fn().mockResolvedValue({
-        ollamaStore: true,
-        freeBytes: 1,
-        models: [
-          { ...base, id: "gemma4:26b", name: "gemma4:26b", architecture: "gemma4", state: "needs_prepare", writeBytes: 1 },
-          { ...base, id: "qwen2.5:7b", name: "qwen2.5:7b", architecture: "qwen2", state: "ready" },
-          { ...base, id: "odd:1b", name: "odd:1b", architecture: "odd", state: "unsupported", unsupportedArchitecture: "odd" },
-        ],
+      // Answers after a tick, as Rust does, so the list is never there on first render.
+      models: vi.fn().mockImplementation(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 40));
+        return {
+          ollamaStore: true,
+          freeBytes: 1,
+          models: [
+            { ...base, id: "gemma4:26b", name: "gemma4:26b", architecture: "gemma4", state: "needs_prepare", writeBytes: 1 },
+            { ...base, id: "qwen2.5:7b", name: "qwen2.5:7b", architecture: "qwen2", state: "ready" },
+            { ...base, id: "odd:1b", name: "odd:1b", architecture: "odd", state: "unsupported", unsupportedArchitecture: "odd" },
+          ],
+        };
       }),
     },
   };
@@ -96,7 +100,7 @@ describe("AssistantSettings", () => {
     await createConversation(db, { model: { provider: "local", model: "gemma4:26b" }, now: 1 });
     open("model");
     const local = await screen.findByRole("radiogroup", { name: "On this computer" });
-    expect(within(local).getByRole("radio", { name: /qwen2\.5:7b/ })).toBeChecked();
+    expect(await within(local).findByRole("radio", { name: /qwen2\.5:7b/ })).toBeChecked();
     expect(within(local).queryByRole("radio", { name: /odd:1b/ })).toBeNull();
     await userEvent.click(within(local).getByRole("radio", { name: /gemma4:26b/ }));
     expect(db.prefs.get()).toMatchObject({ aiProvider: "ollama", ollamaModel: "gemma4:26b" });
