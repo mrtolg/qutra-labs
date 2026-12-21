@@ -718,14 +718,13 @@ export class Database {
     // Conversations first, behind any turn still being written, so a late
     // append cannot land after the wipe (TM-006).
     await this.collection("conversations").clearDurable();
-    // Clear collections first (notifies subscribers), then wipe every
-    // stored key so no empty-array documents are left behind.
-    for (const name of Object.keys(collectionSchemas) as CollectionName[]) {
-      this.collection(name).clear();
-    }
-    for (const key of this.storage.keys()) {
-      this.storage.remove(key);
-    }
+    // One batch, stored before this resolves: the page reloads right after,
+    // and a removal still queued then would leave its data behind.
+    await writeDurable(
+      this.storage,
+      Object.fromEntries(this.storage.keys().map((key) => [key, null])),
+    );
+    for (const collection of this.cols.values()) collection.reload();
     if (detectRuntime() === "tauri") {
       const { invoke } = await import("@tauri-apps/api/core");
       await invoke("delete_retired_archive");

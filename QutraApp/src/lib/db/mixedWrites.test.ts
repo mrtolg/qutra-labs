@@ -34,6 +34,9 @@ beforeEach(() => {
         );
       } else if (write.kind === "setKv") {
         disk.kv.set(write.key, JSON.parse(write.value));
+      } else {
+        disk.collections.delete(write.key);
+        disk.kv.delete(write.key);
       }
     }
     return undefined;
@@ -152,5 +155,19 @@ describe("an immediate write while a durable one is being saved", () => {
 
     expect(db.prefs.get()).toMatchObject({ onboardingDone: true, locale: "tr" });
     expect(disk.kv.get("preferences")).toMatchObject({ onboardingDone: true, locale: "tr" });
+  });
+});
+
+describe("deleting everything", () => {
+  it("is done on disk before it resolves, as the page reloads right after", async () => {
+    const { db, col, storage } = await setup(installation("a"));
+    db.prefs.set({ onboardingDone: true });
+    await storage.flush();
+
+    await db.deleteEverything();
+
+    expect([...disk.collections.keys()]).toEqual([]);
+    expect([...disk.kv.keys()]).toEqual([]);
+    expect(col.getAll()).toEqual([]);
   });
 });
