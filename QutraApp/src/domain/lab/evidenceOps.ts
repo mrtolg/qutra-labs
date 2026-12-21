@@ -24,6 +24,13 @@ async function contentDigest(content: string): Promise<string> {
     keep a reference rather than inlining the whole stream. */
 export const EVIDENCE_TEXT_LIMIT = 32 * 1024;
 
+/** Text cut to the limit, and marked where it was cut. */
+function withinLimit(text: string): string {
+  return text.length > EVIDENCE_TEXT_LIMIT
+    ? `${text.slice(0, EVIDENCE_TEXT_LIMIT)}\n…[truncated]`
+    : text;
+}
+
 export interface RunEvidenceInput {
   runId: string;
   engagementId?: string;
@@ -32,6 +39,8 @@ export interface RunEvidenceInput {
   /** stdout / stderr slice the user selected (or the tail). */
   content: string;
   stream?: "stdout" | "stderr";
+  /** `content` is only the end of the output: its beginning is gone. */
+  tailOnly?: boolean;
   commandPreview?: string;
   now: number;
 }
@@ -40,10 +49,10 @@ export interface RunEvidenceInput {
 export async function evidenceFromRunOutput(
   input: RunEvidenceInput,
 ): Promise<Evidence> {
-  const trimmed = input.content.slice(0, EVIDENCE_TEXT_LIMIT);
-  const truncated = input.content.length > EVIDENCE_TEXT_LIMIT;
   const streamLabel = input.stream ? ` (${input.stream})` : "";
-  const content = truncated ? `${trimmed}\n…[truncated]` : trimmed;
+  const content = input.tailOnly
+    ? `[truncated]…\n${input.content.slice(-EVIDENCE_TEXT_LIMIT)}`
+    : withinLimit(input.content);
   return EvidenceSchema.parse({
     id: createId("ev"),
     findingId: input.findingId,
@@ -114,7 +123,7 @@ export interface TextEvidenceInput {
 export async function evidenceFromText(
   input: TextEvidenceInput,
 ): Promise<Evidence> {
-  const content = input.content.slice(0, EVIDENCE_TEXT_LIMIT);
+  const content = withinLimit(input.content);
   return EvidenceSchema.parse({
     id: createId("ev"),
     findingId: input.findingId,

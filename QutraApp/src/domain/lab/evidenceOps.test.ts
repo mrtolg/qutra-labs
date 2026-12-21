@@ -62,7 +62,27 @@ describe("evidenceFromRunOutput", () => {
   });
 });
 
+describe("evidenceFromRunOutput with only the end of the output", () => {
+  it("keeps the end and marks the missing beginning", async () => {
+    const ev = await evidenceFromRunOutput({
+      runId: "run-3",
+      content: `${"x".repeat(EVIDENCE_TEXT_LIMIT)}\nNmap done`,
+      tailOnly: true,
+      now: T,
+    });
+    expect(ev.content.startsWith("[truncated]…\n")).toBe(true);
+    expect(ev.content.endsWith("Nmap done")).toBe(true);
+    expect(ev.content.length).toBeLessThanOrEqual(EVIDENCE_TEXT_LIMIT + 20);
+  });
+});
+
 describe("evidenceFromText", () => {
+  it("says so when the text was too long to keep whole", async () => {
+    const ev = await evidenceFromText({ content: "x".repeat(EVIDENCE_TEXT_LIMIT + 1), now: T });
+    expect(ev.content.endsWith("\n…[truncated]")).toBe(true);
+    expect(ev.sha256).toBe(await sha256Hex(ev.content));
+  });
+
   it("does not invent a run relationship for manual evidence", async () => {
     const ev = await evidenceFromText({
       engagementId: "eng-1",
