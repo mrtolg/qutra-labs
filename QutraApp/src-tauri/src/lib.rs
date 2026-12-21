@@ -1482,14 +1482,21 @@ fn runtime_profile(app: tauri::AppHandle) -> Result<RuntimeProfile, String> {
 }
 
 /// The lock that keeps a second copy of the app from starting (winapi.rs).
+/// Named after the identifier, as the data folder is: only copies that share
+/// their data keep each other out.
 #[cfg(windows)]
-const INSTANCE_LOCK: &str = "Local\\app.contextos.desktop";
+fn instance_lock(identifier: &str) -> String {
+    format!("Local\\{identifier}")
+}
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    let context = tauri::generate_context!();
     #[cfg(windows)]
-    if !winapi::acquire_instance_lock(INSTANCE_LOCK) {
-        winapi::focus_window_titled("Qutra Labs");
+    if !winapi::acquire_instance_lock(&instance_lock(&context.config().identifier)) {
+        if let Some(window) = context.config().app.windows.first() {
+            winapi::focus_window_titled(&window.title);
+        }
         return;
     }
     let exit_state = Arc::new(exit::ExitState::default());
@@ -1651,7 +1658,7 @@ pub fn run() {
             secure::secure_has,
             secure::secure_delete
         ])
-        .build(tauri::generate_context!())
+        .build(context)
         .expect("error while building Qutra Labs")
         .run(move |app, event| on_run_event(app, &event, &exit_state));
 }
@@ -1725,6 +1732,14 @@ mod tests {
 
         assert!(!consent.is_granted());
         assert!(terminals.list().sessions.is_empty());
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_build_with_its_own_data_folder_has_its_own_instance_lock() {
+        let installed = instance_lock("app.contextos.desktop");
+        assert_eq!(installed, "Local\\app.contextos.desktop");
+        assert_ne!(instance_lock("app.contextos.desktop.smoke"), installed);
     }
 
     #[test]
