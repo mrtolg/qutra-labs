@@ -12,7 +12,7 @@ export const draftingEs: Record<DraftingKey, string> = {
   "drafting.evidence.heading": "Evidencia enviada",
   "drafting.evidence.truncated": "Acortada",
   "drafting.evidence.truncatedHint": "La parte central de este registro no cabía y no se envió. Los datos se comprueban igualmente contra el registro completo.",
-  "drafting.evidence.linkedElsewhere": "Ahora vinculada a «{title}». Al guardar pasa a este hallazgo.",
+  "drafting.evidence.linkedElsewhere": "Ya respalda «{title}». Al guardar respaldará también este hallazgo.",
   "drafting.evidence.omitted": "Evidencia sensible excluida: {count}",
   "drafting.evidence.includeSensitive": "Incluirla y redactar de nuevo",
   "drafting.evidence.empty": "Este registro no tiene texto. Solo se envió su título.",

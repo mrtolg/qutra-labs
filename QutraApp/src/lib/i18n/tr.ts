@@ -1830,7 +1830,7 @@ export const tr: Record<CatalogKey, string> = {
   "lab.insp.attachExisting": "Var olan kanıtı ekle",
   "lab.insp.chooseEvidence": "Kanıt seçin…",
   "lab.insp.attachFree": "Bir bulguya bağlı olmayanlar",
-  "lab.insp.attachMove": "Başka bir bulgudan (buraya taşınır)",
+  "lab.insp.attachShared": "Başka bir bulguyu da destekleyenler",
   "lab.insp.unprovenConfirm": "Bu, “{title}” bulgusunun son kanıtı. O olmadan bulgunun teyidi kalkar ve bulgu “Yeni” durumuna döner. Devam edilsin mi?",
   "lab.insp.detach": "Bağlantıyı kaldır",
   "lab.insp.addText": "Metin kanıtı ekle",

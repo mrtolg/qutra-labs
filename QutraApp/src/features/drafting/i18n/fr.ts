@@ -12,7 +12,7 @@ export const draftingFr: Record<DraftingKey, string> = {
   "drafting.evidence.heading": "Preuves envoyées",
   "drafting.evidence.truncated": "Raccourcie",
   "drafting.evidence.truncatedHint": "Le milieu de cet enregistrement ne tenait pas et n'a pas été envoyé. Les faits sont tout de même vérifiés sur l'enregistrement complet.",
-  "drafting.evidence.linkedElsewhere": "Liée pour l'instant à « {title} ». L'enregistrement la déplace vers cette découverte.",
+  "drafting.evidence.linkedElsewhere": "Appuie déjà « {title} ». L’enregistrement l’associe aussi à cette découverte.",
   "drafting.evidence.omitted": "Preuves sensibles laissées de côté : {count}",
   "drafting.evidence.includeSensitive": "Les inclure et rédiger à nouveau",
   "drafting.evidence.empty": "Cet enregistrement n'a pas de texte. Seul son titre a été envoyé.",

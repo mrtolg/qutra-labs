@@ -111,6 +111,31 @@ describe("the review panel", () => {
     expect(screen.getByTestId("where").textContent).toBe(`/lab?e=eng&view=findings&item=${finding.id}`);
   });
 
+  it("leaves a confirmed finding drafted from the same evidence confirmed and supported", async () => {
+    answer(good);
+    const { unmount } = render(
+      <MemoryRouter>
+        <DraftPanel request={{ engagementId: "eng", evidenceIds: ["ev-nmap", "ev-http"] }} onClose={() => {}} />
+      </MemoryRouter>,
+    );
+    await screen.findByText(good.description[0].text);
+    await userEvent.click(saveButton());
+    const first = getDb().collection("findings").getAll()[0]!;
+    getDb().collection("findings").patch(first.id, { status: "confirmed" });
+    unmount();
+
+    answer(good);
+    open();
+    const sent = await screen.findByRole("region", { name: "Evidence sent" });
+    expect(within(sent).getAllByText(/^Already supports/)).toHaveLength(2);
+    await userEvent.click(saveButton());
+
+    const findings = getDb().collection("findings").getAll();
+    expect(findings).toHaveLength(2);
+    for (const finding of findings) expect(finding.evidenceIds).toEqual(["ev-nmap", "ev-http"]);
+    expect(getDb().collection("findings").get(first.id)?.status).toBe("confirmed");
+  });
+
   it("flags a planted unsupported sentence and a fake CVE in words, and blocks saving", async () => {
     answer(planted);
     open();

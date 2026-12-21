@@ -1,4 +1,5 @@
 import type { Evidence, Finding, FindingStatus } from "@/domain/findings";
+import { evidenceCountByFinding, findingsOf } from "@/domain/lab/evidenceLinks";
 import type { Engagement } from "@/domain/lab";
 import { buildMarkdownReport, type ReportWords } from "@/domain/lab/reportOps";
 import type { MessageKey } from "@/lib/i18n/en";
@@ -72,11 +73,11 @@ export function selectReportFindings(
   evidence: readonly Evidence[],
   options: ReportOptions,
 ): { included: Finding[]; drafts: number; dismissed: number } {
-  const proven = new Set(evidence.map((item) => item.findingId).filter(Boolean));
+  const counts = evidenceCountByFinding(findings, evidence);
   let drafts = 0;
   let dismissed = 0;
   const included = findings.filter((finding) => {
-    if (!proven.has(finding.id)) {
+    if (!counts.get(finding.id)) {
       drafts += 1;
       return false;
     }
@@ -198,9 +199,7 @@ export function buildEngagementReport(input: {
     return result.text;
   };
   const shown = evidence.filter(
-    (item) =>
-      item.includeInReport &&
-      included.some((f) => item.findingId === f.id || f.evidenceIds.includes(item.id)),
+    (item) => item.includeInReport && findingsOf(item.id, included).length > 0,
   );
   const shownEvidence = shown.map((item) => {
     if (options.mask && item.sensitivity === "sensitive") {

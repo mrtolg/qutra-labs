@@ -15,6 +15,7 @@ import {
   type Report,
   type Severity,
 } from "@/domain/findings";
+import { evidenceOf } from "./evidenceLinks";
 import type { Engagement } from "@/domain/lab";
 import { sha256Hex } from "@/lib/hash";
 import { createId } from "@/lib/id";
@@ -150,11 +151,7 @@ function findingBlock(
   withholdSensitive: boolean,
   w: ReportWords,
 ): string {
-  const linked = evidence.filter(
-    (item) =>
-      item.findingId === finding.id ||
-      finding.evidenceIds.includes(item.id),
-  );
+  const linked = evidenceOf(finding, evidence);
   // Optional lines are null, so the blank line that ends the list stays:
   // without it the description would continue the last list item.
   const lines = [

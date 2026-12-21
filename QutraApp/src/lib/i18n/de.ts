@@ -1830,7 +1830,7 @@ export const de: Record<CatalogKey, string> = {
   "lab.insp.attachExisting": "Vorhandenen Nachweis anhängen",
   "lab.insp.chooseEvidence": "Nachweis wählen…",
   "lab.insp.attachFree": "Keinem Befund zugeordnet",
-  "lab.insp.attachMove": "Von einem anderen Befund (wird hierher verschoben)",
+  "lab.insp.attachShared": "Stützt bereits einen anderen Befund",
   "lab.insp.unprovenConfirm": "Dies ist der letzte Nachweis für „{title}“. Ohne ihn ist der Befund nicht mehr bestätigt und wird wieder „Neu“. Fortfahren?",
   "lab.insp.detach": "Trennen",
   "lab.insp.addText": "Textnachweis hinzufügen",

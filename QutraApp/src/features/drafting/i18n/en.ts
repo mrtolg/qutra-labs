@@ -15,7 +15,7 @@ export const draftingEn = {
   "drafting.evidence.heading": "Evidence sent",
   "drafting.evidence.truncated": "Shortened",
   "drafting.evidence.truncatedHint": "The middle of this record did not fit and was not sent. Facts are still checked against the whole record.",
-  "drafting.evidence.linkedElsewhere": "Now linked to “{title}”. Saving moves it to this finding.",
+  "drafting.evidence.linkedElsewhere": "Already supports “{title}”. It will support this finding too.",
   "drafting.evidence.omitted": "Sensitive evidence left out: {count}",
   "drafting.evidence.includeSensitive": "Include it and draft again",
   "drafting.evidence.empty": "This record has no text. Only its title was sent.",

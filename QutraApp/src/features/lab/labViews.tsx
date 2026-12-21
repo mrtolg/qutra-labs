@@ -50,10 +50,12 @@ import {
   reimportDiff,
 } from "@/domain/lab/findingsOps";
 import {
-  findingsMissingEvidence,
   evidenceCountByFinding,
-  setEvidenceFindingLink,
-} from "@/domain/lab/evidenceOps";
+  findingsMissingEvidence,
+  findingsOf,
+  link,
+} from "@/domain/lab/evidenceLinks";
+import { linkedRecords, saveLinks } from "@/lib/db/evidenceLinks";
 import { sha256Hex, sha256HexBytes } from "@/lib/hash";
 import { evidenceFromImport, type ImportSource } from "./importEvidence";
 import { importErrorKey, importWarningText } from "./importMessages";
@@ -378,7 +380,7 @@ export function LabFindings({ engagement, targets }: LabViewProps) {
       ),
     [findings, engagement],
   );
-  const evCount = useMemo(() => evidenceCountByFinding(evidence), [evidence]);
+  const evCount = useMemo(() => evidenceCountByFinding(findings, evidence), [findings, evidence]);
   const sources = useMemo(
     () => [...new Set(engFindings.map((f) => f.sourceTool).filter(Boolean))],
     [engFindings],
@@ -650,14 +652,12 @@ function FindingsImport({ engagement }: { engagement?: Engagement }) {
     /** Findings this scan is evidence for: each it reopens, and each that
         has no evidence yet. A finding the user dismissed is left alone. */
     const proven: string[] = [];
-    const withEvidence = new Set(
-      db.collection("evidence").getAll().map((item) => item.findingId).filter(Boolean),
-    );
+    const evidenceCount = evidenceCountByFinding(existing, db.collection("evidence").getAll());
     for (const inc of incoming) {
       const prev = existingByFp.get(inc.fingerprint);
       if (!diff.preserved.includes(inc.fingerprint)) {
         const id = prev?.id ?? inc.id;
-        if (diff.reopened.includes(inc.fingerprint) || !withEvidence.has(id)) {
+        if (diff.reopened.includes(inc.fingerprint) || !evidenceCount.get(id)) {
           proven.push(id);
         }
       }
@@ -683,18 +683,11 @@ function FindingsImport({ engagement }: { engagement?: Engagement }) {
       const rows = proven.map((findingId) =>
         evidenceFromImport({ engagementId: engagement.id, findingId, source, parser: preview.parser, now: at }),
       );
-      // Evidence.findingId is the link. The rows already carry it, so one
-      // call rebuilds every finding's evidenceIds mirror.
-      const state = setEvidenceFindingLink(
-        db.collection("findings").getAll(),
-        [...db.collection("evidence").getAll(), ...rows],
-        rows[0]!.id,
-        rows[0]!.findingId,
-        at,
-      );
-      const linked = new Set(proven);
-      db.collection("evidence").bulkPut(rows);
-      db.collection("findings").bulkPut(state.findings.filter((f) => linked.has(f.id)));
+      const records = { findings: linkedRecords().findings, evidence: rows };
+      saveLinks({
+        findings: rows.flatMap((row, i) => link(records, proven[i]!, [row.id], at).findings),
+        evidence: rows,
+      });
     }
     setImportMsg(
       t("lab.importResult", {
@@ -874,7 +867,7 @@ export function LabEvidence({ engagement }: LabViewProps) {
         </thead>
         <tbody>
           {engEvidence.map((e) => {
-            const finding = e.findingId ? findings.find((f) => f.id === e.findingId) : undefined;
+            const supported = findingsOf(e.id, findings).map((f) => f.title).join(", ");
             return (
               <tr
                 key={e.id}
@@ -898,7 +891,7 @@ export function LabEvidence({ engagement }: LabViewProps) {
                 </td>
                 <td><Paperclip size={12} aria-hidden /> {e.kind}</td>
                 <td className="truncate">{e.title}</td>
-                <td className="truncate">{finding?.title ?? t("lab.evidence.unlinked")}</td>
+                <td className="truncate">{supported || t("lab.evidence.unlinked")}</td>
                 <td className="mono truncate">{e.source || "—"}</td>
                 <td>{new Date(e.capturedAt).toLocaleString()}</td>
               </tr>

@@ -12,20 +12,24 @@ import { getDb, useCollection } from "@/lib/db/database";
 import { useUi } from "@/state/ui";
 import { now } from "@/lib/time";
 import type { MessageKey } from "@/lib/i18n/en";
+import { linkedRecords, saveLinks } from "@/lib/db/evidenceLinks";
 import {
-  evidenceFromText,
-  setEvidenceFindingLink,
-} from "@/domain/lab/evidenceOps";
+  UNPROVEN_NOTE,
+  evidenceOf,
+  findingsOf,
+  leftUnproven,
+  link,
+  removeEvidence,
+  unlink,
+} from "@/domain/lab/evidenceLinks";
+import { evidenceFromText } from "@/domain/lab/evidenceOps";
+import { withStatus } from "@/domain/lab/findingsOps";
 import type { FindingStatus } from "@/domain/findings";
 import { EvidenceOrigin } from "./EvidenceOrigin";
 import {
   FINDING_STATUSES,
-  UNPROVEN_NOTE,
   isDraft,
-  leftUnproven,
-  relinkEvidence,
   statusBlocked,
-  withStatus,
 } from "./findingDraft";
 import { findingStatusLabel } from "./labels";
 
@@ -99,7 +103,7 @@ function FindingDetails({ id }: { id: string }) {
 
   if (!finding) return <p className="muted">{t("lab.insp.findingGone")}</p>;
 
-  const linked = evidence.filter((e) => e.findingId === finding.id);
+  const linked = evidenceOf(finding, evidence);
   /** No evidence points at it: a draft that cannot be confirmed. */
   const unproven = isDraft(finding, evidence);
   const engagementEvidence = evidence.filter(
@@ -107,24 +111,25 @@ function FindingDetails({ id }: { id: string }) {
       e.engagementId === finding.engagementId &&
       !linked.some((l) => l.id === e.id),
   );
-  // Evidence of another finding moves when attached here: listed apart.
-  const freeEvidence = engagementEvidence.filter((e) => !e.findingId);
-  const otherEvidence = engagementEvidence.filter((e) => e.findingId);
+  // Evidence can support several findings: what already supports one is
+  // listed apart.
+  const freeEvidence = engagementEvidence.filter((e) => findingsOf(e.id, findings).length === 0);
+  const otherEvidence = engagementEvidence.filter((e) => !freeEvidence.includes(e));
   const findingRemediations = remediations.filter((r) => r.findingId === finding.id);
 
-  /** Attach (`target` = this finding) or detach. Taking the last evidence of
-      a confirmed finding asks first, and that finding goes back to "new". */
-  const relink = (evidenceId: string, target: string | undefined) => {
-    const unproven = leftUnproven(findings, evidence, evidenceId, target);
-    if (unproven && !window.confirm(t("lab.insp.unprovenConfirm", { title: unproven.title }))) {
+  const attach = (evidenceId: string) =>
+    saveLinks(link(linkedRecords(), finding.id, [evidenceId], now()));
+  /** Taking the last evidence of a confirmed finding asks first, and the
+      finding goes back to "new". */
+  const detach = (evidenceId: string) => {
+    if (
+      leftUnproven(linkedRecords(), evidenceId, finding.id).length > 0 &&
+      !window.confirm(t("lab.insp.unprovenConfirm", { title: finding.title }))
+    ) {
       return;
     }
-    const next = relinkEvidence(findings, evidence, evidenceId, target, now());
-    getDb().collection("evidence").bulkPut(next.evidence);
-    getDb().collection("findings").bulkPut(next.findings);
+    saveLinks(unlink(linkedRecords(), finding.id, evidenceId, now()));
   };
-  const attach = (evidenceId: string) => relink(evidenceId, finding.id);
-  const detach = (evidenceId: string) => relink(evidenceId, undefined);
   const addText = () => {
     if (!draft.trim() || addingRef.current) return;
     addingRef.current = true;
@@ -137,15 +142,8 @@ function FindingDetails({ id }: { id: string }) {
           content: draft.trim(),
           now: now(),
         });
-        const next = setEvidenceFindingLink(
-          findings,
-          [...evidence, ev],
-          ev.id,
-          finding.id,
-          now(),
-        );
-        getDb().collection("evidence").bulkPut(next.evidence);
-        getDb().collection("findings").bulkPut(next.findings);
+        getDb().collection("evidence").put(ev);
+        attach(ev.id);
         setDraft("");
       } finally {
         addingRef.current = false;
@@ -283,7 +281,7 @@ function FindingDetails({ id }: { id: string }) {
                   </optgroup>
                 )}
                 {otherEvidence.length > 0 && (
-                  <optgroup label={t("lab.insp.attachMove")}>
+                  <optgroup label={t("lab.insp.attachShared")}>
                     {otherEvidence.map((e) => (
                       <option key={e.id} value={e.id}>
                         {e.title}
@@ -378,12 +376,13 @@ export function EvidenceInspector({ id }: { id: string }) {
 
   if (!ev) return <p className="muted">{t("lab.insp.evidenceGone")}</p>;
 
-  const finding = ev.findingId ? findings.find((f) => f.id === ev.findingId) : undefined;
+  const supported = findingsOf(ev.id, findings);
+  const titles = (list: typeof findings) => list.map((f) => f.title).join(", ");
   const remove = () => {
     // The last evidence of a confirmed finding says what removing it does.
-    const unproven = leftUnproven(findings, evidence, ev.id);
-    const question = unproven
-      ? t("lab.insp.unprovenConfirm", { title: unproven.title })
+    const unproven = leftUnproven(linkedRecords(), ev.id);
+    const question = unproven.length > 0
+      ? t("lab.insp.unprovenConfirm", { title: titles(unproven) })
       : t("lab.insp.deleteEvidenceConfirm");
     if (!window.confirm(question)) return;
     // Audit trail: record the deletion as an activity event before removing.
@@ -396,10 +395,7 @@ export function EvidenceInspector({ id }: { id: string }) {
       minutes: 0,
       demo: false,
     });
-    if (finding) {
-      const next = relinkEvidence(findings, evidence, ev.id, undefined, now());
-      getDb().collection("findings").bulkPut(next.findings);
-    }
+    saveLinks({ findings: removeEvidence(linkedRecords(), ev.id, now()), evidence: [] });
     getDb().collection("evidence").remove(ev.id);
     toast({ kind: "info", messageKey: "lab.evidence.removed" });
   };
@@ -425,7 +421,7 @@ export function EvidenceInspector({ id }: { id: string }) {
         )}
         <div>
           <dt>{t("lab.insp.linkedFinding")}</dt>
-          <dd className="truncate">{finding?.title ?? "—"}</dd>
+          <dd className="truncate">{titles(supported) || "—"}</dd>
         </div>
         <div>
           <dt>{t("lab.insp.captured")}</dt>

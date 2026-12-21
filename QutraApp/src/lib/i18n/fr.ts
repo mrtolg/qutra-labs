@@ -1830,7 +1830,7 @@ export const fr: Record<CatalogKey, string> = {
   "lab.insp.attachExisting": "Joindre une preuve existante",
   "lab.insp.chooseEvidence": "Choisir une preuve…",
   "lab.insp.attachFree": "Liées à aucune découverte",
-  "lab.insp.attachMove": "D’une autre découverte (déplacée ici)",
+  "lab.insp.attachShared": "Appuie déjà une autre découverte",
   "lab.insp.unprovenConfirm": "C’est la dernière preuve de « {title} ». Sans elle, la découverte n’est plus confirmée et repasse à « Nouveau ». Continuer ?",
   "lab.insp.detach": "Détacher",
   "lab.insp.addText": "Ajouter une preuve textuelle",

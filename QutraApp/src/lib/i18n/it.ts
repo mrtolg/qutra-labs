@@ -1830,7 +1830,7 @@ export const it: Record<CatalogKey, string> = {
   "lab.insp.attachExisting": "Allega prova esistente",
   "lab.insp.chooseEvidence": "Scegli prova…",
   "lab.insp.attachFree": "Non collegate a un risultato",
-  "lab.insp.attachMove": "Da un altro risultato (viene spostata qui)",
+  "lab.insp.attachShared": "Supporta già un altro risultato",
   "lab.insp.unprovenConfirm": "Questa è l’ultima prova di «{title}». Senza di essa, il risultato non è più confermato e torna a «Nuovo». Continuare?",
   "lab.insp.detach": "Scollega",
   "lab.insp.addText": "Aggiungi prova testuale",

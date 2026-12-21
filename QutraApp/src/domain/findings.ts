@@ -77,6 +77,7 @@ export const FindingSchema = z.object({
   impact: z.string().default(""),
   remediation: z.string().default(""),
   references: z.array(z.string()).default([]),
+  /** The evidence that supports this finding; see domain/lab/evidenceLinks. */
   evidenceIds: z.array(z.string()).default([]),
   assignee: z.string().default(""),
   dueAt: ts.optional(),
@@ -96,8 +97,8 @@ export type Finding =z.infer<typeof FindingSchema>;
 
 export const EvidenceSchema = z.object({
   id: z.string(),
-  /** Canonical link to the finding this evidence substantiates (one-to-many).
-      Finding.evidenceIds is a derived mirror kept in sync with this field. */
+  /** The first finding this supports, kept for earlier versions. The links
+      are `Finding.evidenceIds`; read them through domain/lab/evidenceLinks. */
   findingId: z.string().optional(),
   engagementId: z.string().optional(),
   /** Provenance links used for real relationships (not the free-text `source`). */

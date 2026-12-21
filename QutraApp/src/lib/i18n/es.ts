@@ -1830,7 +1830,7 @@ export const es: Record<CatalogKey, string> = {
   "lab.insp.attachExisting": "Adjuntar evidencia existente",
   "lab.insp.chooseEvidence": "Elegir evidencia…",
   "lab.insp.attachFree": "Sin vincular a un hallazgo",
-  "lab.insp.attachMove": "De otro hallazgo (se mueve aquí)",
+  "lab.insp.attachShared": "Ya respalda otro hallazgo",
   "lab.insp.unprovenConfirm": "Esta es la última evidencia de «{title}». Sin ella, el hallazgo deja de estar confirmado y vuelve a «Nuevo». ¿Continuar?",
   "lab.insp.detach": "Desvincular",
   "lab.insp.addText": "Añadir evidencia de texto",

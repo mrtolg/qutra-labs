@@ -1857,7 +1857,7 @@ export const en = {
   "lab.insp.attachExisting": "Attach existing evidence",
   "lab.insp.chooseEvidence": "Choose evidence…",
   "lab.insp.attachFree": "Not attached to a finding",
-  "lab.insp.attachMove": "From another finding (moves here)",
+  "lab.insp.attachShared": "Also supports another finding",
   "lab.insp.unprovenConfirm": "This is the last evidence of “{title}”. Without it, the finding is no longer confirmed and goes back to “New”. Continue?",
   "lab.insp.detach": "Detach",
   "lab.insp.addText": "Add text evidence",

@@ -12,7 +12,7 @@ export const draftingTr: Record<DraftingKey, string> = {
   "drafting.evidence.heading": "Gönderilen kanıt",
   "drafting.evidence.truncated": "Kısaltıldı",
   "drafting.evidence.truncatedHint": "Bu kaydın ortası sığmadığı için gönderilmedi. Olgular yine de kaydın tamamında denetlenir.",
-  "drafting.evidence.linkedElsewhere": "Şu anda “{title}” bulgusuna bağlı. Kaydettiğinizde bu bulguya taşınır.",
+  "drafting.evidence.linkedElsewhere": "“{title}” bulgusunu zaten destekliyor. Kaydettiğinizde bu bulguyu da destekler.",
   "drafting.evidence.omitted": "Dışarıda bırakılan hassas kanıt: {count}",
   "drafting.evidence.includeSensitive": "Dahil edip yeniden yaz",
   "drafting.evidence.empty": "Bu kayıtta metin yok. Yalnızca başlığı gönderildi.",
