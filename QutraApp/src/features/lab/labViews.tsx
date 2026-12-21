@@ -914,8 +914,10 @@ export function LabEvidence({ engagement }: LabViewProps) {
 
 /* ---------------- Scope ---------------- */
 
+/** One entry a line, or several on one line: a list left as one entry would
+    match nothing, and an exclusion would silently not hold. */
 const linesToList = (s: string) =>
-  s.split("\n").map((l) => l.trim()).filter(Boolean);
+  s.split(/[\n,;]/).map((l) => l.trim()).filter(Boolean);
 
 const sameList = (a: readonly string[], b: readonly string[]) =>
   a.length === b.length && a.every((line, i) => line === b[i]);
@@ -938,14 +940,34 @@ export function LabScope({ engagement, scope }: LabViewProps) {
   }, [scope?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const commitScope = (changes: Record<string, unknown>) => {
-    if (!scope) return;
-    getDb().collection("authorizationScopes").put({
-      ...scope,
-      ...changes,
-      revision: scope.revision + 1,
-      updatedAt: now(),
-    });
+    const scopes = getDb().collection("authorizationScopes");
+    // The row as it is now: none is left once the investigation is deleted.
+    const current = scope && scopes.get(scope.id);
+    if (!current) return;
+    scopes.put({ ...current, ...changes, revision: current.revision + 1, updatedAt: now() });
   };
+
+  const typedIn = useRef(new Set<"allowed" | "excluded" | "ref">());
+  // Only an edit is a new revision: tabbing through changes nothing.
+  const commitTyped = () => {
+    if (!scope) return;
+    const changes: Record<string, unknown> = {};
+    const allowed = linesToList(allowedText);
+    const excluded = linesToList(excludedText);
+    const edited = typedIn.current;
+    if (edited.has("allowed") && !sameList(allowed, scope.allowedTargets)) changes.allowedTargets = allowed;
+    if (edited.has("excluded") && !sameList(excluded, scope.excludedTargets)) changes.excludedTargets = excluded;
+    if (edited.has("ref") && authRef.trim() !== scope.authorizationRef) changes.authorizationRef = authRef.trim();
+    edited.clear();
+    if (Object.keys(changes).length > 0) commitScope(changes);
+  };
+  /* A field that leaves the page with the focus in it (a shortcut, Back)
+     sends no blur, and an exclusion typed into it must still hold. */
+  const commitTypedRef = useRef(commitTyped);
+  useEffect(() => {
+    commitTypedRef.current = commitTyped;
+  });
+  useEffect(() => () => commitTypedRef.current(), [scope?.id]);
 
   if (!engagement) return <p className="lab-empty-note">{t("lab.empty")}</p>;
 
@@ -970,12 +992,11 @@ export function LabScope({ engagement, scope }: LabViewProps) {
               value={allowedText}
               rows={4}
               placeholder={t("lab.scope.allowedPlaceholder")}
-              onChange={(e) => setAllowedText(e.target.value)}
-              onBlur={() => {
-                // Only an edit is a new revision: tabbing through changes nothing.
-                const list = linesToList(allowedText);
-                if (!sameList(list, scope?.allowedTargets ?? [])) commitScope({ allowedTargets: list });
+              onChange={(e) => {
+                typedIn.current.add("allowed");
+                setAllowedText(e.target.value);
               }}
+              onBlur={commitTyped}
               aria-label={t("lab.allowedTargets")}
             />
           </label>
@@ -989,11 +1010,11 @@ export function LabScope({ engagement, scope }: LabViewProps) {
               value={excludedText}
               rows={3}
               placeholder={t("lab.scope.excludedPlaceholder")}
-              onChange={(e) => setExcludedText(e.target.value)}
-              onBlur={() => {
-                const list = linesToList(excludedText);
-                if (!sameList(list, scope?.excludedTargets ?? [])) commitScope({ excludedTargets: list });
+              onChange={(e) => {
+                typedIn.current.add("excluded");
+                setExcludedText(e.target.value);
               }}
+              onBlur={commitTyped}
               aria-label={t("lab.excludedTargets")}
             />
           </label>
@@ -1005,12 +1026,11 @@ export function LabScope({ engagement, scope }: LabViewProps) {
                 className="input"
                 value={authRef}
                 placeholder={t("lab.scope.authRefPlaceholder")}
-                onChange={(e) => setAuthRef(e.target.value)}
-                onBlur={() => {
-                  if (authRef.trim() !== (scope?.authorizationRef ?? "")) {
-                    commitScope({ authorizationRef: authRef.trim() });
-                  }
-                }}
+                onChange={(e) => {
+                typedIn.current.add("ref");
+                setAuthRef(e.target.value);
+              }}
+                onBlur={commitTyped}
               />
             )}
           </Field>

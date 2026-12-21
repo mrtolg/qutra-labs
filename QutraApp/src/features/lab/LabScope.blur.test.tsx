@@ -73,4 +73,36 @@ describe("LabScope field blur", () => {
     expect(next.revision).toBe(4);
     expect(next.allowedTargets).toEqual(["10.0.0.0/24", "192.168.0.0/16"]);
   });
+
+  it("takes several targets on one line as several entries", () => {
+    const scope = getDb().collection("authorizationScopes").get("sc-1")!;
+    render(<LabScope engagement={engagement} scope={scope} targets={[]} />);
+
+    const field = screen.getByLabelText("Excluded targets");
+    fireEvent.change(field, { target: { value: "10.0.0.5, 10.0.0.6; db.example.com\n10.0.0.9" } });
+    fireEvent.blur(field);
+
+    expect(getDb().collection("authorizationScopes").get("sc-1")!.excludedTargets).toEqual([
+      "10.0.0.5",
+      "10.0.0.6",
+      "db.example.com",
+      "10.0.0.9",
+    ]);
+  });
+
+  it("keeps an exclusion typed just before the view is left", () => {
+    const scope = getDb().collection("authorizationScopes").get("sc-1")!;
+    const view = render(<LabScope engagement={engagement} scope={scope} targets={[]} />);
+
+    const field = screen.getByLabelText("Excluded targets");
+    field.focus();
+    fireEvent.change(field, { target: { value: "10.0.0.1\n10.0.0.77" } });
+    // A shortcut or the Back button takes the view away with the focus in it.
+    view.unmount();
+
+    expect(getDb().collection("authorizationScopes").get("sc-1")!.excludedTargets).toEqual([
+      "10.0.0.1",
+      "10.0.0.77",
+    ]);
+  });
 });
