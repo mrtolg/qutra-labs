@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The project is now licensed under PolyForm Strict 1.0.0 (noncommercial use only,
+  no distribution, no modified copies) instead of MIT. Copies already received
+  under MIT keep that licence.
 - Dependencies updated for published security advisories; `cargo audit` reports
   no vulnerabilities. SQLite moves to the patched release through
   `tauri-plugin-sql` 2.7 and `sqlx` 0.9, and Tauri to 2.13.

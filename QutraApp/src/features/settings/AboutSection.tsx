@@ -65,7 +65,7 @@ export function AboutSection() {
       </div>
       <div className="setting-row">
         <div className="setting-label">{t("settings.about.license")}</div>
-        <span>MIT · © 2026 Mert Olgun</span>
+        <span>PolyForm Strict · © 2026 Mert Olgun</span>
       </div>
       <p className="muted" style={{ fontSize: "var(--fs-13)", marginTop: "var(--sp-2)" }}>
         {t("settings.about.privacy")}

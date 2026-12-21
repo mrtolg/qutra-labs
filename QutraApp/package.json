@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "description": "Qutra Labs: a local-first Windows desktop app for authorised security reviews.",
   "type": "module",
-  "license": "MIT",
+  "license": "SEE LICENSE IN ../LICENSE",
   "author": "Mert Olgun",
   "overrides": {
     "brace-expansion": "5.1.4",
