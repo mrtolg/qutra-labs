@@ -1,22 +1,33 @@
 import type { Severity } from "@/domain/findings";
 import { zipStore } from "@/lib/zipStore";
-import { SEVERITY_ORDER, type AppendixEntry, type ReportFinding, type ReportModel, type RetestInput } from "./model";
-import { ENGLISH_WORDS, type ReportWords } from "./words";
 import {
+  SEVERITY_ORDER,
+  type AppendixEntry,
+  type ReportEvidenceRef,
+  type ReportFinding,
+  type ReportModel,
+  type ReportRetest,
+} from "./model";
+import { cvssText, ENGLISH_WORDS, hasNumberGaps, periodText, type ReportWords } from "./words";
+import {
+  ACCENT,
+  BAR_EMPTY,
+  bookmark,
   contentTypesPart,
   corePropertiesPart,
   documentPart,
+  fontTablePart,
   footerPart,
+  link,
   numberingPart,
-  pageBreak,
   paragraph,
   relationshipsPart,
   RELATIONSHIP_TYPES,
   run,
+  settingsPart,
   stylesPart,
   table,
   TEXT_WIDTH,
-  type Cell,
   type Relationship,
 } from "./wordml";
 
@@ -28,60 +39,75 @@ export interface DocxOptions {
   language: string;
 }
 
-const SEVERITY_FILL: Record<Severity, string> = {
-  critical: "F4CCCC",
-  high: "FCE4D6",
-  medium: "FFF2CC",
-  low: "E2EFDA",
-  info: "DDEBF7",
-};
-const HEADER_FILL = "E7ECF2";
-const LABEL_WIDTH = 2400;
-
+const LABEL_WIDTH = 2300;
 const LANGUAGE_TAG = /^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/;
 
-const lineParagraphs = (text: string, style?: "Code") =>
-  text
-    .replace(/\r\n?/g, "\n")
-    .split("\n")
-    .map((line) => paragraph(run(line), { style }));
+const linesOf = (text: string) => text.replace(/\r\n?/g, "\n").split("\n");
 
 /** Prose: one paragraph per line, blank lines dropped. */
 const prose = (text: string) =>
-  text
-    .replace(/\r\n?/g, "\n")
-    .split("\n")
+  linesOf(text)
     .filter((line) => line.trim())
     .map((line) => paragraph(run(line)))
     .join("");
 
-const cellText = (text: string, bold = false) => paragraph(run(text, { bold }), { style: "TableText" });
+const cell = (text: string) => paragraph(run(text), { style: "TableText" });
+const label = (text: string) => paragraph(run(text), { style: "TableLabel" });
 
-/** A two-column table of labelled facts; rows with no value are left out. */
-function facts(rows: readonly [label: string, value: string | Cell][]): string {
-  const shown = rows.filter(([, value]) => (typeof value === "string" ? value : value.content));
+/** Filled steps out of four; informational has none, only outlines. */
+const SEVERITY_STEPS: Record<Severity, number> = { critical: 4, high: 3, medium: 2, low: 1, info: 0 };
+const SQUARE = "\u25A0";
+const OUTLINE = "\u25A1";
+
+/** The severity as a bar and its word, so it reads the same in black and white. */
+function severityRuns(severity: Severity, w: ReportWords, bold = false): string {
+  const filled = SEVERITY_STEPS[severity];
+  const bar =
+    filled === 0
+      ? run(OUTLINE.repeat(4), { font: "symbol", color: ACCENT })
+      : run(SQUARE.repeat(filled), { font: "symbol", color: ACCENT }) +
+        run(SQUARE.repeat(4 - filled), { font: "symbol", color: BAR_EMPTY });
+  return bar + run(`  ${w.severityName(severity)}`, { bold });
+}
+
+const severityCell = (severity: Severity, w: ReportWords) => paragraph(severityRuns(severity, w, true), { style: "TableText" });
+
+type Fact = [label: string, value: string, content?: string];
+
+/** A two-column table of labelled facts; rows with no value are left out.
+    `content` replaces the value's plain paragraph. */
+function facts(rows: readonly Fact[]): string {
+  const shown = rows.filter(([, value]) => value);
   if (shown.length === 0) return "";
   return table(
     [LABEL_WIDTH, TEXT_WIDTH - LABEL_WIDTH],
-    shown.map(([label, value]) => [
-      { content: cellText(label, true), fill: HEADER_FILL },
-      typeof value === "string" ? { content: cellText(value) } : value,
-    ]),
+    shown.map(([name, value, content]) => [label(name), content ?? cell(value)]),
   );
 }
 
-const mono = (text: string): Cell => ({ content: paragraph(run(text, { mono: true }), { style: "TableText" }) });
+const evidenceBookmark = (ref: string) => `evidence_${ref}`;
+const findingBookmark = (index: number) => `finding_${index + 1}`;
+
+/** "E1, E2", each a link to its entry in the appendix. */
+const evidenceLinks = (refs: readonly ReportEvidenceRef[]) =>
+  refs.map((ref) => link(ref.ref, evidenceBookmark(ref.ref))).join(run(", "));
 
 class Body {
   private readonly out: string[] = [];
+  private bookmarks = 0;
   /** Whether any bullet was written, so the numbering part is needed. */
   bullets = false;
 
   add(...xml: string[]) {
     this.out.push(...xml);
   }
-  heading(level: 1 | 2 | 3, text: string) {
-    this.out.push(paragraph(run(text), { style: `Heading${level}` }));
+  heading(level: 1 | 2 | 3, text: string, options: { newPage?: boolean; bookmark?: string } = {}) {
+    let runs = run(text);
+    if (options.bookmark) {
+      runs = bookmark(runs, options.bookmark, this.bookmarks);
+      this.bookmarks += 1;
+    }
+    this.out.push(paragraph(runs, { style: `Heading${level}`, newPage: options.newPage }));
   }
   bullet(runs: string) {
     this.bullets = true;
@@ -92,23 +118,17 @@ class Body {
   }
 }
 
-function period(w: ReportWords, start?: number, end?: number): string {
-  return [start, end].filter((at): at is number => at !== undefined).map(w.date).join(" – ");
-}
-
 function cover(body: Body, model: ReportModel, w: ReportWords) {
   const { cover } = model;
-  body.add(paragraph(run(w.title(cover.title)), { style: "Title" }));
+  body.add(paragraph(run(w.documentKind), { style: "CoverKind" }), paragraph(run(cover.title), { style: "Title" }));
   if (cover.client) body.add(paragraph(run(cover.client), { style: "Subtitle" }));
-  const meta: [string, string][] = [
-    [w.period, period(w, cover.start, cover.end)],
+  for (const [name, value] of [
+    [w.period, periodText(w, cover.start, cover.end)],
     [w.generated, w.dateTime(cover.generatedAt)],
     [w.preparedBy, cover.preparedBy],
-  ];
-  for (const [label, value] of meta) {
-    if (value) body.add(paragraph(run(`${label}: `, { bold: true }) + run(value), { style: "Meta" }));
+  ] as const) {
+    if (value) body.add(paragraph(run(`${name}: ${value}`), { style: "Meta" }));
   }
-  body.add(pageBreak());
 }
 
 function scope(body: Body, model: ReportModel, w: ReportWords) {
@@ -123,38 +143,33 @@ function scope(body: Body, model: ReportModel, w: ReportWords) {
       [w.allowedTargets, allowed.join(", ")],
       [w.excludedTargets, excluded.join(", ")],
       [w.authorizationRef, authorizationRef],
-      [w.testingWindow, period(w, windowStart, windowEnd)],
+      [w.testingWindow, periodText(w, windowStart, windowEnd)],
     ]),
   );
 }
 
 function severitySummary(body: Body, model: ReportModel, w: ReportWords) {
   body.heading(1, w.severitySummary);
-  const width = Math.floor(TEXT_WIDTH / SEVERITY_ORDER.length);
-  const widths = SEVERITY_ORDER.map((_, i) => (i === 0 ? TEXT_WIDTH - width * (SEVERITY_ORDER.length - 1) : width));
   body.add(
     table(
-      widths,
-      [
-        SEVERITY_ORDER.map((s) => ({ content: cellText(w.severityName(s), true), fill: SEVERITY_FILL[s] })),
-        SEVERITY_ORDER.map((s) => ({ content: cellText(String(model.severityCounts[s])) })),
-      ],
-      true,
+      [2600, 1400],
+      SEVERITY_ORDER.map((severity) => [severityCell(severity, w), cell(String(model.severityCounts[severity]))]),
     ),
   );
 }
 
 function findingsOverview(body: Body, model: ReportModel, w: ReportWords) {
-  const widths = [TEXT_WIDTH - 3600, 1600, 2000];
+  const [severity, status, evidence] = [2250, 1650, 1300];
   body.add(
     table(
-      widths,
+      [TEXT_WIDTH - severity - status - evidence, severity, status, evidence],
       [
-        [w.findings, w.severity, w.status].map((label) => ({ content: cellText(label, true), fill: HEADER_FILL })),
-        ...model.findings.map((f) => [
-          { content: cellText(f.title) },
-          { content: cellText(w.severityName(f.severity)), fill: SEVERITY_FILL[f.severity] },
-          { content: cellText(w.statusName(f.status)) },
+        [w.finding, w.severity, w.status, w.evidence].map(label),
+        ...model.findings.map((f, index) => [
+          paragraph(link(f.title, findingBookmark(index)), { style: "TableText" }),
+          severityCell(f.severity, w),
+          cell(w.statusName(f.status)),
+          paragraph(evidenceLinks(f.evidence), { style: "TableText" }),
         ]),
       ],
       true,
@@ -162,15 +177,14 @@ function findingsOverview(body: Body, model: ReportModel, w: ReportWords) {
   );
 }
 
-function finding(body: Body, f: ReportFinding, w: ReportWords) {
-  body.heading(2, f.title);
-  const cvss = f.cvss ? [f.cvss.score?.toFixed(1), f.cvss.vector].filter(Boolean).join(" · ") : "";
+function finding(body: Body, f: ReportFinding, index: number, w: ReportWords) {
+  body.heading(2, f.title, { bookmark: findingBookmark(index) });
   body.add(
     facts([
-      [w.severity, { content: cellText(w.severityName(f.severity)), fill: SEVERITY_FILL[f.severity] }],
+      [w.severity, f.severity, severityCell(f.severity, w)],
       [w.status, w.statusName(f.status)],
       [w.confidence, w.confidenceName(f.confidence)],
-      [w.cvss, cvss],
+      [w.cvss, cvssText(f.cvss)],
       ["CWE", f.cwe.join(", ")],
       ["CVE", f.cve.join(", ")],
       [w.sourceTool, f.sourceTool],
@@ -179,13 +193,13 @@ function finding(body: Body, f: ReportFinding, w: ReportWords) {
     ]),
   );
   if (f.description.trim()) body.add(prose(f.description));
-  for (const [label, text] of [
+  for (const [name, text] of [
     [w.impact, f.impact],
     [w.reproduction, f.reproduction],
     [w.remediation, f.remediation],
   ] as const) {
     if (!text.trim()) continue;
-    body.heading(3, label);
+    body.heading(3, name);
     body.add(prose(text));
   }
   if (f.references.length > 0) {
@@ -194,11 +208,11 @@ function finding(body: Body, f: ReportFinding, w: ReportWords) {
   }
   if (f.evidence.length > 0) {
     body.heading(3, w.evidence);
-    for (const ref of f.evidence) body.bullet(run(`${ref.ref} · ${ref.title}`));
+    for (const ref of f.evidence) body.bullet(evidenceLinks([ref]) + run(` · ${ref.title}`));
   }
 }
 
-function retest(body: Body, r: RetestInput, w: ReportWords) {
+function retest(body: Body, r: ReportRetest, w: ReportWords) {
   body.heading(2, r.findingTitle);
   body.add(
     facts([
@@ -206,34 +220,40 @@ function retest(body: Body, r: RetestInput, w: ReportWords) {
       [w.retestDate, w.dateTime(r.at)],
     ]),
   );
-  for (const [label, items] of [
+  if (r.note.trim()) body.add(prose(r.note));
+  for (const [name, items] of [
     [w.before, r.before],
     [w.after, r.after],
   ] as const) {
     if (items.length === 0) continue;
-    body.heading(3, label);
+    body.heading(3, name);
     for (const item of items) {
-      body.bullet(run(`${item.title} · SHA-256 `) + run(item.sha256 || "—", { mono: true }));
+      const named = item.ref ? evidenceLinks([item]) + run(` · ${item.title} · `) : "";
+      const hash = item.withheld ? run(w.withheld, { italic: true }) : run("SHA-256 ") + run(item.sha256 || "—", { font: "mono" });
+      body.bullet(named + hash);
     }
   }
-  if (r.note.trim()) body.add(prose(r.note));
 }
 
 function appendixEntry(body: Body, entry: AppendixEntry, w: ReportWords) {
-  body.heading(2, `${entry.ref} · ${entry.title}`);
+  body.heading(2, `${entry.ref} · ${entry.title}`, { bookmark: evidenceBookmark(entry.ref) });
   if (entry.withheld) {
     body.add(paragraph(run(w.withheld, { italic: true })));
     return;
   }
   body.add(
     facts([
-      [w.source, entry.source],
+      [w.source, w.sourceName(entry.source)],
       [w.captured, w.dateTime(entry.capturedAt)],
-      ["SHA-256", entry.sha256 ? mono(entry.sha256) : ""],
+      ["SHA-256", entry.sha256, paragraph(run(entry.sha256, { font: "mono" }), { style: "TableText" })],
       [w.location, entry.text ? "" : entry.path],
     ]),
   );
-  if (entry.text) body.add(paragraph(""), ...lineParagraphs(entry.text, "Code"));
+  if (entry.text) {
+    const lines = linesOf(entry.text.trimEnd());
+    // Each line is a paragraph, so Word's own two-line rule cannot help here.
+    body.add(...lines.map((line, i) => paragraph(run(line), { style: "Code", keepNext: i < 2 && i < lines.length - 1 })));
+  }
   if (entry.truncated) body.add(paragraph(run(w.truncated(entry.text.length), { italic: true }), { style: "Meta" }));
 }
 
@@ -241,7 +261,7 @@ function documentBody(model: ReportModel, w: ReportWords): Body {
   const body = new Body();
   cover(body, model, w);
 
-  body.heading(1, w.executiveSummary);
+  body.heading(1, w.executiveSummary, { newPage: true });
   body.add(prose(model.summary) || paragraph(run(w.summaryLine(model.findings.length, model.cover.title))));
 
   scope(body, model, w);
@@ -250,18 +270,18 @@ function documentBody(model: ReportModel, w: ReportWords): Body {
   body.heading(1, w.findings);
   if (model.findings.length === 0) body.add(paragraph(run(w.noFindings, { italic: true })));
   else findingsOverview(body, model, w);
-  for (const f of model.findings) finding(body, f, w);
+  model.findings.forEach((f, index) => finding(body, f, index, w));
 
   if (model.retests.length > 0) {
     body.heading(1, w.retests);
     for (const r of model.retests) retest(body, r, w);
   }
   if (model.appendix.length > 0) {
-    body.add(pageBreak());
-    body.heading(1, w.appendix);
+    body.heading(1, w.appendix, { newPage: true });
+    if (hasNumberGaps(model.appendix)) body.add(paragraph(run(w.numberGaps), { style: "Meta" }));
     for (const entry of model.appendix) appendixEntry(body, entry, w);
   }
-  body.add(paragraph(run(w.footer, { italic: true }), { style: "Meta" }));
+  body.add(paragraph(""), paragraph(run(w.footer, { italic: true }), { style: "Meta" }));
   return body;
 }
 
@@ -272,12 +292,16 @@ export function buildDocx(model: ReportModel, words: ReportWords = ENGLISH_WORDS
 
   const documentRels: Relationship[] = [
     { id: "rIdStyles", type: RELATIONSHIP_TYPES.styles, target: "styles.xml" },
+    { id: "rIdSettings", type: RELATIONSHIP_TYPES.settings, target: "settings.xml" },
+    { id: "rIdFonts", type: RELATIONSHIP_TYPES.fontTable, target: "fontTable.xml" },
     { id: "rIdFooter", type: RELATIONSHIP_TYPES.footer, target: "footer1.xml" },
     ...(body.bullets ? [{ id: "rIdNumbering", type: RELATIONSHIP_TYPES.numbering, target: "numbering.xml" }] : []),
   ];
   const parts: [string, string][] = [
     ["word/document.xml", documentPart(body.toString(), "rIdFooter")],
     ["word/styles.xml", stylesPart(language)],
+    ["word/settings.xml", settingsPart()],
+    ["word/fontTable.xml", fontTablePart()],
     ...(body.bullets ? ([["word/numbering.xml", numberingPart()]] as [string, string][]) : []),
     ["word/footer1.xml", footerPart(`${title} · ${words.page}`)],
     ["word/_rels/document.xml.rels", relationshipsPart(documentRels)],

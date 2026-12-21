@@ -22,12 +22,25 @@ describe("selectReportFindings", () => {
   it("leaves out drafts and dismissed findings by default", () => {
     const picked = selectReportFindings(all, rows, DEFAULT_REPORT_OPTIONS);
     expect(ids(picked.included)).toEqual(["f-1"]);
-    expect(picked).toMatchObject({ drafts: 1, dismissed: 3 });
+    expect(ids(picked.drafts)).toEqual(["f-2"]);
+    expect(ids(picked.dismissed)).toEqual(["f-d0", "f-d1", "f-d2"]);
+  });
+
+  it("holds every finding one piece of evidence supports, whichever it was linked to first", () => {
+    const shared = [finding("f-a", "confirmed", ["ev-s"]), finding("f-b", "confirmed", ["ev-s"])];
+    const picked = selectReportFindings(shared, [evidence("ev-s", "f-a")], DEFAULT_REPORT_OPTIONS);
+    expect(ids(picked.included)).toEqual(["f-a", "f-b"]);
+    expect(picked.drafts).toEqual([]);
+  });
+
+  it("does not count a link to evidence that was removed", () => {
+    const picked = selectReportFindings([finding("f-a", "confirmed", ["ev-gone"])], [], DEFAULT_REPORT_OPTIONS);
+    expect(ids(picked.drafts)).toEqual(["f-a"]);
   });
 
   it("brings dismissed findings back when asked, but never a draft", () => {
     const picked = selectReportFindings(all, rows, { ...DEFAULT_REPORT_OPTIONS, includeDismissed: true });
     expect(ids(picked.included)).toEqual(["f-1", "f-d0", "f-d1", "f-d2"]);
-    expect(picked.drafts).toBe(1);
+    expect(ids(picked.drafts)).toEqual(["f-2"]);
   });
 });

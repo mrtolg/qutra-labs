@@ -1,5 +1,5 @@
-import { SEVERITY_ORDER, type AppendixEntry, type ReportFinding, type ReportModel, type RetestInput } from "./model";
-import { ENGLISH_WORDS, type ReportWords } from "./words";
+import { SEVERITY_ORDER, type AppendixEntry, type ReportFinding, type ReportModel, type ReportRetest } from "./model";
+import { cvssText, ENGLISH_WORDS, hasNumberGaps, periodText, type ReportWords } from "./words";
 
 /* The report model as Markdown. */
 
@@ -51,14 +51,11 @@ function fence(content: string): string {
 /** A bold-labelled list line, or nothing when the value is empty. */
 const item = (label: string, value: string) => (value ? [`- **${label}:** ${value}`] : []);
 
-const period = (w: ReportWords, start?: number, end?: number) =>
-  [start, end].filter((at): at is number => at !== undefined).map(w.date).join(" – ");
-
 function cover(model: ReportModel, w: ReportWords): string[] {
   const { cover } = model;
   const facts = [
     ...item(w.client, inline(cover.client)),
-    ...item(w.period, period(w, cover.start, cover.end)),
+    ...item(w.period, periodText(w, cover.start, cover.end)),
     ...item(w.generated, w.dateTime(cover.generatedAt)),
     ...item(w.preparedBy, inline(cover.preparedBy)),
   ];
@@ -74,7 +71,7 @@ function scope(model: ReportModel, w: ReportWords): string[] {
     ...item(w.allowedTargets, allowed.map(inline).join(", ")),
     ...item(w.excludedTargets, excluded.map(inline).join(", ")),
     ...item(w.authorizationRef, inline(authorizationRef)),
-    ...item(w.testingWindow, period(w, windowStart, windowEnd)),
+    ...item(w.testingWindow, periodText(w, windowStart, windowEnd)),
     "",
   ];
 }
@@ -84,7 +81,6 @@ function section(label: string, text: string): string[] {
 }
 
 function finding(f: ReportFinding, w: ReportWords): string[] {
-  const cvss = f.cvss ? [f.cvss.score?.toFixed(1), inline(f.cvss.vector)].filter(Boolean).join(" · ") : "";
   // The blank line after the list matters: without it the description
   // would continue the last list item.
   const out = [
@@ -93,7 +89,7 @@ function finding(f: ReportFinding, w: ReportWords): string[] {
     ...item(w.severity, w.severityName(f.severity)),
     ...item(w.status, w.statusName(f.status)),
     ...item(w.confidence, w.confidenceName(f.confidence)),
-    ...item(w.cvss, cvss),
+    ...item(w.cvss, inline(cvssText(f.cvss))),
     ...item("CWE", f.cwe.map(inline).join(", ")),
     ...item("CVE", f.cve.map(inline).join(", ")),
     ...item(w.sourceTool, inline(f.sourceTool)),
@@ -116,17 +112,19 @@ function finding(f: ReportFinding, w: ReportWords): string[] {
   return out;
 }
 
-const hashed = (items: RetestInput["before"]) =>
-  items.map((e) => `${inline(e.title)} · SHA-256 ${e.sha256 || "—"}`).join("; ");
+const hashed = (items: ReportRetest["before"], w: ReportWords) =>
+  items
+    .map((e) => [e.ref, inline(e.title), e.withheld ? w.withheld : `SHA-256 ${e.sha256 || "—"}`].filter(Boolean).join(" · "))
+    .join("; ");
 
-function retest(r: RetestInput, w: ReportWords): string[] {
+function retest(r: ReportRetest, w: ReportWords): string[] {
   return [
     `### ${inline(r.findingTitle)}`,
     "",
     ...item(w.outcome, w.outcomeName(r.outcome)),
     ...item(w.retestDate, w.dateTime(r.at)),
-    ...item(w.before, hashed(r.before)),
-    ...item(w.after, hashed(r.after)),
+    ...item(w.before, hashed(r.before, w)),
+    ...item(w.after, hashed(r.after, w)),
     "",
     ...(r.note.trim() ? [block(r.note), ""] : []),
   ];
@@ -137,7 +135,7 @@ function appendixEntry(entry: AppendixEntry, w: ReportWords): string[] {
   if (entry.withheld) return [...head, `_${w.withheld}_`, ""];
   const out = [
     ...head,
-    ...item(w.source, inline(entry.source)),
+    ...item(w.source, inline(w.sourceName(entry.source))),
     ...item(w.captured, w.dateTime(entry.capturedAt)),
     ...item("SHA-256", entry.sha256),
     ...item(w.location, entry.text ? "" : inline(entry.path)),
@@ -172,6 +170,7 @@ export function renderMarkdown(model: ReportModel, w: ReportWords = ENGLISH_WORD
   }
   if (model.appendix.length > 0) {
     out.push(`## ${w.appendix}`, "");
+    if (hasNumberGaps(model.appendix)) out.push(`_${w.numberGaps}_`, "");
     for (const entry of model.appendix) out.push(...appendixEntry(entry, w));
   }
   out.push("---", "", `_${w.footer}_`, "");

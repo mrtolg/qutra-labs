@@ -35,7 +35,7 @@ export function createReportRecord(input: ReportRecordInput): Report {
   });
 }
 
-const EXTENSIONS: Record<ReportFormat, string> = { markdown: "md", docx: "docx" };
+export const REPORT_EXTENSIONS = { markdown: "md", docx: "docx" } as const satisfies Record<ReportFormat, string>;
 
 /** A file name for the browser's download. */
 export function reportDownloadName(investigation: string, at: number, format: ReportFormat): string {
@@ -46,5 +46,5 @@ export function reportDownloadName(investigation: string, at: number, format: Re
       .replace(/^-|-$/g, "")
       .slice(0, 48) || "engagement";
   const day = new Date(at).toISOString().slice(0, 10);
-  return `qutra-report-${slug}-${day}.${EXTENSIONS[format]}`;
+  return `qutra-report-${slug}-${day}.${REPORT_EXTENSIONS[format]}`;
 }

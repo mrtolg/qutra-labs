@@ -65,6 +65,24 @@ export const EngagementSchema = z.object({
       summary: z.string().default(""),
       preparedBy: z.string().default(""),
       draftedWith: z.string().optional(),
+      /** A summary draft the tester has not used or discarded yet. */
+      draft: z
+        .object({
+          model: z.string(),
+          sentences: z.array(
+            z.object({
+              text: z.string(),
+              cites: z.array(z.string()),
+              /** The tester looked at its flags and stands by it. */
+              checked: z.boolean().default(false),
+              /** Left out by the tester, who can still put it back. */
+              removed: z.boolean().default(false),
+            }),
+          ),
+          /** Which finding each cited label stands for. */
+          findings: z.array(z.object({ label: z.string(), id: z.string() })),
+        })
+        .optional(),
       updatedAt: ts,
     })
     .optional(),
@@ -73,6 +91,8 @@ export const EngagementSchema = z.object({
   updatedAt: ts,
 });
 export type Engagement = z.infer<typeof EngagementSchema>;
+export type ClientReport = NonNullable<Engagement["clientReport"]>;
+export type SummaryDraft = NonNullable<ClientReport["draft"]>;
 
 /* ---------- Authorization scope ---------- */
 

@@ -3,7 +3,7 @@ import type { AuthorizationScope, Engagement } from "@/domain/lab";
 import { renderMarkdown } from "@/domain/report/markdown";
 import { buildReportModel, type ReportModel, type RetestInput } from "@/domain/report/model";
 import type { ReportOptions } from "@/domain/report/select";
-import type { ReportWords } from "@/domain/report/words";
+import { sourceParts, type ReportWords } from "@/domain/report/words";
 import type { MessageKey } from "@/lib/i18n/en";
 import { findingStatusLabel } from "./labels";
 
@@ -24,6 +24,7 @@ export function reportWords(t: Translate, locale = "en"): LabReportWords {
   const dateTime = new Intl.DateTimeFormat(locale, { dateStyle: "long", timeStyle: "short" });
   return {
     title: (investigation) => t("lab.report.md.title", { title: investigation }),
+    documentKind: t("lab.report.title"),
     client: t("lab.report.w.client"),
     period: t("lab.report.w.period"),
     generated: t("lab.report.md.generated"),
@@ -39,6 +40,7 @@ export function reportWords(t: Translate, locale = "en"): LabReportWords {
     testingWindow: t("lab.report.w.testingWindow"),
     severitySummary: t("lab.report.md.severitySummary"),
     findings: t("lab.report.md.findings"),
+    finding: t("lab.insp.title.finding"),
     noFindings: t("lab.report.md.noFindings"),
     severity: t("lab.report.md.severity"),
     status: t("lab.report.md.status"),
@@ -58,6 +60,7 @@ export function reportWords(t: Translate, locale = "en"): LabReportWords {
     before: t("lab.report.w.before"),
     after: t("lab.report.w.after"),
     appendix: t("lab.report.w.appendix"),
+    numberGaps: t("lab.report.w.numberGaps"),
     source: t("lab.report.w.source"),
     captured: t("lab.report.w.captured"),
     withheld: t("lab.report.md.withheld"),
@@ -68,6 +71,10 @@ export function reportWords(t: Translate, locale = "en"): LabReportWords {
     statusName: (status) => findingStatusLabel(t, status),
     confidenceName: (confidence) => t(`lab.report.md.confidence.${confidence}` as MessageKey),
     outcomeName: (outcome) => t(`lab.report.w.outcome.${outcome}` as MessageKey),
+    sourceName: (source) => {
+      const parts = sourceParts(source);
+      return parts ? t(`lab.report.w.source.${parts.kind}`, { name: parts.name }) : source;
+    },
     date: (at) => date.format(at),
     dateTime: (at) => dateTime.format(at),
     locationHidden: t("lab.report.md.locationHidden"),
@@ -86,13 +93,16 @@ export function buildEngagementReport(input: {
   findings: readonly Finding[];
   evidence: readonly Evidence[];
   retests?: readonly RetestInput[];
-  summary?: string;
-  preparedBy?: string;
   options: ReportOptions;
   words: LabReportWords;
   now: number;
 }): BuiltReport {
   const { words, ...rest } = input;
-  const model = buildReportModel({ ...rest, locationHidden: words.locationHidden });
+  const model = buildReportModel({
+    ...rest,
+    summary: input.engagement.clientReport?.summary,
+    preparedBy: input.engagement.clientReport?.preparedBy,
+    locationHidden: words.locationHidden,
+  });
   return { model, markdown: renderMarkdown(model, words) };
 }

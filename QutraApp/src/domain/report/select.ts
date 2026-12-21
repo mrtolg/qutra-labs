@@ -1,4 +1,5 @@
 import type { Evidence, Finding, FindingStatus } from "@/domain/findings";
+import { evidenceOf } from "./evidenceLinks";
 
 export interface ReportOptions {
   /** False positives, duplicates and findings out of scope. */
@@ -19,24 +20,23 @@ export const DISMISSED: ReadonlySet<FindingStatus> = new Set<FindingStatus>([
   "out_of_scope",
 ]);
 
-/** The findings a report holds, and how many each rule left out. A draft
-    (a finding no evidence points at) never goes in; a dismissed draft
-    counts once, as a draft. */
+/** The findings a report holds, and those each rule left out. A draft (a
+    finding without evidence) never goes in; a dismissed draft is listed
+    once, as a draft. */
 export function selectReportFindings(
   findings: readonly Finding[],
   evidence: readonly Evidence[],
   options: ReportOptions,
-): { included: Finding[]; drafts: number; dismissed: number } {
-  const proven = new Set(evidence.map((item) => item.findingId).filter(Boolean));
-  let drafts = 0;
-  let dismissed = 0;
+): { included: Finding[]; drafts: Finding[]; dismissed: Finding[] } {
+  const drafts: Finding[] = [];
+  const dismissed: Finding[] = [];
   const included = findings.filter((finding) => {
-    if (!proven.has(finding.id)) {
-      drafts += 1;
+    if (evidenceOf(finding, evidence).length === 0) {
+      drafts.push(finding);
       return false;
     }
     if (!options.includeDismissed && DISMISSED.has(finding.status)) {
-      dismissed += 1;
+      dismissed.push(finding);
       return false;
     }
     return true;

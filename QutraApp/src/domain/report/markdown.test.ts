@@ -81,7 +81,7 @@ describe("renderMarkdown", () => {
   });
 
   it("writes a line of its own when no summary was written", () => {
-    expect(render()).toContain("## Executive summary\n\n1 finding(s) across Training Lab.\n");
+    expect(render()).toContain("## Executive summary\n\nFindings in Training Lab: 1.\n");
   });
 
   it("lists the scope, or says there is none", () => {
@@ -106,10 +106,19 @@ describe("renderMarkdown", () => {
 
   it("points each finding at its evidence and prints the full hash in the appendix", () => {
     const md = render();
-    expect(md).toContain("**Evidence**\n\n- A1 · nmap snippet");
-    expect(md).toContain("### A1 · nmap snippet");
+    expect(md).toContain("**Evidence**\n\n- E1 · nmap snippet");
+    expect(md).toContain("### E1 · nmap snippet");
+    expect(md).toContain("- **Source:** Program output");
     expect(md).toContain(`- **SHA-256:** ${HASH}`);
     expect(md).toContain("```\n22/tcp open ssh\n```");
+  });
+
+  it("explains a gap in the evidence numbers, and only a gap", () => {
+    const second = { ...nmap, id: "ev-2", title: "second" };
+    const gap = render({ evidence: [{ ...nmap, includeInReport: false }, second] });
+    expect(gap).toContain("- E2 · second");
+    expect(gap).toContain("A number missing here belongs to evidence that is not part of this report.");
+    expect(render({ evidence: [nmap, second] })).not.toContain("A number missing here");
   });
 
   it("omits evidence marked exclude-from-report", () => {
@@ -120,7 +129,7 @@ describe("renderMarkdown", () => {
   it("names sensitive evidence without its content or hash while masking", () => {
     const sensitive = { ...nmap, title: "Location", content: "41.008200, 28.978400", sensitivity: "sensitive" as const };
     const md = render({ evidence: [sensitive], options: DEFAULT_REPORT_OPTIONS });
-    expect(md).toContain("### A1 · Location\n\n_content withheld: sensitive_");
+    expect(md).toContain("### E1 · Location\n\n_content withheld: sensitive_");
     expect(md).not.toContain("41.008200");
     expect(md).not.toContain(HASH);
     expect(render({ evidence: [sensitive] })).toContain("41.008200");
@@ -136,14 +145,14 @@ describe("renderMarkdown", () => {
           outcome: "partly_fixed",
           at: T,
           note: "Port closed on one host.",
-          before: [{ title: "nmap before", sha256: HASH }],
-          after: [{ title: "nmap after", sha256: "cd".repeat(32) }],
+          before: [{ id: "ev-1", sha256: HASH, sensitive: false }],
+          after: [{ id: "ev-2", sha256: "cd".repeat(32), sensitive: false }],
         },
       ],
     });
     expect(md).toContain("## Retest results\n\n### Open SSH\n\n- **Outcome:** Partly fixed\n- **Retested:** 2023-11-14 22:13 UTC");
-    expect(md).toContain(`- **Before:** nmap before · SHA-256 ${HASH}`);
-    expect(md).toContain(`- **After:** nmap after · SHA-256 ${"cd".repeat(32)}`);
+    expect(md).toContain(`- **Before:** E1 · nmap snippet · SHA-256 ${HASH}`);
+    expect(md).toContain(`- **After:** SHA-256 ${"cd".repeat(32)}`);
     expect(md).toContain("Port closed on one host.");
   });
 });

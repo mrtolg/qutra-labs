@@ -3010,6 +3010,39 @@
   list-style: none;
   font-size: var(--fs-13);
 }
+.lab-report__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.lab-report__summary {
+  display: grid;
+  gap: 14px;
+  max-width: 760px;
+  color: var(--muted);
+  font-size: var(--fs-13);
+}
+.lab-report__summary p { margin: 0; }
+.lab-report__author { max-width: 360px; }
+.lab-report__draft {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.lab-report__draft legend { padding: 0; margin-bottom: 10px; }
+.lab-report__draft ol {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding-left: 20px;
+}
+.lab-report__draft li > * + * { margin-top: 6px; }
+.lab-report__draft .textarea { display: block; min-height: 0; }
+.lab-report__flag { color: var(--danger); }
 .lab-report__saved li { display: flex; gap: 12px; align-items: baseline; }
 /* What the report holds and masks. */
 .lab-report__options {
@@ -3021,7 +3054,9 @@
   border: 0;
   min-width: 0;
 }
+/* Floated, the legend is laid out inside the panel's padding. */
 .lab-report__options legend {
+  float: left;
   padding: 0;
   margin-bottom: 4px;
 }
@@ -3039,6 +3074,15 @@
 .lab-report__status p {
   margin: 0;
 }
+.lab-report__left { font-size: var(--fs-13); }
+.lab-report__left summary { cursor: pointer; }
+.lab-report__left ul {
+  max-height: 240px;
+  margin: 6px 0 0;
+  padding-left: 20px;
+  overflow: auto;
+}
+.lab-report__left a { color: var(--accent-text); }
 .lab-report__preview {
   margin: 0;
   white-space: pre-wrap;

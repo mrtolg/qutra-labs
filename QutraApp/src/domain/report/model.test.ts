@@ -110,7 +110,11 @@ describe("buildReportModel", () => {
       evidence: ["low", "old-high", "fp", "new-high", "elsewhere"].map((id) => evidence(`e-${id}`, id)),
     });
     expect(model.findings.map((f) => f.id)).toEqual(["new-high", "old-high", "low"]);
-    expect(model.omitted).toEqual({ drafts: 1, dismissed: 1 });
+    expect(model.omitted).toEqual({
+      drafts: [{ id: "draft", title: "Finding draft" }],
+      dismissed: [{ id: "fp", title: "Finding fp" }],
+      evidence: 0,
+    });
     expect(model.severityCounts).toEqual({ critical: 0, high: 2, medium: 0, low: 1, info: 0 });
   });
 
@@ -147,7 +151,7 @@ describe("buildReportModel", () => {
     expect(model.findings[1]).toMatchObject({ cvss: null, cwe: [], cve: [], references: [] });
   });
 
-  it("lists each finding's evidence by its appendix label, in the order findings cite it", () => {
+  it("keeps each evidence record's number from the investigation, with a gap for one left out", () => {
     const model = build({
       findings: [finding("f-low", { severity: "low" }), finding("f-high", { severity: "high" })],
       evidence: [
@@ -158,15 +162,28 @@ describe("buildReportModel", () => {
       ],
     });
     expect(model.findings[0]!.evidence).toEqual([
-      { ref: "A1", title: "Evidence e-high-1" },
-      { ref: "A2", title: "Evidence e-high-3" },
+      { ref: "E2", title: "Evidence e-high-1" },
+      { ref: "E4", title: "Evidence e-high-3" },
     ]);
-    expect(model.findings[1]!.evidence).toEqual([{ ref: "A3", title: "Evidence e-low" }]);
+    expect(model.findings[1]!.evidence).toEqual([{ ref: "E1", title: "Evidence e-low" }]);
     expect(model.appendix.map((entry) => [entry.ref, entry.sha256])).toEqual([
-      ["A1", HASH_A],
-      ["A2", HASH_B],
-      ["A3", HASH_A],
+      ["E1", HASH_A],
+      ["E2", HASH_A],
+      ["E4", HASH_B],
     ]);
+    expect(model.omitted.evidence).toBe(1);
+  });
+
+  it("lists evidence two findings share once, under the same number for both", () => {
+    const model = build({
+      findings: [
+        finding("f1", { severity: "high", evidenceIds: ["e1"] }),
+        finding("f2", { evidenceIds: ["e1", "e2"] }),
+      ],
+      evidence: [evidence("e1", "f1"), evidence("e2", "f2")],
+    });
+    expect(model.findings.map((f) => f.evidence.map((e) => e.ref))).toEqual([["E1"], ["E1", "E2"]]);
+    expect(model.appendix.map((entry) => entry.ref)).toEqual(["E1", "E2"]);
   });
 
   it("keeps the full hash, source and capture time in the appendix, and cuts long text", () => {
@@ -186,6 +203,28 @@ describe("buildReportModel", () => {
     });
     expect(model.appendix[0]!.text).toHaveLength(EVIDENCE_TEXT_CAP);
     expect(model.appendix[1]).toMatchObject({ text: "", path: "scan.xml", truncated: false });
+  });
+
+  it("masks a location that the cut would have split", () => {
+    const lead = "x".repeat(EVIDENCE_TEXT_CAP - 14);
+    const model = build({ evidence: [evidence("e1", "f1", { content: `${lead} 41.008200, 28.978400 end` })] });
+    expect(model.appendix[0]!.text).toBe(`${lead} [hidden] end`);
+    expect(model.appendix[0]!.text).not.toContain("41.0082");
+  });
+
+  it("does not cut a character in half", () => {
+    const content = `${"x".repeat(EVIDENCE_TEXT_CAP - 1)}\u{1F512} and more`;
+    const { text, truncated } = build({ evidence: [evidence("e1", "f1", { content })] }).appendix[0]!;
+    expect(text).toBe("x".repeat(EVIDENCE_TEXT_CAP - 1));
+    expect(truncated).toBe(true);
+  });
+
+  it("names a source tool only when a tool found it", () => {
+    const model = build({
+      findings: [finding("f1", { sourceTool: "manual" }), finding("f2", { sourceTool: "nmap", severity: "low" })],
+      evidence: [evidence("e1", "f1"), evidence("e2", "f2")],
+    });
+    expect(model.findings.map((f) => f.sourceTool)).toEqual(["", "nmap"]);
   });
 
   it("withholds sensitive evidence while masking, and shows it when masking is off", () => {
@@ -219,8 +258,8 @@ describe("buildReportModel", () => {
       outcome: "fixed",
       at,
       note: "Checked from C:\\Users\\bob\\notes",
-      before: [{ title: "Before", sha256: HASH_A }],
-      after: [{ title: "After", sha256: HASH_B }],
+      before: [{ id: "e1", sha256: HASH_A, sensitive: false }],
+      after: [{ id: "elsewhere", sha256: HASH_B, sensitive: false }],
     });
     const model = build({
       findings: [finding("f-low", { severity: "low" }), finding("f-high", { severity: "high" }), finding("draft")],
@@ -230,9 +269,30 @@ describe("buildReportModel", () => {
     expect(model.retests.map((r) => r.findingId)).toEqual(["f-high", "f-low"]);
     expect(model.retests[0]).toMatchObject({
       note: "Checked from …\\notes",
-      before: [{ title: "Before", sha256: HASH_A }],
-      after: [{ title: "After", sha256: HASH_B }],
+      before: [{ ref: "E1", title: "Evidence e1", sha256: HASH_A, withheld: false }],
+      // A record the report does not show keeps its hash and has no label.
+      after: [{ ref: "", title: "", sha256: HASH_B, withheld: false }],
     });
     expect(build().retests).toEqual([]);
+  });
+
+  it("withholds a sensitive retest record's hash while masking", () => {
+    const rows = [evidence("e1", "f1"), evidence("e2", "f1", { title: "Home address", sensitivity: "sensitive" })];
+    const retests: RetestInput[] = [
+      {
+        findingId: "f1",
+        findingTitle: "Finding f1",
+        outcome: "partly_fixed",
+        at: T,
+        note: "",
+        before: [{ id: "e1", sha256: null, sensitive: false }],
+        after: [{ id: "e2", sha256: HASH_B, sensitive: true }],
+      },
+    ];
+    const masked = build({ evidence: rows, retests }).retests[0]!;
+    expect(masked.before[0]).toMatchObject({ ref: "E1", sha256: "" });
+    expect(masked.after[0]).toMatchObject({ ref: "E2", sha256: "", withheld: true });
+    const open = build({ evidence: rows, retests, options: { ...DEFAULT_REPORT_OPTIONS, mask: false } }).retests[0]!;
+    expect(open.after[0]).toMatchObject({ title: "Home address", sha256: HASH_B, withheld: false });
   });
 });

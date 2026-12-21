@@ -91,6 +91,8 @@ describe("buildDocx", () => {
       "_rels/.rels",
       "word/document.xml",
       "word/styles.xml",
+      "word/settings.xml",
+      "word/fontTable.xml",
       "word/numbering.xml",
       "word/footer1.xml",
       "word/_rels/document.xml.rels",
@@ -138,11 +140,10 @@ describe("buildDocx", () => {
 
   it("holds the title, the finding, its evidence and the full hash", () => {
     const text = paragraphs(parts().get("word/document.xml")!).join("\n");
-    expect(text).toContain("Corporate portal — report");
     expect(text).toContain("Example Ltd");
     expect(text).toContain("Admin panel without authentication");
     expect(text).toContain("The panel answers without a session.\nSecond line.");
-    expect(text).toContain("A1 · HTTP · https://portal.example.com/admin");
+    expect(text).toContain("E1 · HTTP · https://portal.example.com/admin");
     expect(text).toContain(HASH);
     expect(text).toContain("Server:\tnginx");
   });
@@ -166,12 +167,56 @@ describe("buildDocx", () => {
     const styles = [...doc.getElementsByTagNameNS(W, "pStyle")].map((s) => s.getAttributeNS(W, "val"));
     expect(styles).toEqual(expect.arrayContaining(["Title", "Heading1", "Heading2", "Code"]));
     expect(doc.getElementsByTagNameNS(W, "tbl").length).toBeGreaterThanOrEqual(2);
-    const breaks = [...doc.getElementsByTagNameNS(W, "br")].filter((br) => br.getAttributeNS(W, "type") === "page");
-    expect(breaks.length).toBeGreaterThanOrEqual(2);
+    // The summary and the appendix each start a page.
+    expect(doc.getElementsByTagNameNS(W, "pageBreakBefore")).toHaveLength(2);
     const styleIds = [...parse(files.get("word/styles.xml")!).getElementsByTagNameNS(W, "style")].map((s) =>
       s.getAttributeNS(W, "styleId"),
     );
     for (const id of styles) expect(styleIds).toContain(id);
+  });
+
+  it("says the severity as a word beside a four-step bar", () => {
+    const text = (severity: "critical" | "low" | "info") =>
+      paragraphs(parts({ findings: [{ ...finding, severity }] }).get("word/document.xml")!);
+    // Once in the counts, once in the findings table, once on the finding.
+    expect(text("critical").filter((line) => line === "■■■■  critical")).toHaveLength(3);
+    expect(text("info").filter((line) => line === "□□□□  info")).toHaveLength(3);
+    const doc = parse(parts({ findings: [{ ...finding, severity: "low" }] }).get("word/document.xml")!);
+    const bars = [...doc.getElementsByTagNameNS(W, "r")].filter((r) => /^■+$/.test(r.textContent ?? ""));
+    const low = bars.slice(-2).map((r) => [r.textContent, r.getElementsByTagNameNS(W, "color")[0]?.getAttributeNS(W, "val")]);
+    expect(low).toEqual([
+      ["■", "0A4A52"],
+      ["■■■", "C9CED1"],
+    ]);
+  });
+
+  it("links each evidence label and finding title to a bookmark that exists, once", () => {
+    const doc = parse(parts().get("word/document.xml")!);
+    const starts = [...doc.getElementsByTagNameNS(W, "bookmarkStart")];
+    const names = starts.map((b) => b.getAttributeNS(W, "name"));
+    const ids = starts.map((b) => b.getAttributeNS(W, "id"));
+    expect(new Set(names).size).toBe(names.length);
+    expect([...doc.getElementsByTagNameNS(W, "bookmarkEnd")].map((b) => b.getAttributeNS(W, "id"))).toEqual(ids);
+    const links = [...doc.getElementsByTagNameNS(W, "hyperlink")];
+    expect(links.map((l) => l.textContent)).toEqual(["Admin panel without authentication", "E1", "E1"]);
+    for (const l of links) expect(names).toContain(l.getAttributeNS(W, "anchor"));
+  });
+
+  it("opens in Word's current mode, not as a Word 2007 file", () => {
+    const setting = parse(parts().get("word/settings.xml")!).getElementsByTagNameNS(W, "compatSetting")[0];
+    expect(setting?.getAttributeNS(W, "name")).toBe("compatibilityMode");
+    expect(setting?.getAttributeNS(W, "val")).toBe("15");
+  });
+
+  it("names the document and the investigation apart on the cover", () => {
+    const [kind, title, client] = paragraphs(parts().get("word/document.xml")!);
+    expect([kind, title, client]).toEqual(["Investigation report", "Corporate portal", "Example Ltd"]);
+  });
+
+  it("keeps a finding's facts on one page with its heading", () => {
+    const styles = parse(parts().get("word/styles.xml")!);
+    const label = [...styles.getElementsByTagNameNS(W, "style")].find((s) => s.getAttributeNS(W, "styleId") === "TableLabel");
+    expect(label?.getElementsByTagNameNS(W, "keepNext")).toHaveLength(1);
   });
 
   it("numbers pages in the footer", () => {
@@ -195,13 +240,14 @@ describe("buildDocx", () => {
       outcome: "not_fixed",
       at: T,
       note: "Still answers.",
-      before: [{ title: "Before", sha256: HASH }],
-      after: [{ title: "After", sha256: "f".repeat(64) }],
+      before: [{ id: "ev-1", sha256: HASH, sensitive: false }],
+      after: [{ id: "ev-2", sha256: "f".repeat(64), sensitive: false }],
     };
     expect(paragraphs(parts().get("word/document.xml")!)).not.toContain("Retest results");
     const text = paragraphs(parts({ retests: [retest] }).get("word/document.xml")!);
     expect(text).toContain("Retest results");
     expect(text.join("\n")).toContain("Not fixed");
+    expect(text).toContain(`E1 · HTTP · https://portal.example.com/admin · SHA-256 ${HASH}`);
     expect(text.join("\n")).toContain("f".repeat(64));
   });
 

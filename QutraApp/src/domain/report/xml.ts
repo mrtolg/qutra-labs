@@ -5,10 +5,10 @@
 
 /** Anything outside XML 1.0's Char production: C0 controls other than tab,
     LF and CR, lone surrogates, U+FFFE and U+FFFF. */
-const NOT_XML = /[^\t\n\r -퟿-�\u{10000}-\u{10FFFF}]/gu;
+const NOT_XML = /[^\t\n\r\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu;
 
 export function xmlSafe(text: string): string {
-  return text.replace(NOT_XML, "�");
+  return text.replace(NOT_XML, "\uFFFD");
 }
 
 /** Text for an element or an attribute value. */
