@@ -889,4 +889,11 @@ export const deferredTr: Record<DeferredKey, string> = {
   "drafting.selectAll": "Bütün kanıtları seç",
   "drafting.selectOne": "{title} kaydını seç",
   "drafting.provenance": "Taslağı yerel bir model ({model}) yazdı, siz incelediniz",
+  "retest.action": "Yeniden test et",
+  "retest.history.fixed": "yeniden test: giderildi",
+  "retest.history.not_fixed": "yeniden test: giderilmedi",
+  "retest.history.partly_fixed": "yeniden test: kısmen giderildi",
+  "retest.history.corrected_fixed": "yeniden test düzeltildi: giderildi",
+  "retest.history.corrected_not_fixed": "yeniden test düzeltildi: giderilmedi",
+  "retest.history.corrected_partly_fixed": "yeniden test düzeltildi: kısmen giderildi",
 };

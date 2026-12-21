@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react";
 import { useT } from "./i18n";
 import type { BuiltinKey } from "./i18n";
 import { Field } from "@/components/ui/Field";
-import { builtinTools, type CheckLevel, type HttpReport } from "@/lib/builtinTools";
+import { builtinTools, CORS_ORIGIN, type CheckLevel, type HttpReport } from "@/lib/builtinTools";
 import type { EvidenceCheck } from "@/domain/findings";
 import {
   checkOf,
@@ -22,7 +22,6 @@ import { COOKIE_ISSUES, HTTP_CHECKS, HTTP_NOTES, httpText, wordOr } from "./summ
    each with what the header said and what it means. */
 
 const ORDER: CheckLevel[] = ["fail", "warn", "pass", "info"];
-const CORS_ORIGIN = "https://cors-check.invalid";
 
 function Scorecard({ report }: { report: HttpReport }) {
   const { t } = useT();

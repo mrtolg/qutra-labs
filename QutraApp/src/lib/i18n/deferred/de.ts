@@ -889,4 +889,11 @@ export const deferredDe: Record<DeferredKey, string> = {
   "drafting.selectAll": "Alle Nachweise auswählen",
   "drafting.selectOne": "{title} auswählen",
   "drafting.provenance": "Von einem lokalen Modell ({model}) entworfen, von Ihnen geprüft",
+  "retest.action": "Nachtesten",
+  "retest.history.fixed": "Nachtest: behoben",
+  "retest.history.not_fixed": "Nachtest: nicht behoben",
+  "retest.history.partly_fixed": "Nachtest: teilweise behoben",
+  "retest.history.corrected_fixed": "Nachtest korrigiert: behoben",
+  "retest.history.corrected_not_fixed": "Nachtest korrigiert: nicht behoben",
+  "retest.history.corrected_partly_fixed": "Nachtest korrigiert: teilweise behoben",
 };

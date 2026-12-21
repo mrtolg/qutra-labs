@@ -175,6 +175,9 @@ export interface OsvReport {
   checkedAt: number;
 }
 
+/** The origin the HTTP check presents to test CORS (`CORS_PROBE_ORIGIN` in Rust). */
+export const CORS_ORIGIN = "https://cors-check.invalid";
+
 /** The scope decision a network tool sends with its target; Rust checks it
     again (`check_scope`). `scopeId` is empty when no investigation's scope
     applies and the target is local. */

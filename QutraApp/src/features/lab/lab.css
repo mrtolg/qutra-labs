@@ -2420,6 +2420,16 @@
   outline: 2px solid var(--focus-ring);
   outline-offset: -2px;
 }
+/* A finding's title with its Retest action beside it. */
+.inspector-heading-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+.inspector-heading-row .btn {
+  flex: none;
+}
 /* Under a drafted finding's title: who wrote it and who reviewed it. */
 .lab-provenance {
   display: flex;

@@ -889,4 +889,11 @@ export const deferredIt: Record<DeferredKey, string> = {
   "drafting.selectAll": "Seleziona tutte le prove",
   "drafting.selectOne": "Seleziona {title}",
   "drafting.provenance": "Scritto da un modello locale ({model}), rivisto da te",
+  "retest.action": "Testa di nuovo",
+  "retest.history.fixed": "nuovo test: risolto",
+  "retest.history.not_fixed": "nuovo test: non risolto",
+  "retest.history.partly_fixed": "nuovo test: risolto in parte",
+  "retest.history.corrected_fixed": "nuovo test corretto: risolto",
+  "retest.history.corrected_not_fixed": "nuovo test corretto: non risolto",
+  "retest.history.corrected_partly_fixed": "nuovo test corretto: risolto in parte",
 };

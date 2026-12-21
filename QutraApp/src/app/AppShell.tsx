@@ -15,6 +15,7 @@ import { useShortcuts } from "./useShortcuts";
 // The assistant's own start-up (engine and greeting) waits for the first paint.
 const AssistantStartup = lazy(withDeferredCopy(() => import("./AssistantStartup")));
 const DraftingHost = lazy(() => import("@/features/drafting/DraftingHost"));
+const RetestHost = lazy(() => import("@/features/retest/RetestHost"));
 
 export function SkipToMainLink() {
   const { t } = useT();
@@ -81,6 +82,9 @@ export function AppShell() {
       <FileDrops />
       <Suspense fallback={null}>
         <DraftingHost />
+      </Suspense>
+      <Suspense fallback={null}>
+        <RetestHost />
       </Suspense>
     </div>
   );

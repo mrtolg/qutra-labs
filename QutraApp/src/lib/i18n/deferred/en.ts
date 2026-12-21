@@ -887,6 +887,13 @@ export const deferredEn = {
   "drafting.selectAll": "Select every evidence item",
   "drafting.selectOne": "Select {title}",
   "drafting.provenance": "Drafted by a local model ({model}), reviewed by you",
+  "retest.action": "Retest",
+  "retest.history.fixed": "retest: fixed",
+  "retest.history.not_fixed": "retest: not fixed",
+  "retest.history.partly_fixed": "retest: partly fixed",
+  "retest.history.corrected_fixed": "retest corrected: fixed",
+  "retest.history.corrected_not_fixed": "retest corrected: not fixed",
+  "retest.history.corrected_partly_fixed": "retest corrected: partly fixed",
 } as const;
 
 export type DeferredKey = keyof typeof deferredEn;
