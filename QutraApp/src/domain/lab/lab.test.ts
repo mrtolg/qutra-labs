@@ -122,6 +122,70 @@ describe("evaluateTarget", () => {
     expect(evaluateTarget("10.0.0.6", scope).allowed).toBe(true);
   });
 
+  describe("exclusions", () => {
+    const excluded = (entry: string, target: string, allow: string[] = ["example.com", "203.0.113.0/24"]) =>
+      evaluateTarget(target, { ...baseScope(), allowedTargets: allow, excludedTargets: [entry] }).reason;
+
+    it("block a range that contains an excluded address, or shares any with an excluded range", () => {
+      expect(excluded("10.0.0.5", "10.0.0.0/24")).toBe("excluded");
+      expect(excluded("10.0.0.0/24", "10.0.0.128/25")).toBe("excluded");
+      expect(excluded("10.0.0.128/25", "10.0.0.0/24")).toBe("excluded");
+      expect(excluded("203.0.113.9", "203.0.113.0/28", ["203.0.113.0/28"])).toBe("excluded");
+      expect(excluded("10.0.0.0/24", "10.0.1.0/24")).toBe("allowed_local");
+      expect(excluded("10.0.0.0/24", "10.0.0.255")).toBe("excluded");
+      expect(excluded("10.0.0.0/24", "10.0.1.0")).toBe("allowed_local");
+    });
+
+    it("block a network path to a machine in an excluded range", () => {
+      expect(excluded("10.0.0.0/24", "\\\\10.0.0.5\\share")).toBe("excluded");
+    });
+
+    it("do not depend on how a name is written", () => {
+      expect(excluded("prod.example.com.", "prod.example.com")).toBe("excluded");
+      expect(excluded("prod.example.com", "prod.example.com.")).toBe("excluded");
+      expect(excluded("bücher.example.com", "xn--bcher-kva.example.com")).toBe("excluded");
+      expect(excluded("xn--bcher-kva.example.com", "https://BÜCHER.example.com/x")).toBe("excluded");
+      expect(excluded("*.prod.example.com.", "a.prod.example.com")).toBe("excluded");
+    });
+
+    it("do not depend on how an address is written", () => {
+      expect(excluded("10.0.0.5", "http://167772165/")).toBe("excluded");
+      expect(excluded("10.0.0.5", "[::ffff:10.0.0.5]")).toBe("excluded");
+      expect(excluded("::1", "http://[0:0:0:0:0:0:0:1]:8080/")).toBe("excluded");
+      expect(excluded("2001:db8::/32", "2001:db8:1::5", ["2001:db8::/16"])).toBe("excluded");
+    });
+  });
+
+  it("tells IPv6 addresses apart", () => {
+    const scope = { ...baseScope(), allowedTargets: ["2001:db8::1"] };
+    expect(evaluateTarget("2001:db8::1", scope).reason).toBe("allowed_in_scope");
+    expect(evaluateTarget("https://[2001:db8::1]:8443/x", scope).reason).toBe("allowed_in_scope");
+    expect(evaluateTarget("2001:db8::2", scope).reason).toBe("out_of_scope");
+    expect(evaluateTarget("2001:4860:4860::8888", scope).reason).toBe("out_of_scope");
+    expect(evaluateTarget("2001:db8::/64", scope).reason).toBe("out_of_scope");
+    const range = { ...baseScope(), allowedTargets: ["2001:db8::/32"] };
+    expect(evaluateTarget("2001:db8:ffff::1", range).reason).toBe("allowed_in_scope");
+    expect(evaluateTarget("2001:db9::1", range).reason).toBe("out_of_scope");
+    expect(evaluateTarget("::1", undefined).reason).toBe("allowed_local");
+    expect(evaluateTarget("http://[::1]:8080/", undefined).reason).toBe("allowed_local");
+  });
+
+  it("allows a smaller range inside an allowed one, and nothing past its edge", () => {
+    const scope = { ...baseScope(), allowedTargets: ["203.0.113.0/25"] };
+    expect(evaluateTarget("203.0.113.64/26", scope).reason).toBe("allowed_in_scope");
+    expect(evaluateTarget("203.0.113.0/24", scope).reason).toBe("out_of_scope");
+    expect(evaluateTarget("203.0.113.127", scope).reason).toBe("allowed_in_scope");
+    expect(evaluateTarget("203.0.113.128", scope).reason).toBe("out_of_scope");
+  });
+
+  it("reads an address as the tools do", () => {
+    // Octets with a leading zero are octal: 010.0.0.5 is 8.0.0.5.
+    expect(evaluateTarget("010.0.0.5", undefined).reason).toBe("no_scope");
+    // A backslash ends the host in a URL, so this one goes to evil.test.
+    const scope = { ...baseScope(), allowedTargets: ["example.com"] };
+    expect(evaluateTarget("http://evil.test\\@example.com/", scope).reason).toBe("out_of_scope");
+  });
+
   it("enforces acknowledgment, expiry and the time window", () => {
     expect(evaluateTarget("8.8.8.8", { ...baseScope(), testerAck: false }).reason).toBe(
       "no_acknowledgment",

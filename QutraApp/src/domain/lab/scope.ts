@@ -27,7 +27,9 @@ export interface NormalizedTarget {
   host: string;
 }
 
-const IPV4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/;
+/** Four decimal octets. One with a leading zero is octal to most tools
+    (`010.0.0.5` is 8.0.0.5), so it is left to `canonicalHost`. */
+const IPV4 = /^(0|[1-9]\d{0,2})\.(0|[1-9]\d{0,2})\.(0|[1-9]\d{0,2})\.(0|[1-9]\d{0,2})$/;
 
 function isIpv4(s: string): boolean {
   const m = IPV4.exec(s);
@@ -35,9 +37,54 @@ function isIpv4(s: string): boolean {
   return m.slice(1).every((o) => Number(o) <= 255);
 }
 
-function ipv4ToInt(ip: string): number {
-  return ip.split(".").reduce((acc, o) => (acc << 8) + Number(o), 0) >>> 0;
+/** An address block, or a single address, as 128-bit numbers. An IPv4
+    address takes its IPv4-mapped place (`::ffff:a.b.c.d`), so both ways of
+    writing it are one address. */
+interface AddressRange {
+  first: bigint;
+  last: bigint;
 }
+
+const IPV4_MAPPED = 0xffff_0000_0000n;
+
+function parseAddress(text: string): { value: bigint; bits: 32 | 128 } | null {
+  if (isIpv4(text)) {
+    const value = text.split(".").reduce((acc, octet) => (acc << 8n) + BigInt(octet), 0n);
+    return { value: IPV4_MAPPED + value, bits: 32 };
+  }
+  if (!text.includes(":")) return null;
+  let canonical: string;
+  try {
+    // The URL parser checks an IPv6 address and writes it as hex groups.
+    canonical = new URL(`http://[${text}]/`).hostname.slice(1, -1);
+  } catch {
+    return null;
+  }
+  const [head, tail] = canonical.split("::").map((part) => (part ? part.split(":") : []));
+  const zeros = tail ? Array<string>(8 - head.length - tail.length).fill("0") : [];
+  const value = [...head, ...zeros, ...(tail ?? [])].reduce(
+    (acc, group) => (acc << 16n) + BigInt(`0x${group}`),
+    0n,
+  );
+  return { value, bits: 128 };
+}
+
+/** `address` or `address/prefix`; null for anything else. */
+function parseRange(text: string): AddressRange | null {
+  const [base, prefixText, ...rest] = text.split("/");
+  if (rest.length > 0 || (prefixText !== undefined && !/^\d{1,3}$/.test(prefixText))) return null;
+  const address = parseAddress(base);
+  if (!address) return null;
+  const prefix = prefixText === undefined ? address.bits : Number(prefixText);
+  if (prefix > address.bits) return null;
+  const size = 1n << BigInt(address.bits - prefix);
+  const first = address.value - (address.value % size);
+  return { first, last: first + size - 1n };
+}
+
+const contains = (outer: AddressRange, inner: AddressRange) =>
+  outer.first <= inner.first && inner.last <= outer.last;
+const overlaps = (a: AddressRange, b: AddressRange) => a.first <= b.last && b.first <= a.last;
 
 function looksLikeFile(s: string): boolean {
   return (
@@ -67,44 +114,41 @@ function networkPathHost(s: string): string | null {
   return host;
 }
 
-/** Local blocks, smallest prefix first: an address or range inside one is
-    loopback or private. */
-const LOCAL_BLOCKS: { cidr: string; prefix: number; location: "loopback" | "private" }[] = [
-  { cidr: "127.0.0.0/8", prefix: 8, location: "loopback" },
-  { cidr: "10.0.0.0/8", prefix: 8, location: "private" },
-  { cidr: "172.16.0.0/12", prefix: 12, location: "private" },
-  { cidr: "192.168.0.0/16", prefix: 16, location: "private" },
-  { cidr: "169.254.0.0/16", prefix: 16, location: "private" },
-];
+/** An address or range that lies wholly inside one of these is loopback or
+    private; `10.0.0.0/0` (every IPv4 address) does not. */
+const LOCAL_BLOCKS: { range: AddressRange; location: "loopback" | "private" }[] = (
+  [
+    ["127.0.0.0/8", "loopback"],
+    ["::1", "loopback"],
+    ["10.0.0.0/8", "private"],
+    ["172.16.0.0/12", "private"],
+    ["192.168.0.0/16", "private"],
+    ["169.254.0.0/16", "private"],
+  ] as const
+).map(([block, location]) => ({ range: parseRange(block)!, location }));
 
-/** Where the addresses `base/prefix` lead: loopback or private only when the
-    whole range lies inside one local block, so `10.0.0.0/0` (every IPv4
-    address) is public. A single address is `/32`. */
-function classifyIpv4Range(base: string, prefix: number): NetworkLocation {
-  const n = ipv4ToInt(base);
-  const block = LOCAL_BLOCKS.find((b) => prefix >= b.prefix && ipv4InCidr(n, b.cidr));
-  return block ? block.location : "public";
+function classifyRange(range: AddressRange): NetworkLocation {
+  return LOCAL_BLOCKS.find((block) => contains(block.range, range))?.location ?? "public";
 }
 
-function classifyIpv4(ip: string): NetworkLocation {
-  return classifyIpv4Range(ip, 32);
-}
-
-/** A host named in a network path, classified like a target host. */
 function classifyHost(host: string): NetworkLocation {
   if (host === "localhost") return "loopback";
-  if (isIpv4(host)) return classifyIpv4(host);
+  const range = parseRange(host);
   // Unresolved hostname → treated as public (conservative: needs scope).
-  return "public";
+  return range ? classifyRange(range) : "public";
 }
 
-function ipv4InCidr(ipInt: number, cidr: string): boolean {
-  const [base, prefixStr] = cidr.split("/");
-  if (!isIpv4(base)) return false;
-  const prefix = Number(prefixStr);
-  if (!(prefix >= 0 && prefix <= 32)) return false;
-  const mask = prefix === 0 ? 0 : (0xffffffff << (32 - prefix)) >>> 0;
-  return (ipInt & mask) === (ipv4ToInt(base) & mask);
+/** A host as the tools will read it: punycode for an international name, no
+    trailing dot, no IPv6 brackets, and an IPv4 address written as one number
+    or in octal as its four octets. One the URL parser refuses stays as it is. */
+function canonicalHost(host: string): string {
+  const bare = host.replace(/^\[(.*)\]$/, "$1");
+  try {
+    const { hostname } = new URL(`http://${bare.includes(":") ? `[${bare}]` : bare}/`);
+    return hostname.replace(/^\[(.*)\]$/, "$1").replace(/\.$/, "");
+  } catch {
+    return bare.replace(/\.+$/, "");
+  }
 }
 
 /** Extract the host from a URL/host[:port]/target string. */
@@ -112,14 +156,15 @@ function extractHost(s: string): string {
   let host = s;
   const scheme = host.indexOf("://");
   if (scheme >= 0) host = host.slice(scheme + 3);
-  // strip path/query
-  host = host.split(/[/?#]/)[0];
+  // strip path/query (a backslash is a slash in a URL)
+  host = host.split(/[/?#\\]/)[0];
   // strip userinfo
   const at = host.lastIndexOf("@");
   if (at >= 0) host = host.slice(at + 1);
-  // strip port (but keep IPv6 brackets intact)
-  if (!host.startsWith("[")) host = host.split(":")[0];
-  return host;
+  // strip port; an IPv6 address has one only after its brackets
+  if (host.startsWith("[")) host = host.replace(/\].*$/, "]");
+  else if (!parseAddress(host)) host = host.split(":")[0];
+  return canonicalHost(host);
 }
 
 /** Normalize and classify a raw target string. Never throws. */
@@ -130,64 +175,63 @@ export function normalizeTarget(raw: string): NormalizedTarget {
   if (looksLikeFile(trimmed)) {
     const remote = networkPathHost(trimmed);
     if (remote !== null) {
-      return { raw, normalized: trimmed, kind: "file", location: classifyHost(remote), host: remote };
+      const host = canonicalHost(remote);
+      return { raw, normalized: trimmed, kind: "file", location: classifyHost(host), host };
     }
     return { raw, normalized: trimmed, kind: "file", location: "local", host: "" };
   }
 
   // CIDR
-  if (/\/\d{1,2}$/.test(lower) && isIpv4(lower.split("/")[0])) {
-    const [base, prefixText] = lower.split("/");
-    const prefix = Number(prefixText);
-    if (prefix > 32) {
-      return { raw, normalized: lower, kind: "unknown", location: "unknown", host: base };
-    }
-    return { raw, normalized: lower, kind: "cidr", location: classifyIpv4Range(base, prefix), host: base };
+  const cidrBase = /^([^/]+)\/\d{1,3}$/.exec(lower)?.[1];
+  if (cidrBase && parseAddress(cidrBase)) {
+    const range = parseRange(lower);
+    return range
+      ? { raw, normalized: lower, kind: "cidr", location: classifyRange(range), host: cidrBase }
+      : { raw, normalized: lower, kind: "unknown", location: "unknown", host: cidrBase };
   }
 
   const isUrl = lower.includes("://");
   const host = extractHost(lower);
+  if (!host) return { raw, normalized: lower, kind: "unknown", location: "unknown", host };
 
-  if (host === "localhost" || host === "::1" || host === "[::1]") {
-    return { raw, normalized: lower, kind: isUrl ? "url" : "hostname", location: "loopback", host };
-  }
-
-  if (isIpv4(host)) {
-    return { raw, normalized: lower, kind: isUrl ? "url" : "ip", location: classifyIpv4(host), host };
-  }
-
-  if (host) {
-    // Unresolved hostname → treated as public (conservative: needs scope).
-    return { raw, normalized: lower, kind: isUrl ? "url" : "hostname", location: "public", host };
-  }
-
-  return { raw, normalized: lower, kind: "unknown", location: "unknown", host };
+  const kind = isUrl ? "url" : parseAddress(host) ? "ip" : "hostname";
+  return { raw, normalized: lower, kind, location: classifyHost(host), host };
 }
 
-/** Does a normalized target match one allow/exclude pattern? */
-export function targetMatchesPattern(t: NormalizedTarget, pattern: string): boolean {
+/** Whether one allow/exclude pattern matches a target. `ranges` says how two
+    address ranges must relate: an allowed range has to contain the target,
+    while an excluded one only has to touch it. */
+function matches(
+  t: NormalizedTarget,
+  pattern: string,
+  ranges: (pattern: AddressRange, target: AddressRange) => boolean,
+): boolean {
   const p = pattern.trim().toLowerCase();
   if (!p) return false;
   if (t.normalized === p) return true;
 
-  // CIDR pattern vs an IP target
-  if (/\/\d{1,2}$/.test(p) && (t.kind === "ip" || t.kind === "url") && isIpv4(t.host)) {
-    return ipv4InCidr(ipv4ToInt(t.host), p);
+  const targetRange = parseRange(t.kind === "cidr" ? t.normalized : t.host);
+  if (targetRange) {
+    const patternRange = parseRange(p) ?? parseRange(extractHost(p));
+    return patternRange !== null && ranges(patternRange, targetRange);
   }
 
   // Wildcard domain: *.example.com
-  if (p.startsWith("*.")) {
-    const suffix = p.slice(1); // ".example.com"
-    return t.host.endsWith(suffix) && t.host !== suffix.slice(1);
-  }
+  if (p.startsWith("*.")) return t.host.endsWith(`.${extractHost(p.slice(2))}`);
 
   // Bare domain matches itself and any subdomain (example.com → app.example.com)
   const patternHost = extractHost(p);
-  if (patternHost && (t.host === patternHost || t.host.endsWith(`.${patternHost}`))) {
-    return true;
-  }
+  return patternHost !== "" && (t.host === patternHost || t.host.endsWith(`.${patternHost}`));
+}
 
-  return false;
+/** Does an allow pattern cover the whole target? */
+export function targetMatchesPattern(t: NormalizedTarget, pattern: string): boolean {
+  return matches(t, pattern, contains);
+}
+
+/** Does an exclusion reach any part of the target? */
+function targetIsExcludedBy(t: NormalizedTarget, pattern: string): boolean {
+  return matches(t, pattern, overlaps);
 }
 
 export type ScopeDecisionReason =
@@ -230,7 +274,7 @@ export function evaluateTarget(
     return { allowed: false, reason: "no_scope", target };
   }
 
-  if (scope.excludedTargets.some((p) => targetMatchesPattern(target, p))) {
+  if (scope.excludedTargets.some((p) => targetIsExcludedBy(target, p))) {
     return { allowed: false, reason: "excluded", target, scopeRevision: scope.revision };
   }
   const closed = scopeClosedReason(scope, now);
