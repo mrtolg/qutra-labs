@@ -254,7 +254,9 @@ pub struct Engine {
     shared: Arc<Shared>,
     idle: Mutex<Duration>,
     load_timeout: Duration,
-    stop_requested: AtomicBool,
+    /// How many times a stop was asked for. A start gives up once this is
+    /// past the count it was asked under, also while it waits for its turn.
+    stops: AtomicUsize,
     /// Set by `shutdown`: the app is leaving, so nothing starts again.
     closed: AtomicBool,
     sink: Mutex<Option<StatusSink>>,
@@ -378,7 +380,7 @@ impl Engine {
             }),
             idle: Mutex::new(idle),
             load_timeout,
-            stop_requested: AtomicBool::new(false),
+            stops: AtomicUsize::new(0),
             closed: AtomicBool::new(false),
             sink: Mutex::new(None),
         }
@@ -471,12 +473,12 @@ impl Engine {
         if self.closed.load(Ordering::SeqCst) {
             return Err(LocalEngineError::Cancelled);
         }
+        let stops = self.stops.load(Ordering::SeqCst);
         let mut run = self.run.lock().await;
-        // A start that waited for the lock while the app was closing.
-        if self.closed.load(Ordering::SeqCst) {
+        // It waited for the lock while a stop was asked for or the app closed.
+        if self.stopped_since(stops) {
             return Err(LocalEngineError::Cancelled);
         }
-        self.stop_requested.store(false, Ordering::SeqCst);
         if let Some(running) = run.as_mut() {
             if running.alive() && running.target == *target && running.context >= context {
                 return Ok(self.lease(running));
@@ -492,7 +494,7 @@ impl Engine {
             model: target.id.clone(),
             armed: true,
         };
-        let started = self.start(target, context).await;
+        let started = self.start(target, context, stops).await;
         unfinished.armed = false;
         match started {
             Ok(running) => {
@@ -513,11 +515,16 @@ impl Engine {
         }
     }
 
-    async fn start(&self, target: &ModelTarget, context: u32) -> Result<Running, LocalEngineError> {
+    async fn start(
+        &self,
+        target: &ModelTarget,
+        context: u32,
+        stops: usize,
+    ) -> Result<Running, LocalEngineError> {
         self.set_status(Phase::Starting, Some(&target.id), None, None);
         let mut last = LocalEngineError::StartFailed;
         for _ in 0..2 {
-            match self.start_once(target, context).await {
+            match self.start_once(target, context, stops).await {
                 Err(LocalEngineError::LoadFailed { reason }) if reason == "port_in_use" => {
                     last = LocalEngineError::LoadFailed { reason };
                 }
@@ -531,6 +538,7 @@ impl Engine {
         &self,
         target: &ModelTarget,
         context: u32,
+        stops: usize,
     ) -> Result<Running, LocalEngineError> {
         let port = free_port()?;
         let key = random_key();
@@ -578,7 +586,7 @@ impl Engine {
             target: target.clone(),
             context,
         };
-        match self.wait_ready(&mut running).await {
+        match self.wait_ready(&mut running, stops).await {
             Ok(()) => Ok(running),
             Err(err) => {
                 running.stop();
@@ -587,13 +595,22 @@ impl Engine {
         }
     }
 
-    async fn wait_ready(&self, running: &mut Running) -> Result<(), LocalEngineError> {
+    /// A stop was asked for since `stops` was read, or the app is closing.
+    fn stopped_since(&self, stops: usize) -> bool {
+        self.closed.load(Ordering::SeqCst) || self.stops.load(Ordering::SeqCst) != stops
+    }
+
+    async fn wait_ready(
+        &self,
+        running: &mut Running,
+        stops: usize,
+    ) -> Result<(), LocalEngineError> {
         let client = probe_client()?;
         let origin = running.origin();
         let deadline = Instant::now() + self.load_timeout;
         let mut loading = false;
         loop {
-            if self.stop_requested.load(Ordering::SeqCst) || self.closed.load(Ordering::SeqCst) {
+            if self.stopped_since(stops) {
                 return Err(LocalEngineError::Cancelled);
             }
             if !running.alive() {
@@ -652,14 +669,13 @@ impl Engine {
             })
     }
 
-    /// Stop the engine, or a start in progress.
+    /// Stop the engine, a start in progress, and any start waiting behind it.
     pub async fn stop(&self) {
-        self.stop_requested.store(true, Ordering::SeqCst);
+        self.stops.fetch_add(1, Ordering::SeqCst);
         let mut run = self.run.lock().await;
         if let Some(running) = run.take() {
             running.stop();
         }
-        self.stop_requested.store(false, Ordering::SeqCst);
         self.set_status(Phase::Stopped, None, None, None);
     }
 
@@ -671,7 +687,6 @@ impl Engine {
     /// cannot be had, the job object ends the process with the app.
     pub async fn shutdown(&self, grace: Duration) {
         self.closed.store(true, Ordering::SeqCst);
-        self.stop_requested.store(true, Ordering::SeqCst);
         let waited = Instant::now();
         while self.shared.active.load(Ordering::SeqCst) > 0 && waited.elapsed() < grace {
             tokio::time::sleep(Duration::from_millis(20)).await;
@@ -971,6 +986,24 @@ mod tests {
         assert_ne!(status.phase, Phase::Loading);
         assert_ne!(status.phase, Phase::Starting);
         assert!(engine.run.lock().await.is_none());
+    }
+
+    #[tokio::test]
+    async fn stop_also_cancels_a_start_that_waits_for_another() {
+        let (fake, engine, _dir) = engine("healthy", DEFAULT_IDLE);
+        let (a, b) = (target("a"), target("b"));
+        let stop = async {
+            while fake.starts.load(Ordering::SeqCst) == 0 {
+                tokio::time::sleep(Duration::from_millis(10)).await;
+            }
+            engine.stop().await;
+        };
+        let (first, second, ()) =
+            tokio::join!(engine.ensure(&a, 4096), engine.ensure(&b, 4096), stop);
+        assert_eq!(first.err(), Some(LocalEngineError::Cancelled));
+        assert_eq!(second.err(), Some(LocalEngineError::Cancelled));
+        assert_eq!(fake.starts.load(Ordering::SeqCst), 1, "b never started");
+        assert_eq!(engine.status().phase, Phase::Stopped);
     }
 
     /// True once nothing accepts connections on the port any more.
