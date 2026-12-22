@@ -137,19 +137,21 @@ pub struct StorageSnapshot {
     pub kv: Vec<LoadedKv>,
 }
 
-/// Reads every record and every scalar key.
+/// Reads every record and every scalar key. A collection comes back in the
+/// order it was written: the numbers of an investigation's evidence follow it.
 pub async fn load_all(pool: &SqlitePool) -> Result<StorageSnapshot, sqlx::Error> {
-    let records =
-        sqlx::query("SELECT collection, id, data FROM records ORDER BY collection, updated_at")
-            .fetch_all(pool)
-            .await?
-            .iter()
-            .map(|row| LoadedRecord {
-                collection: row.get("collection"),
-                id: row.get("id"),
-                data: row.get("data"),
-            })
-            .collect();
+    let records = sqlx::query(
+        "SELECT collection, id, data FROM records ORDER BY collection, updated_at, rowid",
+    )
+    .fetch_all(pool)
+    .await?
+    .iter()
+    .map(|row| LoadedRecord {
+        collection: row.get("collection"),
+        id: row.get("id"),
+        data: row.get("data"),
+    })
+    .collect();
     let kv = sqlx::query("SELECT key, value FROM kv")
         .fetch_all(pool)
         .await?
@@ -293,6 +295,26 @@ mod tests {
             kv(&pool, "preferences").await.as_deref(),
             Some(r#"{"locale":"en"}"#)
         );
+        close(pool, path).await;
+    }
+
+    #[tokio::test]
+    async fn load_all_keeps_the_order_a_collection_was_written_in() {
+        let (pool, path) = app_database().await;
+        let evidence = |ids: &[&str]| StorageWrite::ReplaceCollection {
+            collection: "evidence".into(),
+            records: ids.iter().map(|id| record(id, id)).collect(),
+        };
+        apply_writes(&pool, &[evidence(&["c", "a"])], 1)
+            .await
+            .unwrap();
+        apply_writes(&pool, &[evidence(&["c", "a", "b"])], 1)
+            .await
+            .unwrap();
+
+        let loaded = load_all(&pool).await.unwrap();
+        let ids: Vec<_> = loaded.records.iter().map(|r| r.id.as_str()).collect();
+        assert_eq!(ids, ["c", "a", "b"]);
         close(pool, path).await;
     }
 
