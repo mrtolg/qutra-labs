@@ -10,7 +10,9 @@
   asks before exporting without them.
 - Findings can be retested: built-in checks and program runs on files run again
   through the same gates, old and new output are compared line by line, and the
-  outcome is recorded with a note.
+  outcome is recorded with a note. The report lists each finding's latest retest.
+- A piece of evidence keeps one number (E1, E2 …) in its investigation, in the
+  retest and in the report, also after other evidence is deleted.
 - The project is now licensed under PolyForm Strict 1.0.0 (noncommercial use only,
   no distribution, no modified copies) instead of MIT. Copies already received
   under MIT keep that licence.

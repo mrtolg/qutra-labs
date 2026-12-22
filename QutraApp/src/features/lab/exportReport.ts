@@ -41,6 +41,7 @@ function currentReport(engagement: Engagement, words: LabReportWords, options: R
     scope: saved.scopeId ? db.collection("authorizationScopes").get(saved.scopeId) : undefined,
     findings: db.collection("findings").getAll(),
     evidence: db.collection("evidence").getAll(),
+    retests: db.collection("retests").getAll(),
     options,
     words,
     now: at,

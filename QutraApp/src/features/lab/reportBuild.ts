@@ -1,9 +1,10 @@
-import type { Evidence, Finding } from "@/domain/findings";
+import type { Evidence, Finding, Retest } from "@/domain/findings";
 import type { AuthorizationScope, Engagement } from "@/domain/lab";
 import { renderMarkdown } from "@/domain/report/markdown";
-import { buildReportModel, type ReportModel, type RetestInput } from "@/domain/report/model";
+import { buildReportModel, type ReportModel } from "@/domain/report/model";
 import type { ReportOptions } from "@/domain/report/select";
 import { sourceParts, type ReportWords } from "@/domain/report/words";
+import { retestResults } from "@/domain/retest";
 import type { MessageKey } from "@/lib/i18n/en";
 import { findingStatusLabel } from "./labels";
 
@@ -92,7 +93,7 @@ export function buildEngagementReport(input: {
   scope?: AuthorizationScope;
   findings: readonly Finding[];
   evidence: readonly Evidence[];
-  retests?: readonly RetestInput[];
+  retests: readonly Retest[];
   options: ReportOptions;
   words: LabReportWords;
   now: number;
@@ -100,6 +101,7 @@ export function buildEngagementReport(input: {
   const { words, ...rest } = input;
   const model = buildReportModel({
     ...rest,
+    retests: retestResults(input.findings, input.retests),
     summary: input.engagement.clientReport?.summary,
     preparedBy: input.engagement.clientReport?.preparedBy,
     locationHidden: words.locationHidden,

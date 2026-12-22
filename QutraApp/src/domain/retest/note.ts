@@ -54,14 +54,20 @@ export function noteJsonSchema(): object {
   };
 }
 
-/** The entries say which side of the fix they come from in their titles. */
-export function notePack(before: readonly Evidence[], after: readonly Evidence[], budgetChars = DEFAULT_BUDGET_CHARS): EvidencePack {
+/** The entries say which side of the fix they come from in their titles, and
+    carry their number in the investigation. */
+export function notePack(
+  before: readonly Evidence[],
+  after: readonly Evidence[],
+  numbers: ReadonlyMap<string, number>,
+): EvidencePack {
   return packEvidence(
     [
       ...before.map((item) => ({ ...item, title: `Before the fix: ${item.title}` })),
       ...after.map((item) => ({ ...item, title: `After the fix: ${item.title}` })),
     ],
-    budgetChars,
+    DEFAULT_BUDGET_CHARS,
+    { numbers },
   );
 }
 
@@ -121,6 +127,8 @@ export interface NoteDraftContext {
   language: string;
   targets: readonly string[];
   outcome?: RetestOutcome;
+  /** Each evidence item's number in the investigation. */
+  numbers: ReadonlyMap<string, number>;
 }
 
 const RETRY_NOTE = "Your previous answer was not valid JSON for the schema. Answer again with the JSON object only.";
@@ -133,7 +141,7 @@ export async function draftRetestNote(
   ctx: NoteDraftContext,
   signal?: AbortSignal,
 ): Promise<NoteDraft> {
-  const pack = notePack(before, after);
+  const pack = notePack(before, after, ctx.numbers);
   if (pack.entries.length === 0) throw new DraftingError("no_evidence");
   const prompt = buildNotePrompt(pack, { language: ctx.language, outcome: ctx.outcome });
   for (let attempt = 1; attempt <= 2; attempt += 1) {

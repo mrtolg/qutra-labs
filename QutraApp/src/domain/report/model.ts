@@ -1,6 +1,8 @@
-import type { Evidence, Finding, FindingStatus, Confidence, Severity } from "@/domain/findings";
+import type { Evidence, Finding, FindingStatus, Confidence, RetestOutcome, Severity } from "@/domain/findings";
 import type { AuthorizationScope, Engagement } from "@/domain/lab";
-import { evidenceNumbers, evidenceOf } from "./evidenceLinks";
+import { evidenceOf } from "@/domain/lab/evidenceLinks";
+import { evidenceNumbers } from "@/domain/lab/evidenceNumbers";
+import type { RetestResult } from "@/domain/retest";
 import { maskForReport } from "./mask";
 import { selectReportFindings, type ReportOptions } from "./select";
 
@@ -17,26 +19,6 @@ export const EVIDENCE_TEXT_CAP = 4000;
     seen whole. */
 const MASK_MARGIN = 512;
 
-export type RetestOutcome = "fixed" | "not_fixed" | "partly_fixed";
-
-export interface RetestEvidence {
-  id: string;
-  /** Null when the evidence has since been deleted. */
-  sha256: string | null;
-  sensitive: boolean;
-}
-
-/** A retest as the report receives it: plain data, whatever recorded it. */
-export interface RetestInput {
-  findingId: string;
-  findingTitle: string;
-  outcome: RetestOutcome;
-  at: number;
-  note: string;
-  before: RetestEvidence[];
-  after: RetestEvidence[];
-}
-
 export interface ReportModelInput {
   engagement: Engagement;
   /** The investigation's authorisation scope, when it has one. */
@@ -44,7 +26,8 @@ export interface ReportModelInput {
   /** Every finding and evidence row; those of other investigations are ignored. */
   findings: readonly Finding[];
   evidence: readonly Evidence[];
-  retests?: readonly RetestInput[];
+  /** Each finding's latest retest; those of findings left out are ignored. */
+  retests?: readonly RetestResult[];
   summary?: string;
   preparedBy?: string;
   options: ReportOptions;
@@ -76,13 +59,8 @@ export interface ReportEvidenceRef {
   title: string;
 }
 
-/** Evidence from before or after a fix. `ref` and `title` are empty for a
-    record the appendix does not hold. */
-export interface ReportRetestEvidence extends ReportEvidenceRef {
-  /** Empty when withheld or unknown. */
-  sha256: string;
-  withheld: boolean;
-}
+/** Evidence from before or after a fix. */
+export type ReportRetestEvidence = Pick<AppendixEntry, "ref" | "title" | "sha256" | "withheld">;
 
 export interface ReportRetest {
   findingId: string;
@@ -199,9 +177,11 @@ export function buildReportModel(input: ReportModelInput): ReportModel {
     };
   };
 
-  const linked = [...new Set(ordered.flatMap((finding) => evidenceOf(finding, evidence)))].sort(
-    (a, b) => numberOf(a) - numberOf(b),
-  );
+  const position = new Map(ordered.map((f, index) => [f.id, index]));
+  const ownRetests = (input.retests ?? []).filter((retest) => position.has(retest.findingId));
+  // A retest's evidence is listed even when it was since taken off the finding.
+  const cited = new Set([...ordered.flatMap((f) => f.evidenceIds), ...ownRetests.flatMap((r) => [...r.before, ...r.after])]);
+  const linked = evidence.filter((item) => cited.has(item.id)).sort((a, b) => numberOf(a) - numberOf(b));
   const shown = linked.filter((item) => item.includeInReport);
   const placed = new Map(shown.map((item) => [item.id, appendixEntry(item)]));
   const evidenceRefs = (finding: Finding): ReportEvidenceRef[] =>
@@ -237,28 +217,22 @@ export function buildReportModel(input: ReportModelInput): ReportModel {
     }),
   );
 
-  const position = new Map(ordered.map((f, index) => [f.id, index]));
-  const retestEvidence = (item: RetestEvidence): ReportRetestEvidence => {
-    const entry = placed.get(item.id);
-    const withheld = options.mask && (item.sensitive || Boolean(entry?.withheld));
-    return {
-      ref: entry?.ref ?? "",
-      title: entry?.title ?? "",
-      sha256: withheld ? "" : (item.sha256 ?? ""),
-      withheld,
-    };
-  };
-  const retests = (input.retests ?? [])
-    .filter((retest) => position.has(retest.findingId))
-    .sort((a, b) => position.get(a.findingId)! - position.get(b.findingId)! || a.at - b.at)
+  /** Evidence deleted since, or marked to stay out, has nothing to show. */
+  const retestEvidence = (ids: readonly string[]): ReportRetestEvidence[] =>
+    ids.flatMap((id) => {
+      const entry = placed.get(id);
+      return entry ? [{ ref: entry.ref, title: entry.title, sha256: entry.sha256, withheld: entry.withheld }] : [];
+    });
+  const retests = ownRetests
+    .sort((a, b) => position.get(a.findingId)! - position.get(b.findingId)!)
     .map((retest): ReportRetest => ({
       findingId: retest.findingId,
       findingTitle: mask(retest.findingTitle),
       outcome: retest.outcome,
       at: retest.at,
       note: mask(retest.note),
-      before: retest.before.map(retestEvidence),
-      after: retest.after.map(retestEvidence),
+      before: retestEvidence(retest.before),
+      after: retestEvidence(retest.after),
     }));
 
   const scope = input.scope

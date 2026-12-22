@@ -22,6 +22,8 @@ import { Database, getDb, setDbForTesting } from "@/lib/db/database";
 import { MemoryStorageAdapter } from "@/lib/db/storage";
 import { readZip } from "@/test/readZip";
 import { sha256HexBytes } from "@/lib/hash";
+import { deleteEvidence } from "@/lib/db/evidenceLinks";
+import { keepRetestEvidence, recordRetest } from "@/features/retest/save";
 import { exportEngagementReport, type ReportRequest } from "./exportReport";
 import { reportWords } from "./reportBuild";
 
@@ -156,5 +158,37 @@ describe("exporting the report", () => {
     }
     const summaries = getDb().collection("reports").getAll().map((r) => r.executiveSummary);
     expect(summaries).toEqual(["One host needs attention.", "One host needs attention."]);
+  });
+
+  it("carries a recorded retest in both files, its evidence under the numbers of the investigation", async () => {
+    files.write.mockResolvedValue("ok");
+    files.writeDocument.mockResolvedValue("ok");
+    const db = getDb();
+    db.collection("engagements").put(engagement);
+    const extra = (id: string, title: string, sha256: string) =>
+      EvidenceSchema.parse({ id, engagementId: "eng-1", findingId: "f-1", title, sha256, capturedAt: T, createdAt: T });
+    db.collection("evidence").put({ ...extra("ev-loose", "Unrelated", ""), findingId: undefined });
+    keepRetestEvidence(extra("ev-after", "nmap again", "ab".repeat(32)), T);
+    const entry = { findingId: "f-1", before: ["ev-1"], after: ["ev-after"], checks: [], scopeRevision: 0 };
+    recordRetest({ ...entry, outcome: "not_fixed", note: "Still open.", at: T - 1 });
+    recordRetest({ ...entry, outcome: "fixed", note: "Port 22 is closed.", at: T });
+    deleteEvidence("ev-loose", T);
+
+    await exportEngagementReport(engagement, request("markdown"));
+    await exportEngagementReport(engagement, request("docx"));
+
+    const markdown = files.write.mock.calls[0]![2];
+    const part = readZip(files.writeDocument.mock.calls[0]![2]).find((item) => item.name === "word/document.xml")!;
+    const xml = new TextDecoder().decode(part.data);
+    const text = xml.replace(/<\/w:p>/g, "\n").replace(/<[^>]+>/g, "");
+    expect(markdown).toContain("## lab.report.w.retests\n\n### Open SSH\n\n- **lab.report.w.outcome:** lab.report.w.outcome.fixed");
+    expect(markdown).toContain("- **lab.report.w.before:** E1 · nmap · ");
+    expect(markdown).toContain(`- **lab.report.w.after:** E3 · nmap again · SHA-256 ${"ab".repeat(32)}`);
+    expect(markdown).toContain("### E3 · nmap again");
+    expect(text).toContain(`E3 · nmap again · SHA-256 ${"ab".repeat(32)}`);
+    for (const file of [markdown, text]) {
+      expect(file).toContain("Port 22 is closed.");
+      expect(file).not.toContain("Still open.");
+    }
   });
 });

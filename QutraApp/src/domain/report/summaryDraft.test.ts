@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { EvidenceSchema, FindingSchema, type Finding } from "@/domain/findings";
 import { EngagementSchema } from "@/domain/lab";
-import { linkFindings } from "@/test/linkFindings";
+import { unionStoredLinks } from "@/domain/lab/evidenceLinks";
 import type { CompleteOnceInput } from "@/lib/ai/completeOnce";
 import { buildReportModel } from "./model";
 import { DEFAULT_REPORT_OPTIONS } from "./select";
@@ -40,7 +40,7 @@ const model = (findings = [
 ]) =>
   buildReportModel({
     engagement: EngagementSchema.parse({ id: "eng-1", title: "Portal", createdAt: T, updatedAt: T }),
-    findings: linkFindings(findings, evidenceFor(findings)),
+    findings: unionStoredLinks(findings, evidenceFor(findings)),
     evidence: evidenceFor(findings),
     options: DEFAULT_REPORT_OPTIONS,
     locationHidden: "[hidden]",

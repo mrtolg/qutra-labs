@@ -10,6 +10,8 @@ const ev = (id: string, title: string, content: string) => EvidenceSchema.parse(
 const before = ev("ev_before", "HTTP · https://app.example.com/", "[warn] hsts = max-age=86400");
 const after = ev("ev_after", "HTTP · https://app.example.com/ · 2026-12-01", "[pass] hsts = max-age=31536000");
 
+const numbers = new Map([["ev_before", 2], ["ev_after", 5]]);
+
 const answer = (sentences: unknown) => JSON.stringify({ sentences });
 const completing = (...texts: string[]): CompleteOnce => {
   const queue = [...texts];
@@ -17,18 +19,18 @@ const completing = (...texts: string[]): CompleteOnce => {
 };
 
 describe("notePack and buildNotePrompt", () => {
-  it("labels the evidence from before the fix first, and says which side each entry is", () => {
-    const pack = notePack([before], [after]);
+  it("labels each entry with its number in the investigation, and says which side each entry is", () => {
+    const pack = notePack([before], [after], numbers);
     expect(pack.entries.map((e) => [e.label, e.evidenceId, e.title])).toEqual([
-      ["E1", "ev_before", "Before the fix: HTTP · https://app.example.com/"],
-      ["E2", "ev_after", "After the fix: HTTP · https://app.example.com/ · 2026-12-01"],
+      ["E2", "ev_before", "Before the fix: HTTP · https://app.example.com/"],
+      ["E5", "ev_after", "After the fix: HTTP · https://app.example.com/ · 2026-12-01"],
     ]);
   });
 
   it("fences the evidence and passes the tester's outcome, not a verdict to reach", () => {
-    const prompt = buildNotePrompt(notePack([before], [after]), { language: "English", outcome: "fixed", fence: "f00" });
-    expect(prompt.user).toContain("<<<E1 f00>>>");
-    expect(prompt.user).toContain("<<<END E2 f00>>>");
+    const prompt = buildNotePrompt(notePack([before], [after], numbers), { language: "English", outcome: "fixed", fence: "f00" });
+    expect(prompt.user).toContain("<<<E2 f00>>>");
+    expect(prompt.user).toContain("<<<END E5 f00>>>");
     expect(prompt.user).toContain("The tester recorded the outcome: fixed.");
     expect(prompt.system).not.toContain("max-age");
   });
@@ -48,14 +50,14 @@ describe("parseNote", () => {
 });
 
 describe("draftRetestNote", () => {
-  const ctx = { language: "English", targets: ["app.example.com"] };
+  const ctx = { language: "English", targets: ["app.example.com"], numbers };
 
   it("reviews every sentence against the entries it cites", async () => {
     const complete = completing(
       answer([
-        { text: "Before the fix, HSTS had a max-age of 86400.", cites: ["E1"] },
-        { text: "After the fix, the max-age is 31536000.", cites: ["E2"] },
-        { text: "The server now sends nginx/1.25.3.", cites: ["E2"] },
+        { text: "Before the fix, HSTS had a max-age of 86400.", cites: ["E2"] },
+        { text: "After the fix, the max-age is 31536000.", cites: ["E5"] },
+        { text: "The server now sends nginx/1.25.3.", cites: ["E5"] },
       ]),
     );
     const note = await draftRetestNote([before], [after], { ...ctx, complete });
@@ -65,8 +67,8 @@ describe("draftRetestNote", () => {
 
   it("asks once more when the first answer is not a note, then gives up", async () => {
     const good = answer([
-      { text: "Before, max-age was 86400.", cites: ["E1"] },
-      { text: "After, it is 31536000.", cites: ["E2"] },
+      { text: "Before, max-age was 86400.", cites: ["E2"] },
+      { text: "After, it is 31536000.", cites: ["E5"] },
     ]);
     const retried = completing("{", good);
     await expect(draftRetestNote([before], [after], { ...ctx, complete: retried })).resolves.toMatchObject({ flags: [] });

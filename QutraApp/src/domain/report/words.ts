@@ -1,5 +1,5 @@
-import type { Confidence, FindingStatus, Severity } from "@/domain/findings";
-import type { ReportFinding, RetestOutcome } from "./model";
+import type { Confidence, FindingStatus, RetestOutcome, Severity } from "@/domain/findings";
+import type { ReportFinding } from "./model";
 
 /** The report's own words and date formats, in the reader's language. Both
     renderers take the same set, so a heading reads the same in either file. */

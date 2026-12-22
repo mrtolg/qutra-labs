@@ -1,7 +1,8 @@
 import { RetestSchema, type Evidence, type Retest, type RetestCheck, type RetestOutcome } from "@/domain/findings";
 import { applyRetestOutcome, correctRetestOutcome } from "@/domain/retest";
-import { link } from "@/domain/retest/evidenceLinks";
+import { link } from "@/domain/lab/evidenceLinks";
 import { getDb } from "@/lib/db/database";
+import { linkedRecords, saveLinks } from "@/lib/db/evidenceLinks";
 import { createId } from "@/lib/id";
 
 /* What a retest writes: new evidence, as soon as a check produced it; the
@@ -11,11 +12,9 @@ import { createId } from "@/lib/id";
 /** Keep new evidence and add it to the retested finding's list. Other
     findings that share the earlier evidence are left as they are. */
 export function keepRetestEvidence(item: Evidence, at: number): void {
-  const db = getDb();
-  const records = { findings: db.collection("findings").getAll(), evidence: [...db.collection("evidence").getAll(), item] };
-  const changed = link(records, item.findingId ?? "", [item.id], at);
-  db.collection("evidence").bulkPut([item, ...changed.evidence]);
-  db.collection("findings").bulkPut(changed.findings);
+  const { findings, evidence } = linkedRecords();
+  const changed = link({ findings, evidence: [...evidence, item] }, item.findingId ?? "", [item.id], at);
+  saveLinks({ findings: changed.findings, evidence: [item, ...changed.evidence] });
 }
 
 export interface RetestEntry {

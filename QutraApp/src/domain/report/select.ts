@@ -1,5 +1,5 @@
 import type { Evidence, Finding, FindingStatus } from "@/domain/findings";
-import { evidenceOf } from "./evidenceLinks";
+import { evidenceOf } from "@/domain/lab/evidenceLinks";
 
 export interface ReportOptions {
   /** False positives, duplicates and findings out of scope. */

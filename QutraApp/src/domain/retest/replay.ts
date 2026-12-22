@@ -1,5 +1,5 @@
 import type { CheckTool, Evidence, Finding } from "@/domain/findings";
-import { evidenceOf } from "./evidenceLinks";
+import { evidenceOf } from "@/domain/lab/evidenceLinks";
 
 /* Which of a finding's evidence can be produced again, and how. Evidence
    is replayable only when it records what produced it:

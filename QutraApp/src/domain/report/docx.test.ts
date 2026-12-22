@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { EvidenceSchema, FindingSchema } from "@/domain/findings";
 import { EngagementSchema } from "@/domain/lab";
-import { linkFindings } from "@/test/linkFindings";
+import { unionStoredLinks } from "@/domain/lab/evidenceLinks";
 import { readZip } from "@/test/readZip";
 import { buildDocx } from "./docx";
-import { buildReportModel, type ReportModelInput, type RetestInput } from "./model";
+import { buildReportModel, type ReportModelInput } from "./model";
+import type { RetestResult } from "@/domain/retest";
 import { DEFAULT_REPORT_OPTIONS } from "./select";
 
 const T = 1_764_000_000_000;
@@ -59,7 +60,7 @@ const model = (input: Partial<ReportModelInput> = {}) =>
     locationHidden: "[hidden]",
     now: T,
     ...input,
-    findings: linkFindings(input.findings ?? [finding], input.evidence ?? [evidence]),
+    findings: unionStoredLinks(input.findings ?? [finding], input.evidence ?? [evidence]),
   });
 
 const decode = (data: Uint8Array) => new TextDecoder().decode(data);
@@ -235,21 +236,22 @@ describe("buildDocx", () => {
   });
 
   it("writes the retest section only when there are retests", () => {
-    const retest: RetestInput = {
+    const retest: RetestResult = {
       findingId: "f-1",
       findingTitle: "Admin panel without authentication",
       outcome: "not_fixed",
       at: T,
       note: "Still answers.",
-      before: [{ id: "ev-1", sha256: HASH, sensitive: false }],
-      after: [{ id: "ev-2", sha256: "f".repeat(64), sensitive: false }],
+      before: ["ev-1"],
+      after: ["ev-2"],
     };
     expect(paragraphs(parts().get("word/document.xml")!)).not.toContain("Retest results");
-    const text = paragraphs(parts({ retests: [retest] }).get("word/document.xml")!);
+    const after = { ...evidence, id: "ev-2", title: "Admin panel again", sha256: "f".repeat(64) };
+    const text = paragraphs(parts({ evidence: [evidence, after], retests: [retest] }).get("word/document.xml")!);
     expect(text).toContain("Retest results");
     expect(text.join("\n")).toContain("Not fixed");
     expect(text).toContain(`E1 · HTTP · https://portal.example.com/admin · SHA-256 ${HASH}`);
-    expect(text.join("\n")).toContain("f".repeat(64));
+    expect(text).toContain(`E2 · Admin panel again · SHA-256 ${"f".repeat(64)}`);
   });
 
   it("sets the document's language and its core properties", () => {

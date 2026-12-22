@@ -13,14 +13,13 @@ import { getDb, useCollection } from "@/lib/db/database";
 import { useUi } from "@/state/ui";
 import { now } from "@/lib/time";
 import type { MessageKey } from "@/lib/i18n/en";
-import { linkedRecords, saveLinks } from "@/lib/db/evidenceLinks";
+import { deleteEvidence, linkedRecords, saveLinks } from "@/lib/db/evidenceLinks";
 import {
   UNPROVEN_NOTE,
   evidenceOf,
   findingsOf,
   leftUnproven,
   link,
-  removeEvidence,
   unlink,
 } from "@/domain/lab/evidenceLinks";
 import { evidenceFromText } from "@/domain/lab/evidenceOps";
@@ -107,7 +106,7 @@ function FindingDetails({ id }: { id: string }) {
   if (!finding) return <p className="muted">{t("lab.insp.findingGone")}</p>;
 
   const linked = evidenceOf(finding, evidence);
-  /** No evidence points at it: a draft that cannot be confirmed. */
+  /** No evidence supports it: a draft that cannot be confirmed. */
   const unproven = isDraft(finding, evidence);
   const engagementEvidence = evidence.filter(
     (e) =>
@@ -407,8 +406,7 @@ export function EvidenceInspector({ id }: { id: string }) {
       minutes: 0,
       demo: false,
     });
-    saveLinks({ findings: removeEvidence(linkedRecords(), ev.id, now()), evidence: [] });
-    getDb().collection("evidence").remove(ev.id);
+    deleteEvidence(ev.id, now());
     toast({ kind: "info", messageKey: "lab.evidence.removed" });
   };
 

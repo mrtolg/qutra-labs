@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { EvidenceSchema, FindingSchema } from "@/domain/findings";
 import { AuthorizationScopeSchema, EngagementSchema } from "@/domain/lab";
-import { linkFindings } from "@/test/linkFindings";
+import { unionStoredLinks } from "@/domain/lab/evidenceLinks";
 import { renderMarkdown } from "./markdown";
 import { buildReportModel, type ReportModelInput } from "./model";
 import { DEFAULT_REPORT_OPTIONS } from "./select";
@@ -62,7 +62,7 @@ const render = (input: Partial<ReportModelInput> = {}) =>
       locationHidden: "[hidden]",
       now: T,
       ...input,
-      findings: linkFindings(input.findings ?? [openSsh], input.evidence ?? [nmap]),
+      findings: unionStoredLinks(input.findings ?? [openSsh], input.evidence ?? [nmap]),
     }),
   );
 
@@ -140,6 +140,7 @@ describe("renderMarkdown", () => {
   it("writes retest results only when there are any", () => {
     expect(render()).not.toContain("## Retest results");
     const md = render({
+      evidence: [nmap, { ...nmap, id: "ev-2", title: "nmap again", sha256: "cd".repeat(32) }],
       retests: [
         {
           findingId: "f-1",
@@ -147,14 +148,14 @@ describe("renderMarkdown", () => {
           outcome: "partly_fixed",
           at: T,
           note: "Port closed on one host.",
-          before: [{ id: "ev-1", sha256: HASH, sensitive: false }],
-          after: [{ id: "ev-2", sha256: "cd".repeat(32), sensitive: false }],
+          before: ["ev-1"],
+          after: ["ev-2"],
         },
       ],
     });
     expect(md).toContain("## Retest results\n\n### Open SSH\n\n- **Outcome:** Partly fixed\n- **Retested:** 2023-11-14 22:13 UTC");
     expect(md).toContain(`- **Before:** E1 · nmap snippet · SHA-256 ${HASH}`);
-    expect(md).toContain(`- **After:** SHA-256 ${"cd".repeat(32)}`);
+    expect(md).toContain(`- **After:** E2 · nmap again · SHA-256 ${"cd".repeat(32)}`);
     expect(md).toContain("Port closed on one host.");
   });
 });

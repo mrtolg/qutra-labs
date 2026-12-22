@@ -28,6 +28,9 @@ export interface PackOptions {
   includeSensitive?: boolean;
   /** What a label starts with: "E" for evidence. */
   labelPrefix?: string;
+  /** Each item's number in the investigation, for a label that names the same
+      evidence everywhere. Counted from 1 without it. */
+  numbers?: ReadonlyMap<string, number>;
 }
 
 /** What packing reads of an evidence record. */
@@ -75,7 +78,7 @@ export function packEvidence(
   const entries = included.map((item, index) => {
     const text = headAndTail(item.content, shares[index]);
     return {
-      label: `${options.labelPrefix ?? "E"}${index + 1}`,
+      label: `${options.labelPrefix ?? "E"}${options.numbers?.get(item.id) ?? index + 1}`,
       evidenceId: item.id,
       title: item.title,
       text,

@@ -131,6 +131,7 @@ test("checks run again, are compared, and the outcome changes the finding", asyn
   await expect(http).toContainText("max-age=86400");
   await expect(http).toContainText("max-age=31536000");
   // The day count differs on every run: said so, and still shown.
+  await expect(dialog.getByTestId("retest-check").first()).toContainText(`Before: E1 HTTP · ${URL}`);
   const tls = dialog.getByRole("region", { name: "Before and after: TLS · app.example.com" });
   await expect(tls.getByText("changes every run")).toHaveCount(2);
 
@@ -161,6 +162,14 @@ test("checks run again, are compared, and the outcome changes the finding", asyn
   await expect(record.getByRole("listitem").filter({ hasText: "retest: fixed" })).toContainText("Mitigated → Verified");
   await record.getByRole("tab", { name: "Evidence" }).click();
   await expect(record.locator(".lab-evidence-row")).toHaveCount(4);
+
+  await page.evaluate(() => {
+    location.hash = "#/lab?e=eng&view=report";
+  });
+  const preview = page.getByTestId("lab-report-preview");
+  await expect(preview).toContainText("## Retest results");
+  await expect(preview).toContainText(`- **Before:** E1 · HTTP · ${URL} · SHA-256 `);
+  await expect(preview).toContainText(/- \*\*After:\*\* E3 · HTTP · \S+ · \d{4}-\d{2}-\d{2} · SHA-256 [0-9a-f]{64}; E4 · TLS/);
 });
 
 test("evidence that cannot run again is retested by hand", async ({ page }) => {
@@ -176,7 +185,7 @@ test("evidence that cannot run again is retested by hand", async ({ page }) => {
   await expect(dialog.getByTestId("retest-manual")).toContainText("Nothing records what produced it.");
   await dialog.getByRole("textbox", { name: "New evidence" }).fill("Strict-Transport-Security: max-age=86400");
   await dialog.getByRole("button", { name: "Attach as evidence" }).click();
-  await expect(dialog.getByText(/^Retest evidence · \d{4}-\d{2}-\d{2}$/)).toBeVisible();
+  await expect(dialog.getByText(/^E2 Retest evidence · \d{4}-\d{2}-\d{2}$/)).toBeVisible();
   await dialog.getByRole("radio", { name: /^Not fixed/ }).check();
   await dialog.getByRole("button", { name: "Record retest" }).click();
   await expect(dialog).toBeHidden();

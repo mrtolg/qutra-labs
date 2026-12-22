@@ -7,6 +7,7 @@ import { builtinErrorKey, CORS_ORIGIN } from "@/lib/builtinTools";
 import { scopeDecisionLabel } from "@/features/lab/toolLabels";
 import { fileRunErrorKey } from "@/features/lab/fileRunErrors";
 import { useT, type AnyKey, type RetestKey, type RetestTranslate } from "./i18n";
+import { EvidenceNumber } from "./EvidenceNumber";
 import { OutputDiff } from "./OutputDiff";
 import type { CheckResult } from "./runCheck";
 
@@ -56,12 +57,15 @@ function sentBy(t: RetestTranslate, replay: Extract<Replay, { kind: "check" }>):
 export function CheckCard({
   planned,
   label,
+  number,
   phase,
   scope,
   volatile,
 }: {
   planned: PlannedCheck;
   label: string;
+  /** The number of the evidence compared with. */
+  number: number | undefined;
   phase: CheckPhase;
   scope: AuthorizationScope | undefined;
   volatile: readonly RegExp[];
@@ -81,7 +85,7 @@ export function CheckCard({
         <CheckState phase={phase} t={t} />
       </div>
       <p className="rt-check__from">
-        {t("retest.diff.before")}: {latest.title} · {new Date(latest.capturedAt).toLocaleString(locale)}
+        {t("retest.diff.before")}: <EvidenceNumber value={number} /> {latest.title} · {new Date(latest.capturedAt).toLocaleString(locale)}
       </p>
       {!result && replay.kind === "file" && <p className="rt-check__note">{t("retest.check.fileNote")}</p>}
       {!result && replay.kind === "check" && decision?.allowed && (

@@ -1020,9 +1020,9 @@ export function LabScope({ engagement, scope }: LabViewProps) {
                 value={authRef}
                 placeholder={t("lab.scope.authRefPlaceholder")}
                 onChange={(e) => {
-                typedIn.current.add("ref");
-                setAuthRef(e.target.value);
-              }}
+                  typedIn.current.add("ref");
+                  setAuthRef(e.target.value);
+                }}
                 onBlur={commitTyped}
               />
             )}

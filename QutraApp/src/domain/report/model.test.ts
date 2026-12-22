@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { EvidenceSchema, FindingSchema } from "@/domain/findings";
 import { AuthorizationScopeSchema, EngagementSchema } from "@/domain/lab";
-import { linkFindings } from "@/test/linkFindings";
-import { buildReportModel, EVIDENCE_TEXT_CAP, type ReportModelInput, type RetestInput } from "./model";
+import { unionStoredLinks } from "@/domain/lab/evidenceLinks";
+import { buildReportModel, EVIDENCE_TEXT_CAP, type ReportModelInput } from "./model";
+import type { RetestResult } from "@/domain/retest";
 import { DEFAULT_REPORT_OPTIONS } from "./select";
 
 const T = 1_764_000_000_000;
@@ -71,7 +72,7 @@ const build = (input: Partial<ReportModelInput> = {}) =>
     locationHidden: "[hidden]",
     now: T,
     ...input,
-    findings: linkFindings(input.findings ?? [finding("f1")], input.evidence ?? [evidence("e1", "f1")]),
+    findings: unionStoredLinks(input.findings ?? [finding("f1")], input.evidence ?? [evidence("e1", "f1")]),
   });
 
 describe("buildReportModel", () => {
@@ -253,41 +254,48 @@ describe("buildReportModel", () => {
   });
 
   it("keeps retests of the findings it holds, in finding order, and masks their text", () => {
-    const retest = (findingId: string, at: number): RetestInput => ({
+    const retest = (findingId: string, at: number): RetestResult => ({
       findingId,
       findingTitle: `Finding ${findingId}`,
       outcome: "fixed",
       at,
       note: "Checked from C:\\Users\\bob\\notes",
-      before: [{ id: "e1", sha256: HASH_A, sensitive: false }],
-      after: [{ id: "elsewhere", sha256: HASH_B, sensitive: false }],
+      before: ["e1", "deleted"],
+      after: ["unlinked", "private"],
     });
     const model = build({
       findings: [finding("f-low", { severity: "low" }), finding("f-high", { severity: "high" }), finding("draft")],
-      evidence: [evidence("e1", "f-low"), evidence("e2", "f-high")],
+      evidence: [
+        evidence("e1", "f-low"),
+        evidence("e2", "f-high"),
+        evidence("unlinked", "", { sha256: HASH_B }),
+        evidence("private", "f-high", { includeInReport: false }),
+      ],
       retests: [retest("f-low", T), retest("f-high", T + 1), retest("draft", T)],
     });
     expect(model.retests.map((r) => r.findingId)).toEqual(["f-high", "f-low"]);
     expect(model.retests[0]).toMatchObject({
       note: "Checked from …\\notes",
       before: [{ ref: "E1", title: "Evidence e1", sha256: HASH_A, withheld: false }],
-      // A record the report does not show keeps its hash and has no label.
-      after: [{ ref: "", title: "", sha256: HASH_B, withheld: false }],
+      // Taken off the finding since, but the retest still rests on it.
+      after: [{ ref: "E3", title: "Evidence unlinked", sha256: HASH_B, withheld: false }],
     });
+    expect(model.appendix.map((entry) => entry.ref)).toEqual(["E1", "E2", "E3"]);
+    expect(model.omitted.evidence).toBe(1);
     expect(build().retests).toEqual([]);
   });
 
   it("withholds a sensitive retest record's hash while masking", () => {
-    const rows = [evidence("e1", "f1"), evidence("e2", "f1", { title: "Home address", sensitivity: "sensitive" })];
-    const retests: RetestInput[] = [
+    const rows = [evidence("e1", "f1", { sha256: "" }), evidence("e2", "f1", { title: "Home address", sensitivity: "sensitive", sha256: HASH_B })];
+    const retests: RetestResult[] = [
       {
         findingId: "f1",
         findingTitle: "Finding f1",
         outcome: "partly_fixed",
         at: T,
         note: "",
-        before: [{ id: "e1", sha256: null, sensitive: false }],
-        after: [{ id: "e2", sha256: HASH_B, sensitive: true }],
+        before: ["e1"],
+        after: ["e2"],
       },
     ];
     const masked = build({ evidence: rows, retests }).retests[0]!;

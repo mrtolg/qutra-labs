@@ -28,6 +28,7 @@ export function LabReport({ engagement }: LabViewProps) {
   const { t, locale } = useT();
   const findings = useCollection("findings");
   const evidence = useCollection("evidence");
+  const retests = useCollection("retests");
   const scopes = useCollection("authorizationScopes");
   const reports = useCollection("reports");
   const exportEngagement = useExportReport();
@@ -42,6 +43,7 @@ export function LabReport({ engagement }: LabViewProps) {
     scope: scopes.find((scope) => scope.id === engagement.scopeId),
     findings,
     evidence,
+    retests,
     options,
     words: reportWords(t, locale),
     now: now(),

@@ -228,9 +228,8 @@ function retest(body: Body, r: ReportRetest, w: ReportWords) {
     if (items.length === 0) continue;
     body.heading(3, name);
     for (const item of items) {
-      const named = item.ref ? evidenceLinks([item]) + run(` · ${item.title} · `) : "";
       const hash = item.withheld ? run(w.withheld, { italic: true }) : run("SHA-256 ") + run(item.sha256 || "—", { font: "mono" });
-      body.bullet(named + hash);
+      body.bullet(evidenceLinks([item]) + run(` · ${item.title} · `) + hash);
     }
   }
 }

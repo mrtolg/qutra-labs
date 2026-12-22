@@ -36,18 +36,21 @@ export function NoteDraft({
   after,
   outcome,
   targets,
+  numbers,
   onUse,
 }: {
   before: Evidence[];
   after: Evidence[];
   outcome: RetestOutcome | undefined;
   targets: readonly string[];
+  /** Each evidence item's number in the investigation. */
+  numbers: ReadonlyMap<string, number>;
   onUse: (text: string) => void;
 }) {
   const { t, locale } = useT();
   const [state, setState] = useState<Phase>({ phase: "idle" });
   const live = useRef<AbortController | null>(null);
-  const sent = notePack(before, after).entries;
+  const sent = notePack(before, after, numbers).entries;
   const count = sent.length;
   /** The old evidence alone says nothing about the fix. */
   const blocked: RetestKey | null =
@@ -67,7 +70,7 @@ export function NoteDraft({
     draftRetestNote(
       before,
       after,
-      { complete: completeOnce, language: LOCALE_NAMES[locale], targets, outcome },
+      { complete: completeOnce, language: LOCALE_NAMES[locale], targets, outcome, numbers },
       controller.signal,
     ).then(
       (draft) => {

@@ -114,7 +114,7 @@ function finding(f: ReportFinding, w: ReportWords): string[] {
 
 const hashed = (items: ReportRetest["before"], w: ReportWords) =>
   items
-    .map((e) => [e.ref, inline(e.title), e.withheld ? w.withheld : `SHA-256 ${e.sha256 || "—"}`].filter(Boolean).join(" · "))
+    .map((e) => [e.ref, inline(e.title), e.withheld ? w.withheld : `SHA-256 ${e.sha256 || "—"}`].join(" · "))
     .join("; ");
 
 function retest(r: ReportRetest, w: ReportWords): string[] {

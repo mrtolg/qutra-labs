@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Paperclip, Play, RotateCcw } from "lucide-react";
 import { Dialog } from "@/components/ui/Dialog";
 import type { Evidence, RetestDraft } from "@/domain/findings";
+import { evidenceNumbers } from "@/domain/lab/evidenceNumbers";
 import { evidenceFromText } from "@/domain/lab/evidenceOps";
 import {
   beforeIds,
@@ -23,6 +24,7 @@ import { targetsFor } from "@/features/drafting/review";
 import { findingStatusLabel } from "@/features/lab/labels";
 import { CheckCard, checkLabel, type CheckPhase } from "./CheckCard";
 import { checkDeps, volatileLabels } from "./checkDeps";
+import { EvidenceNumber } from "./EvidenceNumber";
 import { useT, type RetestKey } from "./i18n";
 import { LastRetest } from "./LastRetest";
 import { NoteDraft } from "./NoteDraft";
@@ -71,6 +73,7 @@ export function RetestPanel({ findingId, onClose }: { findingId: string; onClose
   const engagement = engagements.find((e) => e.id === engagementId);
   const scope = engagement?.scopeId ? scopes.find((s) => s.id === engagement.scopeId) : undefined;
   const last = latestRetest(findingId, retests);
+  const numbers = evidenceNumbers(engagement ?? { id: engagementId }, evidence);
 
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [phases, setPhases] = useState<Record<string, CheckPhase>>({});
@@ -316,6 +319,7 @@ export function RetestPanel({ findingId, onClose }: { findingId: string; onClose
                           key={planned.key}
                           planned={planned}
                           label={checkLabel(t, planned, loaded.files)}
+                          number={numbers.get(planned.latest.id)}
                           phase={phases[planned.key] ?? { phase: "waiting" }}
                           scope={scope}
                           volatile={planned.replay.kind === "check" ? volatileFor[planned.replay.tool] : volatileFor.file}
@@ -333,7 +337,9 @@ export function RetestPanel({ findingId, onClose }: { findingId: string; onClose
                     {loaded.plan.manual.map(({ evidence: item, reason }) => (
                       <li key={item.id}>
                         <Paperclip size={13} aria-hidden />
-                        <span className="rt-manual__title">{item.title}</span>
+                        <span className="rt-manual__title">
+                          <EvidenceNumber value={numbers.get(item.id)} /> {item.title}
+                        </span>
                         <span className="rt-manual__why">{t(`retest.manual.reason.${reason}` as RetestKey)}</span>
                       </li>
                     ))}
@@ -358,7 +364,9 @@ export function RetestPanel({ findingId, onClose }: { findingId: string; onClose
                     <h5>{t("retest.after.heading")}</h5>
                     <ul>
                       {afterEvidence.map((item) => (
-                        <li key={item.id}>{item.title}</li>
+                        <li key={item.id}>
+                          <EvidenceNumber value={numbers.get(item.id)} /> {item.title}
+                        </li>
                       ))}
                     </ul>
                   </div>
@@ -381,6 +389,7 @@ export function RetestPanel({ findingId, onClose }: { findingId: string; onClose
                   after={afterEvidence}
                   outcome={outcome}
                   targets={targetsFor(engagementId, getDb().collection("targets").getAll())}
+                  numbers={numbers}
                   onUse={(drafted) => update((current) => ({ note: [current.note.trim(), drafted].filter(Boolean).join("\n\n") }))}
                 />
               </section>

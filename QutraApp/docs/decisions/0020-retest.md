@@ -16,7 +16,8 @@ After a client says a finding is fixed, the tester checks it again and has to sh
 6. **A recorded retest can be corrected.** The last retest's outcome and note can be changed. The record keeps its date and what it said before, and the finding's history gains an entry. The new status is mapped from the status before the retest, unless the tester has set another status since; that one stays.
 7. **A small line diff in the domain.** Longest common subsequence over lines, capped at a million table cells; past that both outputs are shown in full. Lines that change on every run (request ids, the `Date` format, days until a certificate expires) are dimmed and labelled, never hidden, because a pattern can also match a line that changed for a reason.
 8. **The note can be drafted, not decided.** The local model writes two to four cited sentences from the evidence before and after, under the guard of ADR 0019. Sensitive evidence is not sent. A flagged sentence blocks the draft until the tester removes it or marks it checked, and the text is added to the note, not put in place of what the tester wrote.
-9. **One function for the report.** `retestResults(findings, retests, evidence)` returns each finding's latest retest with the title and full SHA-256 of its evidence, without the evidence the tester keeps out of the report.
+9. **One function for the report.** `retestResults(findings, retests)` returns each finding's latest retest. The report model (ADR 0021) looks up its evidence, so numbers, masking and what stays out follow the same rules as in the rest of the report.
+10. **Evidence is named by its number.** The panel and the drafted note use the number the evidence has in the investigation, which is the one the report prints.
 
 ## Consequences
 

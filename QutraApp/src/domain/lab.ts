@@ -57,6 +57,8 @@ export const EngagementSchema = z.object({
   cloudConsent: z
     .object({ provider: z.string(), host: z.string(), grantedAt: ts })
     .optional(),
+  /** The highest evidence number given so far: see lab/evidenceNumbers. */
+  lastEvidenceNumber: z.number().int().nonnegative().optional(),
   /** The client report's executive summary and author line, as last saved.
       `draftedWith` names the local model when the summary began as a draft
       the tester accepted. */
