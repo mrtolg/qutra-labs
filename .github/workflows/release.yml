@@ -45,3 +45,12 @@ jobs:
           releaseDraft: true
           prerelease: false
           args: --bundles nsis,msi
+
+      # The release is still a draft here, so a build over budget stops it.
+      - name: Check the exe and installer size budget
+        working-directory: QutraApp
+        shell: bash
+        run: >
+          node scripts/perf/size.mjs --check
+          --exe "src-tauri/target/release/Qutra Labs.exe"
+          --installer "$(ls src-tauri/target/release/bundle/nsis/*-setup.exe)"
