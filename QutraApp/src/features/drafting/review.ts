@@ -1,6 +1,6 @@
 import type { Evidence, Finding } from "@/domain/findings";
 import type { Target } from "@/domain/lab";
-import { setEvidenceFindingLink } from "@/domain/lab/evidenceOps";
+import { link, type LinkedRecords } from "@/domain/lab/evidenceLinks";
 import {
   extractFacts,
   factOccursIn,
@@ -13,7 +13,7 @@ import {
 
 /* What the review panel does with a draft between the model's answer and
    the saved finding: the investigation facts the guard needs, the tester's
-   edits, and the two-way evidence link on save. Pure, so it is tested
+   edits, and the evidence links on save. Pure, so it is tested
    without the panel. */
 
 export type SentenceField = "severityReason" | "description" | "impact" | "remediation";
@@ -96,23 +96,15 @@ export function foundElsewhere(pack: EvidencePack, detail: string, sentence: str
     .map((entry) => entry.label);
 }
 
-/** The finding, and every cited evidence record pointing at it. Evidence is
-    linked by its `findingId`, and every finding's `evidenceIds` mirror is
-    rebuilt from that, so evidence moved from another finding leaves it too. */
+/** What saving the draft changes: the finding, which lists the evidence it
+    cites, and the cited records that supported no finding until now. */
 export function linkDraftedFinding(
   finding: Finding,
   findings: Finding[],
   evidence: Evidence[],
   at: number,
-): { findings: Finding[]; evidence: Evidence[] } {
-  let state = { findings: [...findings.filter((f) => f.id !== finding.id), finding], evidence };
-  for (const id of finding.evidenceIds) {
-    if (!state.evidence.some((item) => item.id === id)) continue;
-    state = setEvidenceFindingLink(state.findings, state.evidence, id, finding.id, at);
-  }
-  const touched = new Set([finding.id, ...evidence.filter((e) => finding.evidenceIds.includes(e.id)).map((e) => e.findingId)]);
-  return {
-    findings: state.findings.filter((f) => touched.has(f.id)),
-    evidence: state.evidence.filter((e) => finding.evidenceIds.includes(e.id)),
-  };
+): LinkedRecords {
+  const cited = finding.evidenceIds.filter((id) => evidence.some((item) => item.id === id));
+  const linked = link({ findings: [...findings, finding], evidence }, finding.id, cited, at);
+  return { findings: [finding], evidence: linked.evidence };
 }

@@ -1,4 +1,4 @@
-import { FindingSchema, type Finding, type Severity } from "@/domain/findings";
+import { FindingSchema, type Finding, type FindingStatus, type Severity } from "@/domain/findings";
 import type { ImportedFinding } from "./parsers/types";
 
 /* ============================================================
@@ -107,6 +107,16 @@ export function manualFinding(
     createdAt: ctx.now,
     updatedAt: ctx.now,
   });
+}
+
+/** The finding with its new status, the change kept in its history. */
+export function withStatus(finding: Finding, status: FindingStatus, now: number, note = ""): Finding {
+  return {
+    ...finding,
+    status,
+    updatedAt: now,
+    history: [...finding.history, { at: now, from: finding.status, to: status, note }],
+  };
 }
 
 /** Merge findings that share a fingerprint (union targets, widen the seen

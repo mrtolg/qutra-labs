@@ -52,17 +52,11 @@ describe("a draft finding", () => {
     expect(option("false_positive").disabled).toBe(false);
 
     act(() => {
-      getDb()
-        .collection("evidence")
-        .put(
-          EvidenceSchema.parse({
-            id: "ev_1",
-            findingId: "fnd_1",
-            title: "Output",
-            capturedAt: 2,
-            createdAt: 2,
-          }),
-        );
+      const db = getDb();
+      db.collection("evidence").put(
+        EvidenceSchema.parse({ id: "ev_1", title: "Output", capturedAt: 2, createdAt: 2 }),
+      );
+      db.collection("findings").patch("fnd_1", { evidenceIds: ["ev_1"] });
     });
 
     expect(screen.queryByText("Draft · no evidence")).toBeNull();
@@ -110,17 +104,17 @@ describe("the last evidence of a confirmed finding", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Detach" }));
     expect(ask).toHaveBeenLastCalledWith(expect.stringContaining("last evidence of “Open port”"));
-    expect(getDb().collection("evidence").get("ev_1")!.findingId).toBe("fnd_1");
+    expect(getDb().collection("findings").get("fnd_1")!.evidenceIds).toEqual(["ev_1"]);
 
     await userEvent.click(screen.getByRole("button", { name: "Detach" }));
     expect(getDb().collection("evidence").get("ev_1")!.findingId).toBeUndefined();
     const finding = getDb().collection("findings").get("fnd_1")!;
-    expect(finding.status).toBe("new");
+    expect(finding).toMatchObject({ status: "new", evidenceIds: [] });
     expect(finding.history.at(-1)).toMatchObject({ from: "confirmed", to: "new", note: "evidence_removed" });
     ask.mockRestore();
   });
 
-  it("lists evidence of another finding apart, as a move", async () => {
+  it("lists evidence of another finding apart, and attaching it takes nothing from that one", async () => {
     render(
       <MemoryRouter>
         <FindingInspector id="fnd_1" />
@@ -131,9 +125,13 @@ describe("the last evidence of a confirmed finding", () => {
     const groups = screen.getAllByRole("group");
     expect(groups.map((g) => g.getAttribute("label"))).toEqual([
       "Not attached to a finding",
-      "From another finding (moves here)",
+      "Also supports another finding",
     ]);
     expect(within(groups[0]!).getByRole("option", { name: "Row ev_3" })).toBeInTheDocument();
     expect(within(groups[1]!).getByRole("option", { name: "Row ev_2" })).toBeInTheDocument();
+
+    await userEvent.selectOptions(screen.getByLabelText("Attach existing evidence"), "ev_2");
+    expect(getDb().collection("findings").get("fnd_1")!.evidenceIds).toEqual(["ev_1", "ev_2"]);
+    expect(getDb().collection("findings").get("fnd_2")!.evidenceIds).toEqual(["ev_2"]);
   });
 });

@@ -3,15 +3,15 @@
 
    Evidence is a first-class record, distinct from a Finding: a run's
    output slice, an artifact file, a screenshot reference or free text that
-   substantiates a Finding. These helpers build Evidence records and wire the
-   bidirectional Finding↔Evidence link without touching storage, so they are
-   unit-testable and reused by the Lab UI.
+   substantiates a Finding. These helpers build Evidence records without
+   touching storage, so they are unit-testable and reused by the Lab UI. The
+   links between the two are in evidenceLinks.ts.
 
    Large binary payloads are never inlined here — file/screenshot evidence
    carries a path/reference, and captured text is bounded by the caller.
    ============================================================ */
 
-import type { Evidence, Finding } from "@/domain/findings";
+import type { Evidence } from "@/domain/findings";
 import { EvidenceSchema } from "@/domain/findings";
 import { sha256Hex } from "@/lib/hash";
 import { createId } from "@/lib/id";
@@ -24,6 +24,13 @@ async function contentDigest(content: string): Promise<string> {
     keep a reference rather than inlining the whole stream. */
 export const EVIDENCE_TEXT_LIMIT = 32 * 1024;
 
+/** Text cut to the limit, and marked where it was cut. */
+function withinLimit(text: string): string {
+  return text.length > EVIDENCE_TEXT_LIMIT
+    ? `${text.slice(0, EVIDENCE_TEXT_LIMIT)}\n…[truncated]`
+    : text;
+}
+
 export interface RunEvidenceInput {
   runId: string;
   engagementId?: string;
@@ -32,6 +39,8 @@ export interface RunEvidenceInput {
   /** stdout / stderr slice the user selected (or the tail). */
   content: string;
   stream?: "stdout" | "stderr";
+  /** `content` is only the end of the output: its beginning is gone. */
+  tailOnly?: boolean;
   commandPreview?: string;
   now: number;
 }
@@ -40,10 +49,10 @@ export interface RunEvidenceInput {
 export async function evidenceFromRunOutput(
   input: RunEvidenceInput,
 ): Promise<Evidence> {
-  const trimmed = input.content.slice(0, EVIDENCE_TEXT_LIMIT);
-  const truncated = input.content.length > EVIDENCE_TEXT_LIMIT;
   const streamLabel = input.stream ? ` (${input.stream})` : "";
-  const content = truncated ? `${trimmed}\n…[truncated]` : trimmed;
+  const content = input.tailOnly
+    ? `[truncated]…\n${input.content.slice(-EVIDENCE_TEXT_LIMIT)}`
+    : withinLimit(input.content);
   return EvidenceSchema.parse({
     id: createId("ev"),
     findingId: input.findingId,
@@ -114,7 +123,7 @@ export interface TextEvidenceInput {
 export async function evidenceFromText(
   input: TextEvidenceInput,
 ): Promise<Evidence> {
-  const content = input.content.slice(0, EVIDENCE_TEXT_LIMIT);
+  const content = withinLimit(input.content);
   return EvidenceSchema.parse({
     id: createId("ev"),
     findingId: input.findingId,
@@ -132,92 +141,4 @@ export async function evidenceFromText(
     demo: false,
     createdAt: input.now,
   });
-}
-
-/** Attach an evidence id to a finding (idempotent), returning the patch. */
-export function linkEvidenceToFinding(
-  finding: Finding,
-  evidenceId: string,
-  now: number,
-): Pick<Finding, "evidenceIds" | "updatedAt"> {
-  const evidenceIds = finding.evidenceIds.includes(evidenceId)
-    ? finding.evidenceIds
-    : [...finding.evidenceIds, evidenceId];
-  return { evidenceIds, updatedAt: now };
-}
-
-/** Remove an evidence id from a finding, returning the patch. */
-export function unlinkEvidenceFromFinding(
-  finding: Finding,
-  evidenceId: string,
-  now: number,
-): Pick<Finding, "evidenceIds" | "updatedAt"> {
-  return {
-    evidenceIds: finding.evidenceIds.filter((id) => id !== evidenceId),
-    updatedAt: now,
-  };
-}
-
-/** Findings with no attached evidence — surfaced on the Lab overview. */
-export interface EvidenceLinkState {
-  findings: Finding[];
-  evidence: Evidence[];
-}
-
-/**
- * Set or clear an Evidence-to-Finding relationship and rebuild every mirrored
- * Finding.evidenceIds array from the canonical Evidence.findingId foreign key.
- */
-export function setEvidenceFindingLink(
-  findings: Finding[],
-  evidence: Evidence[],
-  evidenceId: string,
-  findingId: string | undefined,
-  updatedAt: number,
-): EvidenceLinkState {
-  if (!evidence.some((item) => item.id === evidenceId)) {
-    throw new Error("evidence_not_found");
-  }
-  if (findingId && !findings.some((item) => item.id === findingId)) {
-    throw new Error("finding_not_found");
-  }
-
-  const nextEvidence = evidence.map((item) =>
-    item.id === evidenceId ? { ...item, findingId } : item,
-  );
-  const idsByFinding = new Map<string, string[]>();
-  for (const item of nextEvidence) {
-    if (!item.findingId) continue;
-    const ids = idsByFinding.get(item.findingId) ?? [];
-    if (!ids.includes(item.id)) ids.push(item.id);
-    idsByFinding.set(item.findingId, ids);
-  }
-
-  const nextFindings = findings.map((finding) => {
-    const evidenceIds = idsByFinding.get(finding.id) ?? [];
-    const unchanged =
-      evidenceIds.length === finding.evidenceIds.length &&
-      evidenceIds.every((id, index) => id === finding.evidenceIds[index]);
-    return unchanged ? finding : { ...finding, evidenceIds, updatedAt };
-  });
-  return { findings: nextFindings, evidence: nextEvidence };
-}
-
-export function findingsMissingEvidence(
-  findings: Finding[],
-  evidence?: Evidence[],
-): Finding[] {
-  if (!evidence) return findings.filter((f) => f.evidenceIds.length === 0);
-  const counts = evidenceCountByFinding(evidence);
-  return findings.filter((finding) => (counts.get(finding.id) ?? 0) === 0);
-}
-
-/** Count evidence per finding id, for dense list columns. */
-export function evidenceCountByFinding(evidence: Evidence[]): Map<string, number> {
-  const counts = new Map<string, number>();
-  for (const ev of evidence) {
-    if (!ev.findingId) continue;
-    counts.set(ev.findingId, (counts.get(ev.findingId) ?? 0) + 1);
-  }
-  return counts;
 }

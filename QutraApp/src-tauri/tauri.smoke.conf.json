@@ -1,5 +1,18 @@
 {
   "productName": "Qutra Labs Smoke",
   "mainBinaryName": "qutra-labs-smoke",
-  "identifier": "app.contextos.desktop.smoke"
+  "identifier": "app.contextos.desktop.smoke",
+  "app": {
+    "windows": [
+      {
+        "title": "Qutra Labs Smoke",
+        "width": 1440,
+        "height": 900,
+        "minWidth": 960,
+        "minHeight": 700,
+        "center": true,
+        "backgroundColor": "#0b111a"
+      }
+    ]
+  }
 }

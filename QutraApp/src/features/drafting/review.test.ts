@@ -86,17 +86,13 @@ describe("foundElsewhere", () => {
 });
 
 describe("linkDraftedFinding", () => {
-  it("links every cited record both ways, taking it from a finding it belonged to", () => {
-    const old = finding("old", { evidenceIds: ["e2"] });
+  it("links every cited record and leaves a finding it already supports as it is", () => {
+    const old = finding("old", { evidenceIds: ["e2"], status: "confirmed" });
     const records = [evidence("e1", "x"), evidence("e2", "y", { findingId: "old" }), evidence("e3", "z")];
     const drafted = finding("new", { evidenceIds: ["e1", "e2"] });
     const next = linkDraftedFinding(drafted, [old], records, T + 1);
-    expect(next.evidence.map((e) => [e.id, e.findingId])).toEqual([
-      ["e1", "new"],
-      ["e2", "new"],
-    ]);
-    const byId = new Map(next.findings.map((f) => [f.id, f]));
-    expect(byId.get("new")?.evidenceIds).toEqual(["e1", "e2"]);
-    expect(byId.get("old")?.evidenceIds).toEqual([]);
+    expect(next.findings).toEqual([drafted]);
+    // Only a record with no finding yet takes this one as its first.
+    expect(next.evidence.map((e) => [e.id, e.findingId])).toEqual([["e1", "new"]]);
   });
 });

@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { AlertTriangle, Ban, Cpu, Square } from "lucide-react";
 import { Dialog } from "@/components/ui/Dialog";
 import { getDb, useCollection } from "@/lib/db/database";
+import { linkedRecords, saveLinks } from "@/lib/db/evidenceLinks";
 import { LOCALE_NAMES } from "@/lib/i18n";
 import { createId } from "@/lib/id";
 import { now } from "@/lib/time";
@@ -163,12 +164,8 @@ export function DraftPanel({ request, onClose }: { request: DraftRequest; onClos
         draftedAt: result.draftedAt,
         edited: editing.edited,
       });
-      const db = getDb();
-      const linked = linkDraftedFinding(finding, db.collection("findings").getAll(), db.collection("evidence").getAll(), at);
-      // The finding first: if the evidence write fails it is a finding
-      // without evidence, not evidence pointing at nothing.
-      db.collection("findings").bulkPut(linked.findings);
-      db.collection("evidence").bulkPut(linked.evidence);
+      const records = linkedRecords();
+      saveLinks(linkDraftedFinding(finding, records.findings, records.evidence, at));
       onClose();
       navigate(`/lab?e=${encodeURIComponent(engagementId)}&view=findings&item=${encodeURIComponent(finding.id)}`);
       toast({ kind: "success", message: t("drafting.saved", { title: finding.title }) });
@@ -262,7 +259,6 @@ export function DraftPanel({ request, onClose }: { request: DraftRequest; onClos
           <EvidenceColumn
             pack={result.pack}
             findings={findings}
-            evidence={allEvidence}
             onIncludeSensitive={() => {
               setIncludeSensitive(true);
               draftFrom(selected, true);

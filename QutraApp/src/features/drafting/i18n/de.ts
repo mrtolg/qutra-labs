@@ -12,7 +12,7 @@ export const draftingDe: Record<DraftingKey, string> = {
   "drafting.evidence.heading": "Gesendete Nachweise",
   "drafting.evidence.truncated": "Gekürzt",
   "drafting.evidence.truncatedHint": "Die Mitte dieses Eintrags passte nicht und wurde nicht gesendet. Fakten werden trotzdem gegen den ganzen Eintrag geprüft.",
-  "drafting.evidence.linkedElsewhere": "Derzeit mit „{title}“ verknüpft. Beim Speichern wird er zu diesem Befund verschoben.",
+  "drafting.evidence.linkedElsewhere": "Stützt bereits „{title}“. Beim Speichern stützt er auch diesen Befund.",
   "drafting.evidence.omitted": "Ausgelassene vertrauliche Nachweise: {count}",
   "drafting.evidence.includeSensitive": "Einbeziehen und neu entwerfen",
   "drafting.evidence.empty": "Dieser Eintrag hat keinen Text. Nur sein Titel wurde gesendet.",

@@ -1,4 +1,5 @@
 import type { Evidence, Finding } from "@/domain/findings";
+import { evidenceCountByFinding } from "@/domain/lab/evidenceLinks";
 import type { Engagement, Target } from "@/domain/lab";
 import { analysis, type AnalysisRun } from "@/lib/analysis";
 import type { NativeToolRun } from "@/lib/bridge/types";
@@ -126,7 +127,7 @@ function fileScan(file: InvestigationFile, runs: readonly AnalysisRun[], t: Tran
 export function investigationSummary(input: SummaryInput): string {
   const { engagement, t, locale } = input;
   const none = t("lab.summary.none");
-  const proven = new Set(input.evidence.map((item) => item.findingId).filter(Boolean));
+  const counts = evidenceCountByFinding(input.findings, input.evidence);
 
   const targets = capped(
     input.targets.map((target) => oneLine(target.normalized || target.raw)),
@@ -161,7 +162,7 @@ export function investigationSummary(input: SummaryInput): string {
         `- [${t(`lab.severity.${finding.severity}` as MessageKey)}] ${oneLine(finding.title)}`,
         findingStatusLabel(t, finding.status),
       ];
-      if (!proven.has(finding.id)) parts.push(t("lab.summary.draft"));
+      if (!counts.get(finding.id)) parts.push(t("lab.summary.draft"));
       return parts.join(" · ");
     }),
     SHOWN.findings,

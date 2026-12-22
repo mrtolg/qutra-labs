@@ -50,10 +50,12 @@ import {
   reimportDiff,
 } from "@/domain/lab/findingsOps";
 import {
-  findingsMissingEvidence,
   evidenceCountByFinding,
-  setEvidenceFindingLink,
-} from "@/domain/lab/evidenceOps";
+  findingsMissingEvidence,
+  findingsOf,
+  link,
+} from "@/domain/lab/evidenceLinks";
+import { linkedRecords, saveLinks } from "@/lib/db/evidenceLinks";
 import { sha256Hex, sha256HexBytes } from "@/lib/hash";
 import { evidenceFromImport, type ImportSource } from "./importEvidence";
 import { importErrorKey, importWarningText } from "./importMessages";
@@ -378,7 +380,7 @@ export function LabFindings({ engagement, targets }: LabViewProps) {
       ),
     [findings, engagement],
   );
-  const evCount = useMemo(() => evidenceCountByFinding(evidence), [evidence]);
+  const evCount = useMemo(() => evidenceCountByFinding(findings, evidence), [findings, evidence]);
   const sources = useMemo(
     () => [...new Set(engFindings.map((f) => f.sourceTool).filter(Boolean))],
     [engFindings],
@@ -650,14 +652,12 @@ function FindingsImport({ engagement }: { engagement?: Engagement }) {
     /** Findings this scan is evidence for: each it reopens, and each that
         has no evidence yet. A finding the user dismissed is left alone. */
     const proven: string[] = [];
-    const withEvidence = new Set(
-      db.collection("evidence").getAll().map((item) => item.findingId).filter(Boolean),
-    );
+    const evidenceCount = evidenceCountByFinding(existing, db.collection("evidence").getAll());
     for (const inc of incoming) {
       const prev = existingByFp.get(inc.fingerprint);
       if (!diff.preserved.includes(inc.fingerprint)) {
         const id = prev?.id ?? inc.id;
-        if (diff.reopened.includes(inc.fingerprint) || !withEvidence.has(id)) {
+        if (diff.reopened.includes(inc.fingerprint) || !evidenceCount.get(id)) {
           proven.push(id);
         }
       }
@@ -683,18 +683,11 @@ function FindingsImport({ engagement }: { engagement?: Engagement }) {
       const rows = proven.map((findingId) =>
         evidenceFromImport({ engagementId: engagement.id, findingId, source, parser: preview.parser, now: at }),
       );
-      // Evidence.findingId is the link. The rows already carry it, so one
-      // call rebuilds every finding's evidenceIds mirror.
-      const state = setEvidenceFindingLink(
-        db.collection("findings").getAll(),
-        [...db.collection("evidence").getAll(), ...rows],
-        rows[0]!.id,
-        rows[0]!.findingId,
-        at,
-      );
-      const linked = new Set(proven);
-      db.collection("evidence").bulkPut(rows);
-      db.collection("findings").bulkPut(state.findings.filter((f) => linked.has(f.id)));
+      const records = { findings: linkedRecords().findings, evidence: rows };
+      saveLinks({
+        findings: rows.flatMap((row, i) => link(records, proven[i]!, [row.id], at).findings),
+        evidence: rows,
+      });
     }
     setImportMsg(
       t("lab.importResult", {
@@ -874,7 +867,7 @@ export function LabEvidence({ engagement }: LabViewProps) {
         </thead>
         <tbody>
           {engEvidence.map((e) => {
-            const finding = e.findingId ? findings.find((f) => f.id === e.findingId) : undefined;
+            const supported = findingsOf(e.id, findings).map((f) => f.title).join(", ");
             return (
               <tr
                 key={e.id}
@@ -898,7 +891,7 @@ export function LabEvidence({ engagement }: LabViewProps) {
                 </td>
                 <td><Paperclip size={12} aria-hidden /> {e.kind}</td>
                 <td className="truncate">{e.title}</td>
-                <td className="truncate">{finding?.title ?? t("lab.evidence.unlinked")}</td>
+                <td className="truncate">{supported || t("lab.evidence.unlinked")}</td>
                 <td className="mono truncate">{e.source || "—"}</td>
                 <td>{new Date(e.capturedAt).toLocaleString()}</td>
               </tr>
@@ -914,8 +907,10 @@ export function LabEvidence({ engagement }: LabViewProps) {
 
 /* ---------------- Scope ---------------- */
 
+/** One entry a line, or several on one line: a list left as one entry would
+    match nothing, and an exclusion would silently not hold. */
 const linesToList = (s: string) =>
-  s.split("\n").map((l) => l.trim()).filter(Boolean);
+  s.split(/[\n,;]/).map((l) => l.trim()).filter(Boolean);
 
 const sameList = (a: readonly string[], b: readonly string[]) =>
   a.length === b.length && a.every((line, i) => line === b[i]);
@@ -938,14 +933,34 @@ export function LabScope({ engagement, scope }: LabViewProps) {
   }, [scope?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const commitScope = (changes: Record<string, unknown>) => {
-    if (!scope) return;
-    getDb().collection("authorizationScopes").put({
-      ...scope,
-      ...changes,
-      revision: scope.revision + 1,
-      updatedAt: now(),
-    });
+    const scopes = getDb().collection("authorizationScopes");
+    // The row as it is now: none is left once the investigation is deleted.
+    const current = scope && scopes.get(scope.id);
+    if (!current) return;
+    scopes.put({ ...current, ...changes, revision: current.revision + 1, updatedAt: now() });
   };
+
+  const typedIn = useRef(new Set<"allowed" | "excluded" | "ref">());
+  // Only an edit is a new revision: tabbing through changes nothing.
+  const commitTyped = () => {
+    if (!scope) return;
+    const changes: Record<string, unknown> = {};
+    const allowed = linesToList(allowedText);
+    const excluded = linesToList(excludedText);
+    const edited = typedIn.current;
+    if (edited.has("allowed") && !sameList(allowed, scope.allowedTargets)) changes.allowedTargets = allowed;
+    if (edited.has("excluded") && !sameList(excluded, scope.excludedTargets)) changes.excludedTargets = excluded;
+    if (edited.has("ref") && authRef.trim() !== scope.authorizationRef) changes.authorizationRef = authRef.trim();
+    edited.clear();
+    if (Object.keys(changes).length > 0) commitScope(changes);
+  };
+  /* A field that leaves the page with the focus in it (a shortcut, Back)
+     sends no blur, and an exclusion typed into it must still hold. */
+  const commitTypedRef = useRef(commitTyped);
+  useEffect(() => {
+    commitTypedRef.current = commitTyped;
+  });
+  useEffect(() => () => commitTypedRef.current(), [scope?.id]);
 
   if (!engagement) return <p className="lab-empty-note">{t("lab.empty")}</p>;
 
@@ -970,12 +985,11 @@ export function LabScope({ engagement, scope }: LabViewProps) {
               value={allowedText}
               rows={4}
               placeholder={t("lab.scope.allowedPlaceholder")}
-              onChange={(e) => setAllowedText(e.target.value)}
-              onBlur={() => {
-                // Only an edit is a new revision: tabbing through changes nothing.
-                const list = linesToList(allowedText);
-                if (!sameList(list, scope?.allowedTargets ?? [])) commitScope({ allowedTargets: list });
+              onChange={(e) => {
+                typedIn.current.add("allowed");
+                setAllowedText(e.target.value);
               }}
+              onBlur={commitTyped}
               aria-label={t("lab.allowedTargets")}
             />
           </label>
@@ -989,11 +1003,11 @@ export function LabScope({ engagement, scope }: LabViewProps) {
               value={excludedText}
               rows={3}
               placeholder={t("lab.scope.excludedPlaceholder")}
-              onChange={(e) => setExcludedText(e.target.value)}
-              onBlur={() => {
-                const list = linesToList(excludedText);
-                if (!sameList(list, scope?.excludedTargets ?? [])) commitScope({ excludedTargets: list });
+              onChange={(e) => {
+                typedIn.current.add("excluded");
+                setExcludedText(e.target.value);
               }}
+              onBlur={commitTyped}
               aria-label={t("lab.excludedTargets")}
             />
           </label>
@@ -1005,12 +1019,11 @@ export function LabScope({ engagement, scope }: LabViewProps) {
                 className="input"
                 value={authRef}
                 placeholder={t("lab.scope.authRefPlaceholder")}
-                onChange={(e) => setAuthRef(e.target.value)}
-                onBlur={() => {
-                  if (authRef.trim() !== (scope?.authorizationRef ?? "")) {
-                    commitScope({ authorizationRef: authRef.trim() });
-                  }
-                }}
+                onChange={(e) => {
+                typedIn.current.add("ref");
+                setAuthRef(e.target.value);
+              }}
+                onBlur={commitTyped}
               />
             )}
           </Field>

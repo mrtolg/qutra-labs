@@ -339,8 +339,7 @@ describe("Lab details inside their view", () => {
     expect(within(table).getByText("Draft · no evidence")).toBeInTheDocument();
 
     act(() => {
-      const db = getDb();
-      db.collection("evidence").put({ ...db.collection("evidence").get("ev-1")!, findingId: "f-1" });
+      getDb().collection("findings").patch("f-1", { evidenceIds: ["ev-1"] });
     });
 
     expect(within(table).queryByText("Draft · no evidence")).toBeNull();

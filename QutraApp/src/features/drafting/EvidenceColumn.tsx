@@ -1,5 +1,6 @@
 import { Scissors } from "lucide-react";
-import type { Evidence, Finding } from "@/domain/findings";
+import type { Finding } from "@/domain/findings";
+import { findingsOf } from "@/domain/lab/evidenceLinks";
 import type { EvidencePack } from "@/domain/drafting";
 import { useT } from "./i18n";
 
@@ -32,12 +33,10 @@ export function revealEntry(label: string) {
 export function EvidenceColumn({
   pack,
   findings,
-  evidence,
   onIncludeSensitive,
 }: {
   pack: EvidencePack;
   findings: Finding[];
-  evidence: Evidence[];
   onIncludeSensitive: () => void;
 }) {
   const { t } = useT();
@@ -56,8 +55,7 @@ export function EvidenceColumn({
       )}
       <ol className="draft-ev__list">
         {pack.entries.map((entry) => {
-          const record = evidence.find((item) => item.id === entry.evidenceId);
-          const owner = record?.findingId ? findings.find((f) => f.id === record.findingId) : undefined;
+          const supported = findingsOf(entry.evidenceId, findings);
           return (
             <li key={entry.label}>
               <article
@@ -78,8 +76,10 @@ export function EvidenceColumn({
                   )}
                 </header>
                 {entry.truncated && <p className="draft-entry__note">{t("drafting.evidence.truncatedHint")}</p>}
-                {owner && (
-                  <p className="draft-entry__note">{t("drafting.evidence.linkedElsewhere", { title: owner.title })}</p>
+                {supported.length > 0 && (
+                  <p className="draft-entry__note">
+                    {t("drafting.evidence.linkedElsewhere", { title: supported.map((f) => f.title).join(", ") })}
+                  </p>
                 )}
                 {entry.text ? (
                   <pre className="draft-entry__text">{entry.text}</pre>

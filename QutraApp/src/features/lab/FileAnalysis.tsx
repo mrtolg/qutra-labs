@@ -23,6 +23,8 @@ import {
 } from "@/lib/analysis";
 import { getBridge } from "@/lib/bridge";
 import { getDb, useCollection } from "@/lib/db/database";
+import { saveLinks } from "@/lib/db/evidenceLinks";
+import { findingsOf } from "@/domain/lab/evidenceLinks";
 import { grantPrivateLab } from "@/lib/enablePrivateLab";
 import { externalTools, type ExternalToolView } from "@/lib/externalTools";
 import { useT } from "@/lib/i18n";
@@ -673,7 +675,7 @@ function FlagActions({
   const kept = pinnedEvidence(evidence, run, observation, observationTitle(observation, label, shown));
   // Linked only while that finding is there: a finding removed since leaves
   // the evidence free to make another.
-  const linked = Boolean(kept?.findingId && findings.some((f) => f.id === kept.findingId));
+  const linked = kept !== undefined && findingsOf(kept.id, findings).length > 0;
   const [busy, setBusy] = useState(false);
   // The first button stays mounted in every state, so focus can rest on it
   // when "Make a finding" goes away.
@@ -706,17 +708,12 @@ function FlagActions({
     const focusHere = Boolean(keepRef.current?.parentElement?.contains(document.activeElement));
     setBusy(true);
     try {
-      const db = getDb();
       const now = Date.now();
       const finding = findingFromObservation({ run, observation, label, shown, hint, target: fileName, now });
       const item = kept
         ? { ...kept, findingId: finding.id }
         : await evidenceFromObservation({ run, observation, label, shown, hint, now, findingId: finding.id });
-      // The finding first: if the evidence write fails, it is a draft, not
-      // evidence pointing at nothing. Evidence.findingId is the link;
-      // Finding.evidenceIds its mirror.
-      db.collection("findings").put({ ...finding, evidenceIds: [item.id] });
-      db.collection("evidence").put(item);
+      saveLinks({ findings: [{ ...finding, evidenceIds: [item.id] }], evidence: [item] });
       if (focusHere) setRefocus(true);
       toast({ kind: "success", messageKey: "lab.analysis.findingMade" });
     } catch {

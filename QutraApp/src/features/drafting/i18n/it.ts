@@ -12,7 +12,7 @@ export const draftingIt: Record<DraftingKey, string> = {
   "drafting.evidence.heading": "Prove inviate",
   "drafting.evidence.truncated": "Accorciata",
   "drafting.evidence.truncatedHint": "La parte centrale di questo record non ci stava e non è stata inviata. I fatti sono comunque verificati sul record intero.",
-  "drafting.evidence.linkedElsewhere": "Ora collegata a «{title}». Salvando passa a questo risultato.",
+  "drafting.evidence.linkedElsewhere": "Supporta già «{title}». Salvando supporterà anche questo risultato.",
   "drafting.evidence.omitted": "Prove riservate escluse: {count}",
   "drafting.evidence.includeSensitive": "Includerle e riscrivere",
   "drafting.evidence.empty": "Questo record non ha testo. È stato inviato solo il titolo.",

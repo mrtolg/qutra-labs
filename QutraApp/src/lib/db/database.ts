@@ -14,6 +14,7 @@ import {
   RETIRED_ARCHIVE_KEY,
 } from "./migrations";
 import { detectRuntime } from "@/lib/runtime";
+import { unionStoredLinks } from "@/domain/lab/evidenceLinks";
 import { createId } from "@/lib/id";
 import { conversationFromLegacyHistory } from "@/domain/conversations";
 import {
@@ -76,6 +77,40 @@ function canonicalJson(value: unknown): string {
   );
 }
 
+/** A document saved durably while an immediate write moved it on: the fields
+    the save changed, over the document as it is now. A field both changed
+    keeps the immediate value, which is the later one. */
+function rebaseDocument<T extends object>(base: T, saved: T, current: T): T {
+  const was = base as Record<string, unknown>;
+  const next = saved as Record<string, unknown>;
+  const merged = { ...current } as Record<string, unknown>;
+  for (const key of new Set([...Object.keys(was), ...Object.keys(next)])) {
+    if (sameDocument(next[key], was[key]) || !sameDocument(merged[key], was[key])) continue;
+    if (next[key] === undefined) delete merged[key];
+    else merged[key] = next[key];
+  }
+  return merged as T;
+}
+
+/** `rebaseDocument` for a whole collection. A record either side removed
+    stays removed. */
+function rebaseRows<T extends Row>(base: T[], saved: T[], current: T[]): T[] {
+  const was = new Map(base.map((row) => [row.id, row]));
+  const next = new Map(saved.map((row) => [row.id, row]));
+  const present = new Set(current.map((row) => row.id));
+  const merged: T[] = [];
+  for (const row of current) {
+    const before = was.get(row.id);
+    const after = next.get(row.id);
+    if (!before) merged.push(row);
+    else if (after) merged.push(rebaseDocument(before, after, row));
+  }
+  for (const row of saved) {
+    if (!was.has(row.id) && !present.has(row.id)) merged.push(row);
+  }
+  return merged;
+}
+
 /** One queue per document so a later RMW reads the previous write, not the same snapshot. */
 function createWriteQueue() {
   let tail: Promise<void> = Promise.resolve();
@@ -98,6 +133,9 @@ class Collection<N extends CollectionName> {
   constructor(
     private readonly name: N,
     private readonly storage: StorageAdapter,
+    /** Completes the rows read from storage, in memory only: what it adds is
+        stored with the collection's next write. */
+    private readonly complete: (rows: CollectionRecord<N>[]) => CollectionRecord<N>[] = (rows) => rows,
   ) {
     this.load();
   }
@@ -135,8 +173,8 @@ class Collection<N extends CollectionName> {
       }
     }
     quarantine(this.storage, rejected);
-    this.rows = valid;
-    this.snapshot = [...valid];
+    this.rows = this.complete(valid);
+    this.snapshot = [...this.rows];
   }
 
   private persist() {
@@ -149,6 +187,32 @@ class Collection<N extends CollectionName> {
     this.rows = rows;
     this.snapshot = [...rows];
     this.listeners.forEach((listener) => listener());
+  }
+
+  /** Save `next`, built from the rows as they are now, and publish it once it
+      is stored. `put`, `patch` and `remove` do not wait for this, and what
+      they stored was built without `next`: their changes and these are put
+      together and stored again. Resolves to false when withdrawn. */
+  private async commitRows(
+    next: CollectionRecord<N>[],
+    shouldCommit?: () => boolean,
+  ): Promise<boolean> {
+    const base = [...this.rows];
+    const committed = await writeDurable(
+      this.storage,
+      { [this.name]: JSON.stringify(next) },
+      shouldCommit,
+    );
+    if (!committed) return false;
+    const moved =
+      base.length !== this.rows.length || base.some((row, index) => row !== this.rows[index]);
+    if (moved) {
+      this.rows = rebaseRows(base, next, this.rows);
+      this.persist();
+    } else {
+      this.publish(next);
+    }
+    return true;
   }
 
   subscribe = (listener: () => void) => {
@@ -185,10 +249,7 @@ class Collection<N extends CollectionName> {
     );
     if (idx >= 0) next[idx] = parsed;
     else next.push(parsed);
-    await writeDurable(this.storage, {
-      [this.name]: JSON.stringify(next),
-    });
-    this.publish(next);
+    await this.commitRows(next);
     return parsed;
   }
 
@@ -251,11 +312,7 @@ class Collection<N extends CollectionName> {
     return this.enqueueWrite(async () => {
       const next = this.rows.filter((row) => (row as Row).id !== id);
       if (next.length === this.rows.length) return false;
-      await writeDurable(this.storage, {
-        [this.name]: JSON.stringify(next),
-      });
-      this.publish(next);
-      return true;
+      return this.commitRows(next);
     });
   }
 
@@ -311,16 +368,9 @@ class Collection<N extends CollectionName> {
         }
       }
       if (written === 0) return 0;
-      const committed = await writeDurable(
-        this.storage,
-        { [this.name]: JSON.stringify(next) },
-        options.shouldCommit,
-      );
       // Withdrawn at the storage boundary: nothing was written, so nothing
       // is published.
-      if (!committed) return 0;
-      this.publish(next);
-      return written;
+      return (await this.commitRows(next, options.shouldCommit)) ? written : 0;
     });
   }
 
@@ -346,8 +396,7 @@ class Collection<N extends CollectionName> {
   /** Empty the collection behind every write already queued for it. */
   async clearDurable(): Promise<void> {
     return this.enqueueWrite(async () => {
-      await writeDurable(this.storage, { [this.name]: JSON.stringify([]) });
-      this.publish([]);
+      await this.commitRows([]);
     });
   }
 
@@ -394,16 +443,23 @@ class PreferencesStore {
     return this.value;
   }
 
-  /** Persist preferences and await durable flush when the adapter supports it. */
+  /** Persist preferences and await durable flush when the adapter supports it.
+      A `set` meanwhile is kept, as `Collection.commitRows` keeps a `put`. */
   async setDurable(changes: Partial<Preferences>): Promise<Preferences> {
     return this.enqueueWrite(async () => {
-      const next = PreferencesSchema.parse({ ...this.value, ...changes });
+      const base = this.value;
+      const next = PreferencesSchema.parse({ ...base, ...changes });
       await writeDurable(this.storage, {
         preferences: JSON.stringify(next),
       });
-      this.value = next;
+      if (this.value === base) {
+        this.value = next;
+      } else {
+        this.value = rebaseDocument(base, next, this.value);
+        this.storage.write("preferences", JSON.stringify(this.value));
+      }
       this.listeners.forEach((listener) => listener());
-      return next;
+      return this.value;
     });
   }
 
@@ -472,7 +528,13 @@ export class Database {
   collection<N extends CollectionName>(name: N): Collection<N> {
     let col = this.cols.get(name);
     if (!col) {
-      col = new Collection(name, this.storage) as Collection<CollectionName>;
+      col = (
+        name === "findings"
+          ? new Collection("findings", this.storage, (rows) =>
+              unionStoredLinks(rows, this.collection("evidence").getAll()),
+            )
+          : new Collection(name, this.storage)
+      ) as Collection<CollectionName>;
       this.cols.set(name, col);
     }
     return col as unknown as Collection<N>;
@@ -635,6 +697,8 @@ export class Database {
       }
 
       await writeDurable(this.storage, changes);
+      // Evidence first: loading the findings reads it.
+      this.cols.get("evidence")?.reload();
       for (const collection of this.cols.values()) collection.reload();
       this.prefs.reload();
       return { ok: true, imported, mode };
@@ -654,14 +718,13 @@ export class Database {
     // Conversations first, behind any turn still being written, so a late
     // append cannot land after the wipe (TM-006).
     await this.collection("conversations").clearDurable();
-    // Clear collections first (notifies subscribers), then wipe every
-    // stored key so no empty-array documents are left behind.
-    for (const name of Object.keys(collectionSchemas) as CollectionName[]) {
-      this.collection(name).clear();
-    }
-    for (const key of this.storage.keys()) {
-      this.storage.remove(key);
-    }
+    // One batch, stored before this resolves: the page reloads right after,
+    // and a removal still queued then would leave its data behind.
+    await writeDurable(
+      this.storage,
+      Object.fromEntries(this.storage.keys().map((key) => [key, null])),
+    );
+    for (const collection of this.cols.values()) collection.reload();
     if (detectRuntime() === "tauri") {
       const { invoke } = await import("@tauri-apps/api/core");
       await invoke("delete_retired_archive");

@@ -19,6 +19,7 @@ import { useLabRuntime } from "@/state/labRuntime";
 import { useUi } from "@/state/ui";
 import { evidenceFromArtifact, evidenceFromRunOutput } from "@/domain/lab/evidenceOps";
 import { runStateLabel } from "@/features/lab/labels";
+import { toolFormRuns } from "@/lib/toolForms";
 import { openLocalPath } from "@/features/files/linkedPaths";
 import type { NativeToolRun } from "@/lib/bridge/types";
 import { ContextEmpty } from "./ContextEmpty";
@@ -26,6 +27,19 @@ import { ContextEmpty } from "./ContextEmpty";
 const ACTIVE_STATES = ["queued", "starting", "running", "cancelling"];
 const PROBLEM_STATES = ["failed", "timed_out", "blocked", "orphaned"];
 type View = "output" | "problems" | "audit";
+
+/** One stream of a finished run, whole from its log. When the log cannot be
+    read, the end of it that the run's record keeps. */
+async function runOutput(run: NativeToolRun, stream: "stdout" | "stderr") {
+  try {
+    return { content: await toolFormRuns.output(run.id, `${stream}.log`), tailOnly: false };
+  } catch (caught) {
+    console.warn("[Qutra Labs] run log not read:", caught);
+    const content = stream === "stdout" ? run.stdoutTail : run.stderrTail;
+    const bytes = stream === "stdout" ? run.bytesOut : run.bytesErr;
+    return { content, tailOnly: bytes > new Blob([content]).size };
+  }
+}
 
 function clock(ts: number): string {
   return new Date(ts).toLocaleTimeString([], {
@@ -88,13 +102,12 @@ export function RunsOutputSegment() {
     if (!run || saveReason) return;
     try {
       for (const stream of ["stdout", "stderr"] as const) {
-        const content = stream === "stdout" ? run.stdoutTail : run.stderrTail;
-        if (!content.trim()) continue;
+        if (!(stream === "stdout" ? run.stdoutTail : run.stderrTail).trim()) continue;
         const evidence = await evidenceFromRunOutput({
           runId: run.id,
           engagementId: run.engagementId,
           targetId: run.targetId,
-          content,
+          ...(await runOutput(run, stream)),
           stream,
           commandPreview: run.commandPreview,
           now: now(),
