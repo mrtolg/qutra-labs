@@ -11,6 +11,7 @@
 //! transaction on one connection, taking the write lock up front, rolled back
 //! if any statement fails.
 
+use std::collections::HashSet;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
@@ -22,7 +23,7 @@ use tauri_plugin_sql::{DbInstances, DbPool};
 #[derive(Debug, Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum StorageWrite {
-    /// Replace every row of a collection with these documents.
+    /// Make a collection hold exactly these documents, in this order.
     ReplaceCollection {
         collection: String,
         records: Vec<StoredRecord>,
@@ -67,23 +68,7 @@ async fn apply_one(
         StorageWrite::ReplaceCollection {
             collection,
             records,
-        } => {
-            sqlx::query("DELETE FROM records WHERE collection = ?1")
-                .bind(collection)
-                .execute(&mut **tx)
-                .await?;
-            for record in records {
-                sqlx::query(
-                    "INSERT INTO records (collection, id, data, updated_at) VALUES (?1, ?2, ?3, ?4)",
-                )
-                .bind(collection)
-                .bind(&record.id)
-                .bind(&record.data)
-                .bind(now_ms)
-                .execute(&mut **tx)
-                .await?;
-            }
-        }
+        } => replace_collection(tx, collection, records, now_ms).await?,
         StorageWrite::SetKv { key, value } => {
             sqlx::query(
                 "INSERT INTO kv (key, value) VALUES (?1, ?2) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
@@ -103,6 +88,79 @@ async fn apply_one(
                 .execute(&mut **tx)
                 .await?;
         }
+    }
+    Ok(())
+}
+
+/// Makes a collection hold exactly `records`, in that order, and writes only
+/// the rows that differ: the page sends the whole list for every edit, and one
+/// changed finding must not rewrite thousands of rows.
+///
+/// The order a collection loads in is (updated_at, rowid), so a row that stays
+/// keeps both. A list that moves a stored record, or puts a new one before it,
+/// has no such in-place form and is written anew.
+async fn replace_collection(
+    tx: &mut Transaction<'static, Sqlite>,
+    collection: &str,
+    records: &[StoredRecord],
+    now_ms: i64,
+) -> Result<(), sqlx::Error> {
+    struct Stored {
+        id: String,
+        data: String,
+        updated_at: i64,
+    }
+    let stored = sqlx::query(
+        "SELECT id, data, updated_at FROM records WHERE collection = ?1 ORDER BY updated_at, rowid",
+    )
+    .bind(collection)
+    .fetch_all(&mut **tx)
+    .await?;
+    let stored = stored.iter().map(|row| Stored {
+        id: row.get("id"),
+        data: row.get("data"),
+        updated_at: row.get("updated_at"),
+    });
+    let wanted: HashSet<&str> = records.iter().map(|record| record.id.as_str()).collect();
+    let (mut kept, mut gone): (Vec<Stored>, Vec<Stored>) =
+        stored.partition(|row| wanted.contains(row.id.as_str()));
+    let in_place = kept
+        .iter()
+        .zip(records)
+        .all(|(row, record)| row.id == record.id);
+    if !in_place {
+        gone.append(&mut kept);
+    }
+
+    for row in &gone {
+        sqlx::query("DELETE FROM records WHERE collection = ?1 AND id = ?2")
+            .bind(collection)
+            .bind(&row.id)
+            .execute(&mut **tx)
+            .await?;
+    }
+    for (row, record) in kept.iter().zip(records) {
+        if row.data != record.data {
+            sqlx::query("UPDATE records SET data = ?3 WHERE collection = ?1 AND id = ?2")
+                .bind(collection)
+                .bind(&record.id)
+                .bind(&record.data)
+                .execute(&mut **tx)
+                .await?;
+        }
+    }
+    // Never before a kept row, also when the clock went back.
+    let added_at = kept.last().map_or(now_ms, |row| row.updated_at.max(now_ms));
+    for record in &records[kept.len()..] {
+        sqlx::query(
+            "INSERT INTO records (collection, id, data, updated_at) VALUES (?1, ?2, ?3, ?4)",
+        )
+        .bind(collection)
+        .bind(&record.id)
+        .bind(&record.data)
+        .bind(added_at)
+        .execute(&mut **tx)
+        .await?;
     }
     Ok(())
 }
@@ -139,17 +197,18 @@ pub struct StorageSnapshot {
 
 /// Reads every record and every scalar key.
 pub async fn load_all(pool: &SqlitePool) -> Result<StorageSnapshot, sqlx::Error> {
-    let records =
-        sqlx::query("SELECT collection, id, data FROM records ORDER BY collection, updated_at")
-            .fetch_all(pool)
-            .await?
-            .iter()
-            .map(|row| LoadedRecord {
-                collection: row.get("collection"),
-                id: row.get("id"),
-                data: row.get("data"),
-            })
-            .collect();
+    let records = sqlx::query(
+        "SELECT collection, id, data FROM records ORDER BY collection, updated_at, rowid",
+    )
+    .fetch_all(pool)
+    .await?
+    .iter()
+    .map(|row| LoadedRecord {
+        collection: row.get("collection"),
+        id: row.get("id"),
+        data: row.get("data"),
+    })
+    .collect();
     let kv = sqlx::query("SELECT key, value FROM kv")
         .fetch_all(pool)
         .await?
@@ -346,6 +405,105 @@ mod tests {
                 value: r#"{"locale":"tr"}"#.into(),
             }]
         );
+        close(pool, path).await;
+    }
+
+    fn replace(collection: &str, records: Vec<StoredRecord>) -> [StorageWrite; 1] {
+        [StorageWrite::ReplaceCollection {
+            collection: collection.into(),
+            records,
+        }]
+    }
+
+    /// The stored documents in the order the page gets them.
+    async fn loaded(pool: &SqlitePool) -> Vec<String> {
+        let snapshot = load_all(pool).await.unwrap();
+        snapshot.records.into_iter().map(|r| r.data).collect()
+    }
+
+    fn data(records: &[StoredRecord]) -> Vec<String> {
+        records.iter().map(|r| r.data.clone()).collect()
+    }
+
+    /// Notes the id of every row of `records` a statement writes from now on.
+    async fn note_row_writes(pool: &SqlitePool) {
+        sqlx::raw_sql(
+            "CREATE TABLE row_writes (id TEXT);
+             CREATE TRIGGER note_ai AFTER INSERT ON records
+               BEGIN INSERT INTO row_writes VALUES (new.id); END;
+             CREATE TRIGGER note_au AFTER UPDATE ON records
+               BEGIN INSERT INTO row_writes VALUES (new.id); END;
+             CREATE TRIGGER note_ad AFTER DELETE ON records
+               BEGIN INSERT INTO row_writes VALUES (old.id); END;",
+        )
+        .execute(pool)
+        .await
+        .unwrap();
+    }
+
+    async fn row_writes(pool: &SqlitePool) -> Vec<String> {
+        sqlx::query("SELECT id FROM row_writes ORDER BY id")
+            .fetch_all(pool)
+            .await
+            .unwrap()
+            .iter()
+            .map(|row| row.get("id"))
+            .collect()
+    }
+
+    #[tokio::test]
+    async fn an_edit_writes_only_the_records_it_changed() {
+        let (pool, path) = app_database().await;
+        let four = ["a", "b", "c", "d"].map(|id| record(id, "old")).into();
+        apply_writes(&pool, &replace("tasks", four), 1)
+            .await
+            .unwrap();
+        note_row_writes(&pool).await;
+
+        // b edited, c removed, e added; a and d as they were.
+        let edited = || {
+            vec![
+                record("a", "old"),
+                record("b", "new"),
+                record("d", "old"),
+                record("e", "new"),
+            ]
+        };
+        apply_writes(&pool, &replace("tasks", edited()), 2)
+            .await
+            .unwrap();
+        assert_eq!(row_writes(&pool).await, ["b", "c", "e"]);
+        assert_eq!(loaded(&pool).await, data(&edited()));
+
+        // The same list again writes nothing.
+        apply_writes(&pool, &replace("tasks", edited()), 3)
+            .await
+            .unwrap();
+        assert_eq!(row_writes(&pool).await, ["b", "c", "e"]);
+        close(pool, path).await;
+    }
+
+    /// The page keeps a collection as an ordered list and must get it back in
+    /// that order, whichever records a write touched.
+    #[tokio::test]
+    async fn a_collection_loads_in_the_order_it_was_last_written() {
+        let (pool, path) = app_database().await;
+        let list = |ids: &[&str]| ids.iter().map(|id| record(id, "x")).collect::<Vec<_>>();
+        // Moved, inserted in the middle, appended, then appended again after
+        // the computer's clock went back.
+        for (now, order) in [
+            (10, &["c", "a", "b"][..]),
+            (20, &["a", "b", "c"]),
+            (30, &["a", "new", "b", "c"]),
+            (40, &["a", "new", "b", "c", "d"]),
+            (5, &["a", "new", "b", "c", "d", "e"]),
+            (6, &["new", "c", "e", "f"]),
+        ] {
+            apply_writes(&pool, &replace("tasks", list(order)), now)
+                .await
+                .unwrap();
+            assert_eq!(loaded(&pool).await, data(&list(order)), "{order:?}");
+        }
         close(pool, path).await;
     }
 
