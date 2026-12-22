@@ -95,6 +95,19 @@ export const FindingSchema = z.object({
 });
 export type Finding =z.infer<typeof FindingSchema>;
 
+/** The built-in checks a retest can run again from saved evidence. */
+export const CheckTool = z.enum(["http", "tls", "rdap"]);
+export type CheckTool = z.infer<typeof CheckTool>;
+
+/** What produced a built-in check's evidence: the target as it was sent,
+    and the scope revision it was sent under. */
+export const EvidenceCheckSchema = z.object({
+  tool: CheckTool,
+  target: z.string().min(1),
+  scopeRevision: z.number().int().nonnegative().optional(),
+});
+export type EvidenceCheck = z.infer<typeof EvidenceCheckSchema>;
+
 export const EvidenceSchema = z.object({
   id: z.string(),
   /** The first finding this supports, kept for earlier versions. The links
@@ -122,6 +135,8 @@ export const EvidenceSchema = z.object({
   /** For `observation`: the run's raw output, under `<appData>\lab`, and its
       SHA-256 when it was written, so the chain can be checked again. */
   rawRef: z.object({ relPath: z.string(), sha256: z.string() }).optional(),
+  /** Set when a built-in check's result is saved, so a retest can run it again. */
+  check: EvidenceCheckSchema.optional(),
   title: z.string().min(1),
   content: z.string().default(""),
   path: z.string().default(""),
@@ -160,6 +175,61 @@ export const RiskAcceptanceSchema = z.object({
 });
 export type RiskAcceptance = z.infer<typeof RiskAcceptanceSchema>;
 
+export const RetestOutcome = z.enum(["fixed", "not_fixed", "partly_fixed"]);
+export type RetestOutcome = z.infer<typeof RetestOutcome>;
+
+/** One check a retest ran again, or tried to: a refusal by a gate is kept. */
+export const RetestCheckSchema = z.object({
+  /** A built-in check ("http") or the program a file run used ("exiftool"). */
+  tool: z.string(),
+  /** The target sent, or the investigation file's id. */
+  target: z.string(),
+  state: z.enum(["ok", "failed", "refused"]),
+  errorCode: z.string().optional(),
+});
+export type RetestCheck = z.infer<typeof RetestCheckSchema>;
+
+/** A finding checked again after a fix: what was run, the evidence before
+    and after, and the outcome the tester chose. */
+export const RetestSchema = z.object({
+  id: z.string(),
+  findingId: z.string(),
+  engagementId: z.string(),
+  at: ts,
+  outcome: RetestOutcome,
+  note: z.string().default(""),
+  before: z.array(z.string()).default([]),
+  after: z.array(z.string()).default([]),
+  checks: z.array(RetestCheckSchema).default([]),
+  /** The scope revision the checks ran under; 0 without a scope. */
+  scopeRevision: z.number().int().nonnegative().default(0),
+  /** What the record said before each correction, oldest first. */
+  corrections: z.array(z.object({ at: ts, outcome: RetestOutcome, note: z.string() })).default([]),
+  createdAt: ts,
+});
+export type Retest = z.infer<typeof RetestSchema>;
+
+/** A retest or a correction not recorded yet, kept so that closing the
+    panel loses nothing. One per finding (`id` is the finding's), and one
+    per retest being corrected (`id` is the retest's). */
+export const RetestDraftSchema = z.object({
+  id: z.string(),
+  /** When it was started. */
+  at: ts,
+  outcome: RetestOutcome.optional(),
+  note: z.string().default(""),
+  /** New evidence typed but not attached. */
+  evidenceText: z.string().default(""),
+  /** The checks run so far, by replay key, with the evidence each left. */
+  checks: z.record(z.object({ check: RetestCheckSchema, evidenceId: z.string().optional() })).default({}),
+  /** Evidence attached by hand. */
+  attached: z.array(z.string()).default([]),
+  /** Every piece of evidence this retest added, those a second run of a
+      check replaced included: none of it is the "before". */
+  collected: z.array(z.string()).default([]),
+});
+export type RetestDraft = z.infer<typeof RetestDraftSchema>;
+
 /** Max UTF-16 units retained on a Report row for re-download / audit. */
 export const REPORT_BODY_LIMIT = 256 * 1024;
 
@@ -187,5 +257,7 @@ export const findingCollectionSchemas = {
   evidence: EvidenceSchema,
   remediations: RemediationSchema,
   riskAcceptances: RiskAcceptanceSchema,
+  retests: RetestSchema,
+  retestDrafts: RetestDraftSchema,
   reports: ReportSchema,
 } as const;

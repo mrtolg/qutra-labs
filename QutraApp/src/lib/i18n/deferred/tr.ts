@@ -962,4 +962,11 @@ export const deferredTr: Record<DeferredKey, string> = {
   "lab.report.summary.error.tooLarge": "Bulgular yerel model için fazla uzun. Metinlerini kısaltıp yeniden deneyin.",
   "lab.report.summary.error.cancelled": "Taslak hazırlama durduruldu.",
   "lab.report.summary.error.failed": "Qutra bir özet taslağı hazırlayamadı. Yeniden deneyin ya da özeti kendiniz yazın.",
+  "retest.action": "Yeniden test et",
+  "retest.history.fixed": "yeniden test: giderildi",
+  "retest.history.not_fixed": "yeniden test: giderilmedi",
+  "retest.history.partly_fixed": "yeniden test: kısmen giderildi",
+  "retest.history.corrected_fixed": "yeniden test düzeltildi: giderildi",
+  "retest.history.corrected_not_fixed": "yeniden test düzeltildi: giderilmedi",
+  "retest.history.corrected_partly_fixed": "yeniden test düzeltildi: kısmen giderildi",
 };

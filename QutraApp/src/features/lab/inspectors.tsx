@@ -3,6 +3,7 @@ import {
   Cpu,
   Paperclip,
   Plus,
+  RotateCcw,
   ShieldCheck,
   Trash2,
   X,
@@ -32,6 +33,8 @@ import {
   statusBlocked,
 } from "./findingDraft";
 import { findingStatusLabel } from "./labels";
+import { openRetest } from "@/features/retest/launch";
+import { retestHistoryKey } from "@/domain/retest/outcome";
 
 /* ============================================================
    Lab record details, shown inside their own Lab view (?item=).
@@ -154,7 +157,14 @@ function FindingDetails({ id }: { id: string }) {
 
   return (
     <div className="inspector-stack">
-      <h3 className="inspector-heading">{finding.title}</h3>
+      <div className="inspector-heading-row">
+        <h3 className="inspector-heading">{finding.title}</h3>
+        {finding.engagementId && (
+          <button type="button" className="btn btn--secondary btn--sm" onClick={() => openRetest(finding.id)}>
+            <RotateCcw size={13} aria-hidden /> {t("retest.action")}
+          </button>
+        )}
+      </div>
       {finding.provenance && (
         <p className="lab-provenance" data-testid="finding-provenance">
           <Cpu size={13} aria-hidden /> {t("drafting.provenance", { model: finding.provenance.model })}
@@ -353,7 +363,9 @@ function FindingDetails({ id }: { id: string }) {
                       ? t("lab.findings.historyImported")
                       : h.note === UNPROVEN_NOTE
                         ? t("lab.findings.historyUnproven")
-                        : h.note}
+                        : retestHistoryKey(h.note)
+                          ? t(`retest.history.${retestHistoryKey(h.note)}` as MessageKey)
+                          : h.note}
                   </em>
                 )}
               </li>

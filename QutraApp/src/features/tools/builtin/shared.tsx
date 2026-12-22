@@ -6,6 +6,7 @@ import { getDb, useCollection } from "@/lib/db/database";
 import { useUi } from "@/state/ui";
 import { now } from "@/lib/time";
 import { evaluateTarget, type ScopeDecision } from "@/domain/lab/scope";
+import type { CheckTool, EvidenceCheck } from "@/domain/findings";
 import { evidenceFromText } from "@/domain/lab/evidenceOps";
 import { scopeDecisionLabel } from "@/features/lab/toolLabels";
 import { useLabEngagement } from "@/features/lab/useLabEngagement";
@@ -198,6 +199,12 @@ export function useScopeGate() {
   return { engagements: open, engagement, setEngagementId: setPicked, scope, decide };
 }
 
+/** What a network check sent, under which scope revision: saved with its
+    result so a retest can send it again. */
+export function checkOf(tool: CheckTool, attestation: ScopeAttestation): EvidenceCheck {
+  return { tool, target: attestation.target, scopeRevision: attestation.scopeRevision };
+}
+
 /** Which investigation's scope applies, and what it says about the target. */
 export function ScopeLine({
   gate,
@@ -272,6 +279,7 @@ export function ResultActions({
   title,
   engagementId,
   sensitive,
+  check,
   saveable = true,
 }: {
   tool: string;
@@ -281,6 +289,8 @@ export function ResultActions({
   title: string;
   engagementId?: string;
   sensitive?: boolean;
+  /** For a network check: what it sent, so the evidence can be retested. */
+  check?: EvidenceCheck;
   /** False for results that are no evidence (a key press). */
   saveable?: boolean;
 }) {
@@ -313,7 +323,12 @@ export function ResultActions({
     });
     getDb()
       .collection("evidence")
-      .put({ ...evidence, source: `builtin:${tool}`, sensitivity: sensitive ? "sensitive" : "normal" });
+      .put({
+        ...evidence,
+        source: `builtin:${tool}`,
+        sensitivity: sensitive ? "sensitive" : "normal",
+        ...(check ? { check } : {}),
+      });
     const kept = { id: evidence.id, engagementId: owner.id };
     setSaved(kept);
     if (!quiet) toast({ kind: "success", message: t("builtin.actions.saved", { title: owner.title }) });

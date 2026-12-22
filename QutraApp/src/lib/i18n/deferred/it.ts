@@ -962,4 +962,11 @@ export const deferredIt: Record<DeferredKey, string> = {
   "lab.report.summary.error.tooLarge": "I risultati sono troppo lunghi per il modello locale. Accorci i loro testi e riprovi.",
   "lab.report.summary.error.cancelled": "Bozza interrotta.",
   "lab.report.summary.error.failed": "Qutra non è riuscita a scrivere una sintesi. Riprovi o la scriva lei.",
+  "retest.action": "Testa di nuovo",
+  "retest.history.fixed": "nuovo test: risolto",
+  "retest.history.not_fixed": "nuovo test: non risolto",
+  "retest.history.partly_fixed": "nuovo test: risolto in parte",
+  "retest.history.corrected_fixed": "nuovo test corretto: risolto",
+  "retest.history.corrected_not_fixed": "nuovo test corretto: non risolto",
+  "retest.history.corrected_partly_fixed": "nuovo test corretto: risolto in parte",
 };

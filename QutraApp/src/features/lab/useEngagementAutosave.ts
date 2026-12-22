@@ -18,6 +18,7 @@ export function useEngagementAutosave(engagement: Engagement | undefined) {
   const targets = useCollection("targets");
   const findings = useCollection("findings");
   const evidence = useCollection("evidence");
+  const retests = useCollection("retests");
   const reports = useCollection("reports");
   const saved = useRef<string | null>(null);
 
@@ -31,9 +32,10 @@ export function useEngagementAutosave(engagement: Engagement | undefined) {
       targets: mine(targets),
       findings: mine(findings),
       evidence: mine(evidence),
+      retests: mine(retests),
       reports: mine(reports),
     });
-  }, [engagement, scopes, targets, findings, evidence, reports]);
+  }, [engagement, scopes, targets, findings, evidence, retests, reports]);
 
   useEffect(() => {
     if (!engagement || !content || !engagementFolders.available()) return;

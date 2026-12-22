@@ -25,7 +25,7 @@ async function contentDigest(content: string): Promise<string> {
 export const EVIDENCE_TEXT_LIMIT = 32 * 1024;
 
 /** Text cut to the limit, and marked where it was cut. */
-function withinLimit(text: string): string {
+export function withinLimit(text: string): string {
   return text.length > EVIDENCE_TEXT_LIMIT
     ? `${text.slice(0, EVIDENCE_TEXT_LIMIT)}\n…[truncated]`
     : text;

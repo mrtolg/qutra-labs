@@ -962,4 +962,11 @@ export const deferredEs: Record<DeferredKey, string> = {
   "lab.report.summary.error.tooLarge": "Los hallazgos son demasiado largos para el modelo local. Acorte sus textos y vuelva a intentarlo.",
   "lab.report.summary.error.cancelled": "Redacción detenida.",
   "lab.report.summary.error.failed": "Qutra no pudo redactar un resumen. Vuelva a intentarlo o escríbalo usted.",
+  "retest.action": "Probar de nuevo",
+  "retest.history.fixed": "nueva prueba: corregido",
+  "retest.history.not_fixed": "nueva prueba: no corregido",
+  "retest.history.partly_fixed": "nueva prueba: corregido en parte",
+  "retest.history.corrected_fixed": "nueva prueba rectificada: corregido",
+  "retest.history.corrected_not_fixed": "nueva prueba rectificada: no corregido",
+  "retest.history.corrected_partly_fixed": "nueva prueba rectificada: corregido en parte",
 };

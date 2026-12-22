@@ -960,6 +960,13 @@ export const deferredEn = {
   "lab.report.summary.error.tooLarge": "The findings are too long for the local model. Shorten their text, then try again.",
   "lab.report.summary.error.cancelled": "Drafting stopped.",
   "lab.report.summary.error.failed": "Qutra could not draft a summary. Try again, or write it yourself.",
+  "retest.action": "Retest",
+  "retest.history.fixed": "retest: fixed",
+  "retest.history.not_fixed": "retest: not fixed",
+  "retest.history.partly_fixed": "retest: partly fixed",
+  "retest.history.corrected_fixed": "retest corrected: fixed",
+  "retest.history.corrected_not_fixed": "retest corrected: not fixed",
+  "retest.history.corrected_partly_fixed": "retest corrected: partly fixed",
 } as const;
 
 export type DeferredKey = keyof typeof deferredEn;

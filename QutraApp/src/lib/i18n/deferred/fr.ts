@@ -962,4 +962,11 @@ export const deferredFr: Record<DeferredKey, string> = {
   "lab.report.summary.error.tooLarge": "Les découvertes sont trop longues pour le modèle local. Raccourcissez leurs textes, puis réessayez.",
   "lab.report.summary.error.cancelled": "Rédaction arrêtée.",
   "lab.report.summary.error.failed": "Qutra n’a pas pu rédiger de synthèse. Réessayez ou rédigez-la vous-même.",
+  "retest.action": "Contre-tester",
+  "retest.history.fixed": "contre-test : corrigée",
+  "retest.history.not_fixed": "contre-test : non corrigée",
+  "retest.history.partly_fixed": "contre-test : en partie corrigée",
+  "retest.history.corrected_fixed": "contre-test rectifié : corrigée",
+  "retest.history.corrected_not_fixed": "contre-test rectifié : non corrigée",
+  "retest.history.corrected_partly_fixed": "contre-test rectifié : en partie corrigée",
 };

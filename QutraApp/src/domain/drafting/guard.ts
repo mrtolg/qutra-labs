@@ -45,7 +45,9 @@ export type DraftField =
   | "affected"
   | "cwe"
   /** A report's executive summary. */
-  | "summary";
+  | "summary"
+  /** A retest note's sentences. */
+  | "note";
 
 export interface Flag {
   field: DraftField;
@@ -171,9 +173,9 @@ function cveReview(text: string, field: DraftField, index: number | undefined, c
   return { known, flags };
 }
 
-/** Cited sentences outside a finding draft (a report summary), by the same
-    rules as a draft's description: each cites, and each hard fact or CVE id
-    is in what it cites. */
+/** Cited sentences outside a finding draft (a report summary, a retest
+    note), by the same rules as a draft's description: each cites, and each
+    hard fact or CVE id is in what it cites. */
 export function reviewCited(
   sentences: readonly Cited[],
   field: DraftField,

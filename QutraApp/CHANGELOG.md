@@ -8,6 +8,9 @@
   once its flagged sentences are settled.
 - The Report view says which findings are left out and why, links to them, and
   asks before exporting without them.
+- Findings can be retested: built-in checks and program runs on files run again
+  through the same gates, old and new output are compared line by line, and the
+  outcome is recorded with a note.
 - The project is now licensed under PolyForm Strict 1.0.0 (noncommercial use only,
   no distribution, no modified copies) instead of MIT. Copies already received
   under MIT keep that licence.

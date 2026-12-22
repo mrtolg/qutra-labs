@@ -962,4 +962,11 @@ export const deferredDe: Record<DeferredKey, string> = {
   "lab.report.summary.error.tooLarge": "Die Befunde sind für das lokale Modell zu lang. Kürzen Sie ihre Texte und versuchen Sie es erneut.",
   "lab.report.summary.error.cancelled": "Entwurf angehalten.",
   "lab.report.summary.error.failed": "Qutra konnte keine Zusammenfassung entwerfen. Versuchen Sie es erneut oder schreiben Sie sie selbst.",
+  "retest.action": "Nachtesten",
+  "retest.history.fixed": "Nachtest: behoben",
+  "retest.history.not_fixed": "Nachtest: nicht behoben",
+  "retest.history.partly_fixed": "Nachtest: teilweise behoben",
+  "retest.history.corrected_fixed": "Nachtest korrigiert: behoben",
+  "retest.history.corrected_not_fixed": "Nachtest korrigiert: nicht behoben",
+  "retest.history.corrected_partly_fixed": "Nachtest korrigiert: teilweise behoben",
 };
