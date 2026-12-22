@@ -167,12 +167,14 @@ export const ReportSchema = z.object({
   id: z.string(),
   engagementId: z.string(),
   title: z.string().min(1),
-  format: z.enum(["markdown", "html"]).default("markdown"),
+  format: z.enum(["markdown", "html", "docx"]).default("markdown"),
   includedFindingIds: z.array(z.string()).default([]),
   executiveSummary: z.string().default(""),
-  /** Bounded Markdown (or HTML) body for local re-download; may be truncated. */
+  /** Bounded Markdown (or HTML) body for local re-download; may be truncated.
+      Empty for a Word document. */
   body: z.string().default(""),
   generatedAt: ts.optional(),
+  /** SHA-256 of the exported file's bytes. */
   sha256: z.string().default(""),
   demo: z.boolean().default(false),
   createdAt: ts,

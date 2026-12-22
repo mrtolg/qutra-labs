@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Reports export as a Word document as well as Markdown, from one model: cover,
+  scope, executive summary, findings, and an evidence appendix with full
+  SHA-256 hashes. The summary can be drafted by the local model and is used only
+  once its flagged sentences are settled.
+- The Report view says which findings are left out and why, links to them, and
+  asks before exporting without them.
 - The project is now licensed under PolyForm Strict 1.0.0 (noncommercial use only,
   no distribution, no modified copies) instead of MIT. Copies already received
   under MIT keep that licence.

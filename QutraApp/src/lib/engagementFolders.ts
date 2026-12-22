@@ -33,6 +33,12 @@ export const engagementFolders = {
   /** Resolves with the written file's path. */
   write: (engagementId: string, fileName: string, contents: string): Promise<string> =>
     invoke<string>("engagement_folder_write", { engagementId, fileName, contents }),
+  /** The same for a Word document's bytes, sent as the raw request body. A
+      header carries only ASCII, so the file name is percent-encoded. */
+  writeDocument: (engagementId: string, fileName: string, bytes: Uint8Array): Promise<string> =>
+    invoke<string>("engagement_folder_write_document", bytes, {
+      headers: { "x-engagement-id": engagementId, "x-file-name": encodeURIComponent(fileName) },
+    }),
 };
 
 const FORBIDDEN = new Set(["<", ">", ":", '"', "/", "\\", "|", "?", "*"]);
@@ -55,11 +61,11 @@ export function folderNameFor(name: string): string {
   return reserved ? `${base}_` : base;
 }
 
-/** A report file name the folder accepts: `<word> <yyyy-mm-dd> <hhmm>.md`. */
-export function reportFileName(word: string, at: number): string {
+/** A report file name the folder accepts: `<word> <yyyy-mm-dd> <hhmm>.<extension>`. */
+export function reportFileName(word: string, at: number, extension: "md" | "docx"): string {
   const d = new Date(at);
   const pad = (n: number) => String(n).padStart(2, "0");
   const day = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   const safeWord = folderNameFor(word).replace(/\./g, " ").trim() || "Report";
-  return `${safeWord} ${day} ${pad(d.getHours())}${pad(d.getMinutes())}.md`;
+  return `${safeWord} ${day} ${pad(d.getHours())}${pad(d.getMinutes())}.${extension}`;
 }

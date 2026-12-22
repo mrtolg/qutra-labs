@@ -26,7 +26,12 @@ export interface EvidencePack {
 
 export interface PackOptions {
   includeSensitive?: boolean;
+  /** What a label starts with: "E" for evidence. */
+  labelPrefix?: string;
 }
+
+/** What packing reads of an evidence record. */
+export type PackItem = Pick<Evidence, "id" | "title" | "content" | "sensitivity">;
 
 const omissionMarker = (count: number) => `\n[… ${count} characters omitted …]\n`;
 
@@ -58,7 +63,7 @@ function fairShares(lengths: number[], budget: number): number[] {
 }
 
 export function packEvidence(
-  items: Evidence[],
+  items: readonly PackItem[],
   budgetChars = DEFAULT_BUDGET_CHARS,
   options: PackOptions = {},
 ): EvidencePack {
@@ -70,7 +75,7 @@ export function packEvidence(
   const entries = included.map((item, index) => {
     const text = headAndTail(item.content, shares[index]);
     return {
-      label: `E${index + 1}`,
+      label: `${options.labelPrefix ?? "E"}${index + 1}`,
       evidenceId: item.id,
       title: item.title,
       text,

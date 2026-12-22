@@ -2,7 +2,7 @@ import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { test, type Page } from "@playwright/test";
 import { waitForAppReady } from "./helpers";
-import { seedLivedIn } from "./seedLivedIn";
+import { englishDemo, seedLivedIn } from "./seedLivedIn";
 
 /* Regenerates the pictures in docs/screenshots at the repository root. Skipped
    unless README_SHOTS is set:
@@ -13,49 +13,6 @@ import { seedLivedIn } from "./seedLivedIn";
 const OUT = path.resolve("..", "docs", "screenshots");
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
-
-const TITLES: Record<string, string> = {
-  "Kurumsal portal — giriş testi": "Customer portal login review",
-  "Şüpheli fatura.pdf.exe": "Suspicious invoice.pdf.exe",
-  "Ofis ağı trafik kaydı": "Office network capture",
-  "Muhasebe dizüstü disk imajı": "Finance laptop disk image",
-  "DMZ sunucuları": "DMZ servers",
-  "Eski kampanya alan adları": "Old campaign domains",
-  "Yönetim paneli kimlik doğrulamasız açık": "Admin panel exposed without authentication",
-  "Süresi dolmuş TLS sertifikası": "Expired TLS certificate",
-  "Dizin listeleme açık": "Directory listing enabled",
-  "Paketlenmiş yürütülebilir dosya": "Packed executable",
-  "Silinmiş tarayıcı geçmişi": "Deleted browser history",
-  "USB bağlantı izleri": "USB connection traces",
-};
-
-/** English interface and English sample titles, on top of the lived-in seed. */
-function englishDemo(page: Page) {
-  return page.addInitScript(
-    ({ titles }) => {
-      const K = "contextos.v1.";
-      const read = (name: string): Record<string, unknown>[] => {
-        try {
-          return JSON.parse(localStorage.getItem(K + name) ?? "[]");
-        } catch {
-          return [];
-        }
-      };
-      const prefs = JSON.parse(localStorage.getItem(K + "preferences") ?? "{}");
-      localStorage.setItem(K + "preferences", JSON.stringify({ ...prefs, locale: "en" }));
-      for (const name of ["engagements", "findings"]) {
-        const rows = read(name).map((row) => ({
-          ...row,
-          title: titles[String(row.title)] ?? row.title,
-        }));
-        localStorage.setItem(K + name, JSON.stringify(rows));
-      }
-      const workspaces = read("workspaces");
-      localStorage.setItem(K + "workspaces", JSON.stringify(workspaces));
-    },
-    { titles: TITLES },
-  );
-}
 
 /** Registered programs and one finished scan, through the development-only supervisor seam. */
 function seedTools(page: Page) {

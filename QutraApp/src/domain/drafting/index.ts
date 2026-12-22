@@ -14,6 +14,7 @@ export {
   FLAG_KINDS,
   flagKey,
   isBlocking,
+  reviewCited,
   reviewDraft,
   type DraftField,
   type Flag,
@@ -23,7 +24,7 @@ export {
   type ReviewContext,
 } from "./guard";
 export { DEFAULT_BUDGET_CHARS, packEvidence, packText, type EvidencePack, type PackEntry, type PackOptions } from "./pack";
-export { buildDraftPrompt, type DraftPrompt, type PromptOptions } from "./prompt";
+export { buildDraftPrompt, fencedEntries, newFence, type DraftPrompt, type PromptOptions } from "./prompt";
 export {
   CitedSchema,
   draftJsonSchema,

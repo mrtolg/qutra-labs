@@ -1,6 +1,7 @@
 import type { Evidence, Finding } from "@/domain/findings";
 import { evidenceCountByFinding } from "@/domain/lab/evidenceLinks";
 import type { Engagement, Target } from "@/domain/lab";
+import { maskForReport } from "@/domain/report/mask";
 import { analysis, type AnalysisRun } from "@/lib/analysis";
 import type { NativeToolRun } from "@/lib/bridge/types";
 import { getDb } from "@/lib/db/database";
@@ -13,7 +14,6 @@ import { latestRuns } from "./analysisPlan";
 import { fileKindLabelKey } from "./fileKinds";
 import { engagementStatusLabel, findingStatusLabel, runStateLabel } from "./labels";
 import { isSensitiveObservation } from "./observationEvidence";
-import { maskForReport } from "./reportBuild";
 import { en } from "@/lib/i18n/en";
 
 /* An investigation's summary as Qutra may receive it (spec D9,

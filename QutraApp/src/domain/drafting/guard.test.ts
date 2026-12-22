@@ -7,6 +7,7 @@ import {
   FLAG_KINDS,
   flagKey,
   isBlocking,
+  reviewCited,
   reviewDraft,
   type ReviewContext,
 } from "./guard";
@@ -268,5 +269,26 @@ describe("flag kinds", () => {
     expect(new Set(FLAG_KINDS).size).toBe(FLAG_KINDS.length);
     expect(FLAG_KINDS.filter(isBlocking)).toEqual(BLOCKING_FLAG_KINDS);
     expect(FLAG_KINDS.filter((k) => !isBlocking(k))).toEqual(["advice"]);
+  });
+});
+
+describe("reviewCited", () => {
+  const context: ReviewContext = { knownCves: new Set(), allowedCwe: new Set(), targets: [] };
+
+  it("holds a summary's sentences to the description rules: cite, and state only what the cited entry shows", () => {
+    const sentences = [
+      { text: "The server still announces Apache/2.4.49.", cites: ["E2"] },
+      { text: "Port 22/tcp now runs OpenSSH 9.6p1.", cites: ["E1"] },
+      { text: "Nothing else stands out.", cites: [] },
+      { text: "It is affected by CVE-2021-99999.", cites: ["E9"] },
+    ];
+    const review = reviewCited(sentences, "summary", pack, context);
+    expect(review.flags).toEqual([
+      { field: "summary", index: 1, kind: "not_in_evidence", detail: "9.6p1" },
+      { field: "summary", index: 2, kind: "no_citation" },
+      { field: "summary", index: 3, kind: "unknown_label", detail: "E9" },
+      { field: "summary", index: 3, kind: "unknown_cve", detail: "CVE-2021-99999" },
+    ]);
+    expect(review.blocking).toBe(4);
   });
 });

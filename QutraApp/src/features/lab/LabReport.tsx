@@ -1,42 +1,49 @@
 import { useState, type ChangeEvent } from "react";
+import { Link } from "react-router-dom";
 import { AlertTriangle, FileDown, FileText } from "lucide-react";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { DEFAULT_REPORT_OPTIONS, type ReportOptions } from "@/domain/report/select";
+import type { OmittedFinding, ReportModel } from "@/domain/report/model";
+import type { ReportFormat } from "@/domain/report/record";
 import { useCollection } from "@/lib/db/database";
 import { useT } from "@/lib/i18n";
 import { now } from "@/lib/time";
 import { LabViewHeader } from "./LabViewHeader";
 import type { LabViewProps } from "./labViews";
-import {
-  DEFAULT_REPORT_OPTIONS,
-  buildEngagementReport,
-  reportWords,
-  type BuiltReport,
-  type ReportOptions,
-} from "./reportBuild";
+import { buildEngagementReport, reportWords } from "./reportBuild";
+import { ReportSummary } from "./ReportSummary";
 import { useExportReport } from "./useExportReport";
 
+/** What goes into the file and what stays out; the export buttons point here. */
+const CONTENTS_ID = "lab-report-contents";
+/** A longer list of left-out findings starts closed. */
+const OPEN_LIST = 5;
+
 /**
- * Rapor: what the report will say, the button that saves it into
- * the investigation's folder, and the reports saved so far. It replaces the
- * report action that sat at the end of the sub-bar and the Overview's panel.
- * What the report holds and masks is chosen here, and the file is
- * built the way the preview is.
+ * The Report view: the executive summary, what the report holds and masks,
+ * the buttons that save it into the investigation's folder, and the reports
+ * saved so far. Both files are built from the model the preview shows.
  */
 export function LabReport({ engagement }: LabViewProps) {
   const { t, locale } = useT();
   const findings = useCollection("findings");
   const evidence = useCollection("evidence");
+  const scopes = useCollection("authorizationScopes");
   const reports = useCollection("reports");
   const exportEngagement = useExportReport();
   const [options, setOptions] = useState<ReportOptions>(DEFAULT_REPORT_OPTIONS);
+  /** The format waiting for a yes, while findings would be left out. */
+  const [asking, setAsking] = useState<ReportFormat | null>(null);
 
   if (!engagement) return <p className="lab-empty-note">{t("lab.empty")}</p>;
 
   const report = buildEngagementReport({
     engagement,
+    scope: scopes.find((scope) => scope.id === engagement.scopeId),
     findings,
     evidence,
     options,
-    words: reportWords(t),
+    words: reportWords(t, locale),
     now: now(),
   });
   const saved = reports
@@ -44,6 +51,9 @@ export function LabReport({ engagement }: LabViewProps) {
     .sort((a, b) => b.createdAt - a.createdAt);
   const when = (ts: number) =>
     new Date(ts).toLocaleString(locale, { dateStyle: "medium", timeStyle: "short" });
+  const left = report.model.omitted.drafts.length + report.model.omitted.dismissed.length;
+  const write = (format: ReportFormat) => exportEngagement(engagement, format, options);
+  const ask = (format: ReportFormat) => (left > 0 ? setAsking(format) : write(format));
   const toggle = (key: keyof ReportOptions) => (e: ChangeEvent<HTMLInputElement>) =>
     setOptions({ ...options, [key]: e.target.checked });
 
@@ -54,15 +64,37 @@ export function LabReport({ engagement }: LabViewProps) {
         title={t("lab.view.report")}
         purpose={t("lab.report.hint")}
         action={
-          <button
-            type="button"
-            className="btn btn--primary btn--sm"
-            data-guide="lab-report"
-            onClick={() => exportEngagement(engagement, options)}
-          >
-            <FileDown size={14} aria-hidden /> {t("lab.report.exportMarkdown")}
-          </button>
+          <div className="lab-report__row">
+            <button
+              type="button"
+              className="btn btn--secondary btn--sm"
+              aria-describedby={CONTENTS_ID}
+              onClick={() => ask("markdown")}
+            >
+              {t("lab.report.exportMarkdown")}
+            </button>
+            <button
+              type="button"
+              className="btn btn--primary btn--sm"
+              aria-describedby={CONTENTS_ID}
+              data-guide="lab-report"
+              onClick={() => ask("docx")}
+            >
+              <FileDown size={14} aria-hidden /> {t("lab.report.exportWord")}
+            </button>
+          </div>
         }
+      />
+      <ConfirmDialog
+        open={asking !== null}
+        title={t("lab.report.confirmTitle", { count: left })}
+        body={omissions(t, report.model).join(" ")}
+        confirmLabel={t("lab.report.confirmExport")}
+        onConfirm={() => {
+          if (asking) write(asking);
+          setAsking(null);
+        }}
+        onClose={() => setAsking(null)}
       />
       <section className="lab-panel">
         <fieldset className="lab-panel__b lab-report__options">
@@ -84,9 +116,10 @@ export function LabReport({ engagement }: LabViewProps) {
               <AlertTriangle size={13} aria-hidden /> {t("lab.report.maskOff")}
             </p>
           )}
-          <ReportStatus report={report} />
+          <ReportContents model={report.model} engagementId={engagement.id} />
         </fieldset>
       </section>
+      <ReportSummary key={engagement.id} engagement={engagement} model={report.model} />
       <section className="lab-panel" aria-labelledby="lab-report-saved">
         <header className="lab-panel__h">
           <h2 id="lab-report-saved" className="lab-panel__t">
@@ -100,6 +133,7 @@ export function LabReport({ engagement }: LabViewProps) {
             {saved.map((r) => (
               <li key={r.id}>
                 <span>{when(r.createdAt)}</span>
+                <span>{t(r.format === "docx" ? "lab.report.format.docx" : "lab.report.format.markdown")}</span>
                 {r.sha256 && <code title={r.sha256}>SHA-256 {r.sha256.slice(0, 12)}…</code>}
               </li>
             ))}
@@ -120,23 +154,58 @@ export function LabReport({ engagement }: LabViewProps) {
   );
 }
 
-/** What the report holds, what it leaves out and what it masks. */
-function ReportStatus({ report }: { report: BuiltReport }) {
+type Translate = ReturnType<typeof useT>["t"];
+
+/** Why findings are left out, one sentence for each reason that applies. */
+const omissions = (t: Translate, { omitted }: ReportModel) => [
+  ...(omitted.drafts.length > 0 ? [t("lab.report.outDrafts", { count: omitted.drafts.length })] : []),
+  ...(omitted.dismissed.length > 0 ? [t("lab.report.outDismissed", { count: omitted.dismissed.length })] : []),
+];
+
+/** What the report holds, what it leaves out and why, and what it masks. */
+function ReportContents({ model, engagementId }: { model: ReportModel; engagementId: string }) {
   const { t } = useT();
-  const left = [
-    report.left.drafts > 0 && t("lab.report.leftDrafts", { count: report.left.drafts }),
-    report.left.dismissed > 0 && t("lab.report.leftDismissed", { count: report.left.dismissed }),
-  ].filter(Boolean);
+  const { findings, appendix, omitted } = model;
+  const total = findings.length + omitted.drafts.length + omitted.dismissed.length;
   const masked = [
-    report.masked.locations > 0 && t("lab.report.maskedLocations", { count: report.masked.locations }),
-    report.masked.paths > 0 && t("lab.report.maskedPaths", { count: report.masked.paths }),
-    report.masked.sensitive > 0 && t("lab.report.maskedSensitive", { count: report.masked.sensitive }),
+    model.masked.locations > 0 && t("lab.report.maskedLocations", { count: model.masked.locations }),
+    model.masked.paths > 0 && t("lab.report.maskedPaths", { count: model.masked.paths }),
+    model.masked.sensitive > 0 && t("lab.report.maskedSensitive", { count: model.masked.sensitive }),
   ].filter(Boolean);
   return (
-    <div className="lab-report__status" role="status">
-      <p>{t("lab.report.holds", { count: report.included.length })}</p>
-      {left.length > 0 && <p>{t("lab.report.left", { list: left.join(", ") })}</p>}
-      {masked.length > 0 && <p>{t("lab.report.masked", { list: masked.join(", ") })}</p>}
-    </div>
+    <>
+      <div id={CONTENTS_ID} className="lab-report__status" role="status">
+        <p>{t("lab.report.inReport", { count: findings.length, total })}</p>
+        {omissions(t, model).map((reason) => (
+          <p key={reason}>{reason}</p>
+        ))}
+        {appendix.length > 0 && <p>{t("lab.report.holdsEvidence", { count: appendix.length })}</p>}
+        {omitted.evidence > 0 && <p>{t("lab.report.outEvidence", { count: omitted.evidence })}</p>}
+        {masked.length > 0 && <p>{t("lab.report.masked", { list: masked.join(", ") })}</p>}
+      </div>
+      <LeftOut engagementId={engagementId} title={t("lab.report.showDrafts")} findings={omitted.drafts} />
+      <LeftOut engagementId={engagementId} title={t("lab.report.showDismissed")} findings={omitted.dismissed} />
+    </>
+  );
+}
+
+/** Findings the report leaves out, each a way to the finding itself. */
+function LeftOut({ title, findings, engagementId }: { title: string; findings: OmittedFinding[]; engagementId: string }) {
+  if (findings.length === 0) return null;
+  return (
+    <details className="lab-report__left" open={findings.length <= OPEN_LIST}>
+      <summary>
+        {title} ({findings.length})
+      </summary>
+      <ul>
+        {findings.map((finding) => (
+          <li key={finding.id}>
+            <Link to={`/lab?e=${encodeURIComponent(engagementId)}&view=findings&item=${encodeURIComponent(finding.id)}`}>
+              {finding.title}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </details>
   );
 }

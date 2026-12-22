@@ -143,4 +143,5 @@ renderer has that shell.
 - [0016 Bundled local engine](decisions/0016-local-engine.md)
 - [0017 External tools on files](decisions/0017-external-tools-on-files.md)
 - [0018 Web access](decisions/0018-web-access.md)
+- [0021 Report model and Word document](decisions/0021-report-model-and-docx.md)
 - [Threat model of the assistant boundary](security/2026-09-28-threat-model-assistant-boundary.md)
