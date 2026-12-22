@@ -95,3 +95,26 @@ test("the Assistant is one conversation: header, centred transcript, composer", 
   await expect(chat.getByLabel("Message to Qutra")).toHaveValue("How do I read a Gitleaks report?");
   await page.screenshot({ path: shotPath("assistant-new-conversation.png") });
 });
+
+test("leaving Qutra while its settings still load leaves the next page usable", async ({ page }) => {
+  await primePreferences(page, HUD);
+  await page.goto("/#/jarvis");
+  await waitForAppReady(page);
+  let load = () => {};
+  const released = new Promise<void>((resolve) => (load = resolve));
+  await page.route(/AssistantSettings\.tsx/, async (route) => {
+    await released;
+    await route.continue();
+  });
+  const requested = page.waitForRequest(/AssistantSettings\.tsx/);
+  await page.getByRole("button", { name: "Qutra settings" }).click();
+  await requested;
+  await page.goto("/#/overview");
+  const loaded = page.waitForResponse(/AssistantSettings\.tsx/);
+  load();
+  await loaded;
+  await page.waitForLoadState("networkidle");
+
+  await page.getByRole("button", { name: /^Settings/ }).first().click({ timeout: 5000 });
+  await expect(page.locator("dialog.settings-dialog[open]")).toBeVisible();
+});
