@@ -407,8 +407,11 @@ async fn drain_chat_stream(
             }
         };
 
-        let Some(bytes) = next else { break };
-        let bytes = bytes.map_err(|e| AssistantError::Internal(e.to_string()))?;
+        // The engine says when an answer is over. A stream that ends or breaks
+        // before that was cut off: the engine was stopped, or it crashed.
+        let Some(Ok(bytes)) = next else {
+            return Err(AssistantError::LocalEngine("engine_restarted".into()));
+        };
 
         // An event is decoded only once it is whole, so a character split
         // across two reads ("ğ" is two bytes) arrives in one piece.
@@ -426,8 +429,6 @@ async fn drain_chat_stream(
             }
         }
     }
-
-    Ok(finish(&decoder, assistant_text))
 }
 
 /// Whether a proposed tool call must pause for human approval before
@@ -1156,6 +1157,18 @@ mod tests {
         .unwrap();
         assert_eq!(text, "ağaç");
         assert_eq!(tokens.into_inner().unwrap(), "ağaç");
+    }
+
+    /// The engine was stopped or crashed: half an answer is not an answer.
+    #[tokio::test]
+    async fn a_stream_that_ends_before_the_answer_does_is_an_error() {
+        use std::io::Write;
+        let response = streamed(|stream| {
+            let _ = stream.write_all(text_event("Ports 22 and").as_bytes());
+        })
+        .await;
+        let err = drain_chat_stream(response, "r1", &|_| {}).await.err();
+        assert_eq!(err.map(|e| e.code()).as_deref(), Some("engine_restarted"));
     }
 
     #[tokio::test]
