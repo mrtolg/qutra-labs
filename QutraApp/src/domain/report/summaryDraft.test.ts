@@ -33,7 +33,7 @@ const model = (findings = [
   finding("f-1", {
     title: "Admin panel without authentication",
     severity: "critical",
-    description: "The panel at /admin answers without a session. Seen from C:\\Users\\bob\\notes.txt.",
+    description: "The panel at /admin answers without a session. [E1] Seen from C:\\Users\\bob\\notes.txt.",
     affectedTargets: ["portal.example.com"],
   }),
   finding("f-2", { title: "Expired TLS certificate", impact: "Browsers warn visitors.", cve: ["CVE-2024-0001"] }),
@@ -70,6 +70,7 @@ describe("draftSummary", () => {
     expect(user).toContain("Affected: portal.example.com");
     expect(user).toContain("Expired TLS certificate");
     expect(user).not.toContain("bob");
+    expect(inputs[0]!.user).not.toContain("[E1]");
     // The findings are data: none of their text reaches the system message.
     expect(system).not.toContain("Admin panel");
     expect(draft.findings).toEqual([

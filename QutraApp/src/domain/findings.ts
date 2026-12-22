@@ -114,7 +114,7 @@ export const EvidenceSchema = z.object({
       are `Finding.evidenceIds`; read them through domain/lab/evidenceLinks. */
   findingId: z.string().optional(),
   engagementId: z.string().optional(),
-  /** Its number in the investigation, once stored: see lab/evidenceNumbers. */
+  /** Its number on the marker, once stored: see lab/evidenceNumbers. */
   number: z.number().int().positive().optional(),
   /** Provenance links used for real relationships (not the free-text `source`). */
   runId: z.string().optional(),

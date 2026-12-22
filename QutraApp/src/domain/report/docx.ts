@@ -1,4 +1,5 @@
 import type { Severity } from "@/domain/findings";
+import { splitCitations, type Citation } from "@/domain/lab/evidenceNumbers";
 import { zipStore } from "@/lib/zipStore";
 import {
   SEVERITY_ORDER,
@@ -50,6 +51,22 @@ const prose = (text: string) =>
     .filter((line) => line.trim())
     .map((line) => paragraph(run(line)))
     .join("");
+
+/** Prose of a finding: a citation links to its evidence in the appendix, or
+    stays plain text when that evidence is not in the report. */
+const citedProse = (text: string, shown: ReadonlySet<string>) =>
+  linesOf(text)
+    .filter((line) => line.trim())
+    .map((line) => paragraph(splitCitations(line).map((part) => (typeof part === "string" ? run(part) : citation(part, shown))).join("")))
+    .join("");
+
+const citation = ({ numbers }: Citation, shown: ReadonlySet<string>) =>
+  run("[") +
+  numbers
+    .map((number) => `E${number}`)
+    .map((ref) => (shown.has(ref) ? link(ref, evidenceBookmark(ref)) : run(ref)))
+    .join(run(", ")) +
+  run("]");
 
 const cell = (text: string) => paragraph(run(text), { style: "TableText" });
 const label = (text: string) => paragraph(run(text), { style: "TableLabel" });
@@ -177,7 +194,7 @@ function findingsOverview(body: Body, model: ReportModel, w: ReportWords) {
   );
 }
 
-function finding(body: Body, f: ReportFinding, index: number, w: ReportWords) {
+function finding(body: Body, f: ReportFinding, index: number, shown: ReadonlySet<string>, w: ReportWords) {
   body.heading(2, f.title, { bookmark: findingBookmark(index) });
   body.add(
     facts([
@@ -192,7 +209,7 @@ function finding(body: Body, f: ReportFinding, index: number, w: ReportWords) {
       [w.location, f.location],
     ]),
   );
-  if (f.description.trim()) body.add(prose(f.description));
+  if (f.description.trim()) body.add(citedProse(f.description, shown));
   for (const [name, text] of [
     [w.impact, f.impact],
     [w.reproduction, f.reproduction],
@@ -200,7 +217,7 @@ function finding(body: Body, f: ReportFinding, index: number, w: ReportWords) {
   ] as const) {
     if (!text.trim()) continue;
     body.heading(3, name);
-    body.add(prose(text));
+    body.add(citedProse(text, shown));
   }
   if (f.references.length > 0) {
     body.heading(3, w.references);
@@ -269,7 +286,8 @@ function documentBody(model: ReportModel, w: ReportWords): Body {
   body.heading(1, w.findings);
   if (model.findings.length === 0) body.add(paragraph(run(w.noFindings, { italic: true })));
   else findingsOverview(body, model, w);
-  model.findings.forEach((f, index) => finding(body, f, index, w));
+  const shown = new Set(model.appendix.map((entry) => entry.ref));
+  model.findings.forEach((f, index) => finding(body, f, index, shown, w));
 
   if (model.retests.length > 0) {
     body.heading(1, w.retests);
@@ -277,7 +295,7 @@ function documentBody(model: ReportModel, w: ReportWords): Body {
   }
   if (model.appendix.length > 0) {
     body.heading(1, w.appendix, { newPage: true });
-    if (hasNumberGaps(model.appendix)) body.add(paragraph(run(w.numberGaps), { style: "Meta" }));
+    if (hasNumberGaps(model)) body.add(paragraph(run(w.numberGaps), { style: "Meta" }));
     for (const entry of model.appendix) appendixEntry(body, entry, w);
   }
   body.add(paragraph(""), paragraph(run(w.footer, { italic: true }), { style: "Meta" }));

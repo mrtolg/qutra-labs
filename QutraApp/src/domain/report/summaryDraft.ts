@@ -9,6 +9,7 @@ import {
   type Cited,
   type Flag,
 } from "@/domain/drafting";
+import { splitCitations } from "@/domain/lab/evidenceNumbers";
 import type { SummaryDraft } from "@/domain/lab";
 import type { CompleteOnce } from "@/lib/ai/completeOnce";
 import type { ReportFinding, ReportModel } from "./model";
@@ -73,10 +74,18 @@ const SYSTEM = [
 
 const RETRY_NOTE = "Your previous answer was not valid JSON for the schema. Answer again with the JSON object only.";
 
+/** Evidence numbers say nothing here: a sentence cites findings. */
+const withoutCitations = (text: string) =>
+  splitCitations(text)
+    .filter((part) => typeof part === "string")
+    .join("")
+    .replace(/ {2,}/g, " ")
+    .trim();
+
 /** A finding as the model reads it. Field names stay English in every
     language, as the instructions are. */
 function findingText(f: ReportFinding): string {
-  const line = (name: string, value: string) => (value.trim() ? [`${name}: ${value.trim()}`] : []);
+  const line = (name: string, value: string) => (value.trim() ? [`${name}: ${withoutCitations(value)}`] : []);
   return [
     `Severity: ${f.severity}`,
     `Status: ${ENGLISH_WORDS.statusName(f.status)}`,

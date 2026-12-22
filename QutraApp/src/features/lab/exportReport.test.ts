@@ -172,6 +172,7 @@ describe("exporting the report", () => {
     const entry = { findingId: "f-1", before: ["ev-1"], after: ["ev-after"], checks: [], scopeRevision: 0 };
     recordRetest({ ...entry, outcome: "not_fixed", note: "Still open.", at: T - 1 });
     recordRetest({ ...entry, outcome: "fixed", note: "Port 22 is closed.", at: T });
+    db.collection("findings").patch("f-1", { description: "It answers. [E1] It was E2 once. [E2, E3]" });
     deleteEvidence("ev-loose", T);
 
     await exportEngagementReport(engagement, request("markdown"));
@@ -186,7 +187,12 @@ describe("exporting the report", () => {
     expect(markdown).toContain(`- **lab.report.w.after:** E3 · nmap again · SHA-256 ${"ab".repeat(32)}`);
     expect(markdown).toContain("### E3 · nmap again");
     expect(text).toContain(`E3 · nmap again · SHA-256 ${"ab".repeat(32)}`);
+    expect(xml).toContain('w:anchor="evidence_E3"');
+    expect(xml).not.toContain('w:anchor="evidence_E2"');
     for (const file of [markdown, text]) {
+      // E2 was deleted: E3 is still E3, and the gap is explained.
+      expect(file).toContain("It answers. [E1] It was E2 once. [E2, E3]");
+      expect(file).toContain("lab.report.w.numberGaps");
       expect(file).toContain("Port 22 is closed.");
       expect(file).not.toContain("Still open.");
     }

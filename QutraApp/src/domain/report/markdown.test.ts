@@ -137,6 +137,16 @@ describe("renderMarkdown", () => {
     expect(render({ evidence: [sensitive] })).toContain("41.008200");
   });
 
+  it("keeps a citation as the reference, never as a link its text could aim", () => {
+    const md = render({
+      findings: [{ ...openSsh, description: "[E1]: http://a.test\n[E1](http://b.test) Seen. [E1, E12]", impact: "Not [E0] or [x]." }],
+    });
+    expect(md).toContain("[E1]\\: http://a.test  \n[E1]\\(http://b.test) Seen. [E1, E12]");
+    expect(md).toContain("Not \\[E0\\] or \\[x\\].");
+    // E12 is cited and not in the report.
+    expect(md).toContain("A number missing here belongs to evidence that is not part of this report.");
+  });
+
   it("writes retest results only when there are any", () => {
     expect(render()).not.toContain("## Retest results");
     const md = render({

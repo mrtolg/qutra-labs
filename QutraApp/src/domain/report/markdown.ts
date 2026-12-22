@@ -40,6 +40,16 @@ function block(text: string): string {
     .join("  \n");
 }
 
+/** A finding's text, its citations left as "[E3]", the way the appendix
+    names the evidence. A "(" or ":" right after one is escaped: it would
+    make the citation a link. */
+function cited(text: string): string {
+  return block(text).replace(
+    /\\\[(E[1-9]\d*(?:\s*,\s*E[1-9]\d*)*)\\\]([(:]?)/g,
+    (_match, refs: string, next: string) => `[${refs}]${next && `\\${next}`}`,
+  );
+}
+
 /** A fenced block its content cannot close: the fence is one backtick
     longer than the longest run inside. */
 function fence(content: string): string {
@@ -77,7 +87,7 @@ function scope(model: ReportModel, w: ReportWords): string[] {
 }
 
 function section(label: string, text: string): string[] {
-  return text.trim() ? [`**${label}**`, "", block(text), ""] : [];
+  return text.trim() ? [`**${label}**`, "", cited(text), ""] : [];
 }
 
 function finding(f: ReportFinding, w: ReportWords): string[] {
@@ -97,7 +107,7 @@ function finding(f: ReportFinding, w: ReportWords): string[] {
     ...item(w.location, inline(f.location)),
     "",
   ];
-  if (f.description.trim()) out.push(block(f.description), "");
+  if (f.description.trim()) out.push(cited(f.description), "");
   out.push(
     ...section(w.impact, f.impact),
     ...section(w.reproduction, f.reproduction),
@@ -170,7 +180,7 @@ export function renderMarkdown(model: ReportModel, w: ReportWords = ENGLISH_WORD
   }
   if (model.appendix.length > 0) {
     out.push(`## ${w.appendix}`, "");
-    if (hasNumberGaps(model.appendix)) out.push(`_${w.numberGaps}_`, "");
+    if (hasNumberGaps(model)) out.push(`_${w.numberGaps}_`, "");
     for (const entry of model.appendix) out.push(...appendixEntry(entry, w));
   }
   out.push("---", "", `_${w.footer}_`, "");

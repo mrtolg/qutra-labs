@@ -1,28 +1,78 @@
 import { describe, expect, it } from "vitest";
 import { EvidenceSchema, type Evidence } from "@/domain/findings";
-import { evidenceNumbers, numbersAfterRemoval } from "./evidenceNumbers";
+import { EngagementSchema, type Engagement } from "@/domain/lab";
+import { evidenceNumbers, numbersAfterRemoval, splitCitations } from "./evidenceNumbers";
 
 const T = 1_760_000_000_000;
 
 const row = (id: string, over: Partial<Evidence> = {}): Evidence =>
   EvidenceSchema.parse({ id, title: id, engagementId: "eng", capturedAt: T, createdAt: T, ...over });
+const engagement = (over: Partial<Engagement> = {}): Engagement =>
+  EngagementSchema.parse({ id: "eng", title: "Portal", createdAt: T, updatedAt: T, ...over });
 
-const numbered = (evidence: Evidence[], lastEvidenceNumber?: number) =>
-  Object.fromEntries(evidenceNumbers({ id: "eng", lastEvidenceNumber }, evidence));
+const numbered = (eng: Engagement, evidence: Evidence[]) => Object.fromEntries(evidenceNumbers(eng, evidence));
+
+/** Apply a removal the way the store does. */
+function without(eng: Engagement, evidence: Evidence[], id: string) {
+  const change = numbersAfterRemoval(eng, evidence, id);
+  const kept = new Map(change.evidence.map((e) => [e.id, e]));
+  return {
+    eng: { ...eng, lastEvidenceNumber: change.lastEvidenceNumber },
+    evidence: evidence.filter((e) => e.id !== id).map((e) => kept.get(e.id) ?? e),
+  };
+}
 
 describe("evidence numbers", () => {
-  it("count an investigation's evidence in the order it was added, whatever the clock said", () => {
-    const evidence = [row("a", { capturedAt: T + 10 }), row("x", { engagementId: "other" }), row("b"), row("c")];
-    expect(numbered(evidence)).toEqual({ a: 1, b: 2, c: 3 });
+  it("count an investigation's evidence in the order it was added", () => {
+    const evidence = [row("a"), row("x", { engagementId: "other" }), row("b"), row("c")];
+    expect(numbered(engagement(), evidence)).toEqual({ a: 1, b: 2, c: 3 });
+    expect(numbered(engagement({ id: "other" }), evidence)).toEqual({ x: 1 });
   });
 
-  it("give new evidence the next number, never one given before", () => {
-    expect(numbered([row("a", { number: 1 }), row("c", { number: 3 }), row("d")], 4)).toEqual({ a: 1, c: 3, d: 5 });
+  it("follow the order of the records, not the clock, so a clock set back moves nothing", () => {
+    const evidence = [row("a", { capturedAt: T + 10 }), row("b", { capturedAt: T })];
+    expect(numbered(engagement(), evidence)).toEqual({ a: 1, b: 2 });
   });
 
-  it("tell apart two records a merged backup brought with one number", () => {
-    const evidence = [row("a", { number: 1 }), row("b", { number: 2 }), row("merged", { number: 2 })];
-    expect(numbered(evidence)).toEqual({ a: 1, b: 2, merged: 3 });
-    expect(numbersAfterRemoval({ id: "eng" }, evidence, "a").evidence).toEqual([{ ...evidence[2], number: 3 }]);
+  it("leave a gap where evidence was removed: nothing else is renumbered", () => {
+    const after = without(engagement(), [row("a"), row("b"), row("c")], "b");
+    expect(numbered(after.eng, after.evidence)).toEqual({ a: 1, c: 3 });
+  });
+
+  it("never give a removed number to new evidence, even the last one", () => {
+    const after = without(engagement(), [row("a"), row("b"), row("c")], "c");
+    expect(numbered(after.eng, [...after.evidence, row("d")])).toEqual({ a: 1, b: 2, d: 4 });
+  });
+
+  it("hold through several removals and additions", () => {
+    let state = without(engagement(), [row("a"), row("b"), row("c")], "a");
+    state = { ...state, evidence: [...state.evidence, row("d"), row("e")] };
+    state = without(state.eng, state.evidence, "e");
+    state = without(state.eng, state.evidence, "b");
+    expect(numbered(state.eng, [...state.evidence, row("f")])).toEqual({ c: 3, d: 4, f: 6 });
+  });
+
+  it("only writes the rows of the investigation whose numbers were not stored yet", () => {
+    const evidence = [row("a", { number: 1 }), row("b"), row("c"), row("x", { engagementId: "other" })];
+    const change = numbersAfterRemoval(engagement(), evidence, "b");
+    expect(change.evidence.map((e) => [e.id, e.number])).toEqual([["c", 3]]);
+    expect(change.lastEvidenceNumber).toBe(3);
+  });
+});
+
+describe("citations in a finding's text", () => {
+  it("are the evidence tags in square brackets", () => {
+    expect(splitCitations("Answers 200. [E1] The list opens. [E3, E12]")).toEqual([
+      "Answers 200. ",
+      { numbers: [1] },
+      " The list opens. ",
+      { numbers: [3, 12] },
+    ]);
+  });
+
+  it("leave other brackets alone", () => {
+    const text = "GET /a[E] [1] [Example] [E0]";
+    expect(splitCitations(text)).toEqual([text]);
+    expect(splitCitations("")).toEqual([]);
   });
 });

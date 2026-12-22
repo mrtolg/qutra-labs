@@ -1,5 +1,6 @@
 import type { Confidence, FindingStatus, RetestOutcome, Severity } from "@/domain/findings";
-import type { ReportFinding } from "./model";
+import { splitCitations } from "@/domain/lab/evidenceNumbers";
+import type { ReportFinding, ReportModel } from "./model";
 
 /** The report's own words and date formats, in the reader's language. Both
     renderers take the same set, so a heading reads the same in either file. */
@@ -77,9 +78,16 @@ export function sourceParts(source: string): { kind: "builtin" | "analysis" | "t
   return { kind: kind as "builtin", name: acronym ? name.toUpperCase() : name };
 }
 
-/** Whether some evidence number before the last one shown is not shown. */
-export function hasNumberGaps(refs: readonly { ref: string }[]): boolean {
-  return refs.some(({ ref }, index) => ref !== `E${index + 1}`);
+/** Whether a number is missing: one before the last shown, or one a
+    finding's text cites. */
+export function hasNumberGaps({ findings, appendix }: Pick<ReportModel, "findings" | "appendix">): boolean {
+  const shown = new Set(appendix.map(({ ref }) => ref));
+  return (
+    appendix.some(({ ref }, index) => ref !== `E${index + 1}`) ||
+    findings
+      .flatMap((f) => [f.description, f.impact, f.reproduction, f.remediation].flatMap(splitCitations))
+      .some((part) => typeof part !== "string" && part.numbers.some((number) => !shown.has(`E${number}`)))
+  );
 }
 
 /** "1 March 2026 – 5 March 2026", or the one date that is known. */
