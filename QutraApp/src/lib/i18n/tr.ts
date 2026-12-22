@@ -621,7 +621,7 @@ export const tr: Record<CatalogKey, string> = {
   "settings.importData": "Dışa aktarma dosyasından içe aktar",
   "settings.deleteAll": "Tüm yerel veriyi sil",
   "settings.deleteAllBody": "Uygulamadan şunlar silinir: {investigations} inceleme, {targets} hedef, {findings} bulgu, {evidence} kanıt, {reports} rapor, {conversations} sohbet, {projects} proje ve {tasks} görev.",
-  "settings.deleteAllAlso": "Kapsamlar, oturumlar, anlık görüntüler, kayıtlı kaynaklar, otomasyonlar, Qutra’nın belleği, etkinlik geçmişi ve tüm ayarlar da silinir.",
+  "settings.deleteAllAlso": "Kapsamlar, yeniden testler, oturumlar, anlık görüntüler, kayıtlı kaynaklar, otomasyonlar, Qutra’nın belleği, etkinlik geçmişi ve tüm ayarlar da silinir.",
   "settings.deleteAllStays": "Bu bilgisayarda kalanlar: dışa aktarılan raporlar, eklenen dosyalar ve inceleme kayıtlarının kopyasıyla birlikte inceleme klasörleri; kayıtlı araçlar ve çalıştırma çıktıları; dosya analizi sonuçları; kayıtlı API anahtarları ve GitHub oturumu; yerel modeller ve motor.",
   "settings.deleteAllHow": "Silinen kayıtlar geri getirilemez. Bir kopya saklamak için önce “{section}” bölümünden dışa aktarın. Onaylamak için DELETE yazın.",
   "settings.deleteAllFailed": "Verilerin tamamı silinemedi. Yeniden deneyin.",

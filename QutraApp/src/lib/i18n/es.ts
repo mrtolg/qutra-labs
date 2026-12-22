@@ -621,7 +621,7 @@ export const es: Record<CatalogKey, string> = {
   "settings.importData": "Importar desde archivo de exportación",
   "settings.deleteAll": "Eliminar todos los datos locales",
   "settings.deleteAllBody": "Se elimina de la aplicación: investigaciones: {investigations}, objetivos: {targets}, hallazgos: {findings}, pruebas: {evidence}, informes: {reports}, conversaciones: {conversations}, proyectos: {projects}, tareas: {tasks}.",
-  "settings.deleteAllAlso": "También se eliminan los alcances, las sesiones, las instantáneas, los recursos guardados, las automatizaciones, la memoria de Qutra, el historial de actividad y todos los ajustes.",
+  "settings.deleteAllAlso": "También se eliminan los alcances, las nuevas pruebas, las sesiones, las instantáneas, los recursos guardados, las automatizaciones, la memoria de Qutra, el historial de actividad y todos los ajustes.",
   "settings.deleteAllStays": "Se queda en este equipo: las carpetas de las investigaciones con los informes exportados, los archivos añadidos y la copia de sus registros; las herramientas registradas y su salida; los resultados del análisis de archivos; las claves de API guardadas y la sesión de GitHub; los modelos locales y el motor.",
   "settings.deleteAllHow": "Los registros eliminados no se pueden recuperar. Para conservar una copia, exporte antes en «{section}». Escriba DELETE para confirmar.",
   "settings.deleteAllFailed": "No se pudo eliminar todo. Inténtelo de nuevo.",

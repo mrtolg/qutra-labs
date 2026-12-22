@@ -621,7 +621,7 @@ export const fr: Record<CatalogKey, string> = {
   "settings.importData": "Importer depuis un fichier d'export",
   "settings.deleteAll": "Supprimer toutes les données locales",
   "settings.deleteAllBody": "Seront supprimés de l’application : enquêtes : {investigations}, cibles : {targets}, constats : {findings}, preuves : {evidence}, rapports : {reports}, conversations : {conversations}, projets : {projects}, tâches : {tasks}.",
-  "settings.deleteAllAlso": "Seront aussi supprimés les périmètres, les sessions, les instantanés, les ressources enregistrées, les automatisations, la mémoire de Qutra, l’historique d’activité et tous les paramètres.",
+  "settings.deleteAllAlso": "Seront aussi supprimés les périmètres, les contre-tests, les sessions, les instantanés, les ressources enregistrées, les automatisations, la mémoire de Qutra, l’historique d’activité et tous les paramètres.",
   "settings.deleteAllStays": "Restent sur cet ordinateur : les dossiers d’enquête avec les rapports exportés, les fichiers ajoutés et la copie de leurs données ; les outils enregistrés et leurs sorties ; les résultats d’analyse de fichiers ; les clés d’API enregistrées et la connexion GitHub ; les modèles locaux et le moteur.",
   "settings.deleteAllHow": "Les données supprimées ne peuvent pas être récupérées. Pour garder une copie, exportez d’abord sous « {section} ». Tapez DELETE pour confirmer.",
   "settings.deleteAllFailed": "Tout n’a pas pu être supprimé. Réessayez.",
