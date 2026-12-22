@@ -182,6 +182,11 @@ export class SqliteAdapter implements StorageAdapter {
     this.unsettled.clear();
   }
 
+  /** SQLite keeps deleted text in the file until it is written over. */
+  async eraseDeleted(): Promise<void> {
+    await this.enqueue(() => invoke("storage_erase_free_space", { db: this.url }));
+  }
+
   /** Await all pending writes. Rejects if any queued write failed. */
   async flush(): Promise<void> {
     await this.queue;

@@ -13,6 +13,8 @@ export interface StorageAdapter {
   remove(key: string): void;
   keys(): string[];
   estimateSizeBytes(): number;
+  /** Optional: take the text of deleted records out of the files on disk. */
+  eraseDeleted?: () => Promise<void>;
   /** Optional: await durable persistence (SQLite). Throws on write failure. */
   flush?: () => Promise<void>;
   /**

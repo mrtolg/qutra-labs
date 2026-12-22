@@ -725,6 +725,7 @@ export class Database {
       Object.fromEntries(this.storage.keys().map((key) => [key, null])),
     );
     for (const collection of this.cols.values()) collection.reload();
+    await this.storage.eraseDeleted?.();
     if (detectRuntime() === "tauri") {
       const { invoke } = await import("@tauri-apps/api/core");
       await invoke("delete_retired_archive");

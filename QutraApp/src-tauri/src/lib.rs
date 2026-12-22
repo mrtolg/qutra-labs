@@ -1679,6 +1679,7 @@ pub fn run() {
             runtime_profile,
             storage_writes::storage_apply_writes,
             storage_writes::storage_load,
+            storage_writes::storage_erase_free_space,
             secure::secure_set,
             secure::secure_has,
             secure::secure_delete

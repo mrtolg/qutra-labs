@@ -25,6 +25,7 @@ beforeEach(() => {
   disk = { collections: new Map(), kv: new Map() };
   invoke.mockImplementation(async (command: string, args: { writes: Write[] }) => {
     if (command === "storage_load") return { records: [], kv: [] };
+    if (command !== "storage_apply_writes") return undefined;
     await new Promise((done) => setTimeout(done, 5));
     for (const write of args.writes) {
       if (write.kind === "replaceCollection") {
@@ -169,5 +170,7 @@ describe("deleting everything", () => {
     expect([...disk.collections.keys()]).toEqual([]);
     expect([...disk.kv.keys()]).toEqual([]);
     expect(col.getAll()).toEqual([]);
+    // Last, once nothing is left to remove: the text of the records too.
+    expect(invoke.mock.lastCall).toEqual(["storage_erase_free_space", { db: "sqlite:contextos.db" }]);
   });
 });

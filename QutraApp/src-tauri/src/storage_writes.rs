@@ -238,6 +238,35 @@ pub async fn storage_load(
     load_all(pool).await.map_err(|error| error.to_string())
 }
 
+/// Rewrites the database without the space deleted rows left behind, and
+/// empties the write-ahead log, which holds copies of them.
+async fn erase_free_space(pool: &SqlitePool) -> Result<(), sqlx::Error> {
+    // One connection for both, so the log is emptied after the rewrite.
+    let mut connection = pool.acquire().await?;
+    sqlx::query("VACUUM").execute(&mut *connection).await?;
+    sqlx::query("PRAGMA wal_checkpoint(TRUNCATE)")
+        .execute(&mut *connection)
+        .await?;
+    Ok(())
+}
+
+/// The last step of "Delete all local data": the records are gone already,
+/// and this takes their text out of the files.
+#[tauri::command]
+pub async fn storage_erase_free_space(
+    instances: State<'_, DbInstances>,
+    db: String,
+) -> Result<(), String> {
+    let pools = instances.0.read().await;
+    let pool = match pools.get(&db) {
+        Some(DbPool::Sqlite(pool)) => pool,
+        None => return Err(format!("database {db} is not loaded")),
+    };
+    erase_free_space(pool)
+        .await
+        .map_err(|error| error.to_string())
+}
+
 /// Writes one batch to a database the SQL plugin has loaded (`db` is the
 /// connection string the page uses for it).
 #[tauri::command]
@@ -353,6 +382,50 @@ mod tests {
             kv(&pool, "preferences").await.as_deref(),
             Some(r#"{"locale":"en"}"#)
         );
+        close(pool, path).await;
+    }
+
+    /// SQLite only marks a deleted row's space as free: the text stays in the
+    /// file until something is written over it.
+    #[tokio::test]
+    async fn erased_records_are_gone_from_the_files_too() {
+        let (pool, path) = app_database().await;
+        sqlx::query("PRAGMA journal_mode = WAL")
+            .execute(&pool)
+            .await
+            .unwrap();
+        let on_disk = || {
+            [String::new(), "-wal".into()]
+                .iter()
+                .any(|suffix: &String| {
+                    std::fs::read(format!("{}{suffix}", path.display())).is_ok_and(|bytes| {
+                        bytes
+                            .windows(b"client-secret-note".len())
+                            .any(|window| window == b"client-secret-note")
+                    })
+                })
+        };
+        let records = (0..200)
+            .map(|n| record(&format!("r{n}"), "client-secret-note"))
+            .collect();
+        apply_writes(
+            &pool,
+            &[StorageWrite::ReplaceCollection {
+                collection: "evidence".into(),
+                records,
+            }],
+            1,
+        )
+        .await
+        .unwrap();
+        let remove = StorageWrite::Remove {
+            key: "evidence".into(),
+        };
+        apply_writes(&pool, &[remove], 2).await.unwrap();
+        assert!(on_disk(), "a removal alone leaves the text");
+
+        erase_free_space(&pool).await.unwrap();
+        assert!(!on_disk());
         close(pool, path).await;
     }
 
