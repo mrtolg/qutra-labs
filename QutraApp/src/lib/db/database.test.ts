@@ -1,4 +1,5 @@
 import { EvidenceSchema, FindingSchema } from "@/domain/findings";
+import { EngagementSchema } from "@/domain/lab";
 import { describe, expect, it } from "vitest";
 import { Database } from "./database";
 import { MemoryStorageAdapter } from "./storage";
@@ -537,6 +538,23 @@ describe("export / import", () => {
     expect(
       target.collection("tasks").getAll().map((task) => task.id).sort(),
     ).toEqual(["from-backup", "local-extra"]);
+  });
+
+  it("keeps evidence numbers apart when a backup is merged", async () => {
+    const seeded = (id: string) => {
+      const db = freshDb();
+      db.collection("engagements").put(
+        EngagementSchema.parse({ id: "eng", title: "Portal", createdAt: 1, updatedAt: 1 }),
+      );
+      db.collection("evidence").put(
+        EvidenceSchema.parse({ id, title: id, engagementId: "eng", number: 3, capturedAt: 1, createdAt: 1 }),
+      );
+      return db;
+    };
+    const db = seeded("here");
+    expect((await db.importAll(seeded("there").exportAll(), { mode: "merge" })).ok).toBe(true);
+    expect(db.collection("evidence").getAll().map((e) => [e.id, e.number])).toEqual([["here", 3], ["there", 4]]);
+    expect(db.collection("engagements").get("eng")?.lastEvidenceNumber).toBe(4);
   });
 
   it("validates the whole backup before changing any collection", async () => {

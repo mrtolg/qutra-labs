@@ -15,6 +15,9 @@ import {
 } from "./migrations";
 import { detectRuntime } from "@/lib/runtime";
 import { unionStoredLinks } from "@/domain/lab/evidenceLinks";
+import { mergeEvidence } from "@/domain/lab/evidenceNumbers";
+import type { Evidence } from "@/domain/findings";
+import type { Engagement } from "@/domain/lab";
 import { createId } from "@/lib/id";
 import { conversationFromLegacyHistory } from "@/domain/conversations";
 import {
@@ -644,6 +647,7 @@ export class Database {
       );
 
       let imported = 0;
+      const incoming: { engagements: Engagement[]; evidence: Evidence[] } = { engagements: [], evidence: [] };
       const changes: Record<string, string> = {
         preferences: JSON.stringify(sanitizeImportedAgentConsent(preferences.data)),
       };
@@ -683,6 +687,8 @@ export class Database {
           valid.push(legacyConversation);
         }
         imported += valid.length;
+        if (name === "engagements") incoming.engagements = valid as Engagement[];
+        if (name === "evidence") incoming.evidence = valid as Evidence[];
 
         if (mode === "merge") {
           const merged = new Map<string, unknown>();
@@ -694,6 +700,18 @@ export class Database {
         } else {
           changes[name] = JSON.stringify(valid);
         }
+      }
+
+      if (mode === "merge") {
+        const merged = mergeEvidence(
+          {
+            engagements: this.collection("engagements").getAll(),
+            evidence: this.collection("evidence").getAll(),
+          },
+          incoming,
+        );
+        changes.engagements = JSON.stringify(merged.engagements);
+        changes.evidence = JSON.stringify(merged.evidence);
       }
 
       await writeDurable(this.storage, changes);

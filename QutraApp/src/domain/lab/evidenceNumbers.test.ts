@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { EvidenceSchema, type Evidence } from "@/domain/findings";
 import { EngagementSchema, type Engagement } from "@/domain/lab";
-import { evidenceNumbers, numbersAfterRemoval, splitCitations } from "./evidenceNumbers";
+import { evidenceNumbers, mergeEvidence, numbersAfterRemoval, splitCitations } from "./evidenceNumbers";
 
 const T = 1_760_000_000_000;
 
@@ -23,6 +23,11 @@ function without(eng: Engagement, evidence: Evidence[], id: string) {
 }
 
 describe("evidence numbers", () => {
+  it("are never shared: of two records with one stored number, the first keeps it", () => {
+    const evidence = [row("a", { number: 1 }), row("b", { number: 2 }), row("c", { number: 2 }), row("d")];
+    expect(numbered(engagement(), evidence)).toEqual({ a: 1, b: 2, c: 3, d: 4 });
+  });
+
   it("count an investigation's evidence in the order it was added", () => {
     const evidence = [row("a"), row("x", { engagementId: "other" }), row("b"), row("c")];
     expect(numbered(engagement(), evidence)).toEqual({ a: 1, b: 2, c: 3 });
@@ -74,5 +79,37 @@ describe("citations in a finding's text", () => {
     const text = "GET /a[E] [1] [Example] [E0]";
     expect(splitCitations(text)).toEqual([text]);
     expect(splitCitations("")).toEqual([]);
+  });
+});
+
+describe("a merged backup", () => {
+  const merge = (
+    here: { engagements: Engagement[]; evidence: Evidence[] },
+    backup: { engagements: Engagement[]; evidence: Evidence[] },
+  ) => {
+    const merged = mergeEvidence(here, backup);
+    return { ...merged, numbers: numbered(merged.engagements[0]!, merged.evidence) };
+  };
+
+  it("leaves the numbers here as they are and gives clashing records new ones", () => {
+    const here = { engagements: [engagement()], evidence: [row("a"), row("b")] };
+    const backup = { engagements: [engagement()], evidence: [row("a"), row("z"), row("y", { number: 7 })] };
+    expect(merge(here, backup).numbers).toEqual({ a: 1, b: 2, y: 7, z: 9 });
+  });
+
+  it("does not give out a number either side has used up", () => {
+    const here = { engagements: [engagement({ lastEvidenceNumber: 9 })], evidence: [row("a", { number: 1 })] };
+    const backup = { engagements: [engagement({ lastEvidenceNumber: 4 })], evidence: [row("z", { number: 1 })] };
+    const merged = merge(here, backup);
+    expect(merged.numbers).toEqual({ a: 1, z: 10 });
+    expect(merged.engagements[0]!.lastEvidenceNumber).toBe(10);
+  });
+
+  it("takes the backup's version of a record, under its number here", () => {
+    const here = { engagements: [engagement()], evidence: [row("a"), row("b")] };
+    const backup = { engagements: [engagement()], evidence: [row("b", { title: "newer" })] };
+    const merged = merge(here, backup);
+    expect(merged.numbers).toEqual({ a: 1, b: 2 });
+    expect(merged.evidence.map((e) => e.title)).toEqual(["a", "newer"]);
   });
 });
