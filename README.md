@@ -87,6 +87,6 @@ Qutra Labs is for systems you own or are authorised to test. See
 
 ## License
 
-[PolyForm Strict 1.0.0](LICENSE): noncommercial use only, no distribution and no modified copies. Copyright (c) 2026 Mert Olgun.
+[PolyForm Internal Use 1.0.0](LICENSE): you and your company may use it in your own business, paid work included, and change your own copy. You may not distribute it, changed or not. Copyright (c) 2026 Mert Olgun.
 
 Bug reports are welcome as issues. Code contributions are not accepted.

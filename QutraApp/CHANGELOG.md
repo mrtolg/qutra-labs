@@ -13,9 +13,9 @@
   outcome is recorded with a note. The report lists each finding's latest retest.
 - A piece of evidence keeps one number (E1, E2 …) in its investigation, in the
   retest and in the report, also after other evidence is deleted.
-- The project is now licensed under PolyForm Strict 1.0.0 (noncommercial use only,
-  no distribution, no modified copies) instead of MIT. Copies already received
-  under MIT keep that licence.
+- The project is now licensed under PolyForm Internal Use 1.0.0 (use and private
+  changes for your own business, no distribution) instead of MIT. Copies already
+  received under MIT or PolyForm Strict keep that licence.
 - Dependencies updated for published security advisories; `cargo audit` reports
   no vulnerabilities. SQLite moves to the patched release through
   `tauri-plugin-sql` 2.7 and `sqlx` 0.9, and Tauri to 2.13.
